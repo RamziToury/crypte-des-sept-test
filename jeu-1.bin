@@ -25052,7 +25052,8 @@ export class BossPhase2 {
 
   
   sound(k, v = 1) {
-    const s = this.D.sfx; if (!s.ok()) return; const o = s.out(null, 1, 0.5) ?? s.master, t = s.ctx.currentTime;
+    const s = this.D.sfx; if (!s.ok()) return; const t = s.ctx.currentTime, V = this.vusSon ??= {}; if (t - (V[k] ?? -9) < 0.04) return; V[k] = t; 
+    const o = s.out(null, 1, 0.5) ?? s.master;
     if (k === 'roar') { s.tone(o, t, 'sawtooth', 62, 0.5, 1.3, 40, 0.05); s.tone(o, t, 'sine', 95, 1, 1.2, 30); s.burst(o, t, 'bandpass', 420, 0.7, 0.8, 1.2, 160); }
     else if (k === 'rise') { s.tone(o, t, 'sine', 52, 1, 1.8, 170); s.burst(o, t, 'bandpass', 220, 0.6, 1.1, 1.9, 2600); s.tone(o, t, 'triangle', 560, 0.14, 1.5, 1500); }
     else if (k === 'far') { s.tone(o, t, 'sine', 1400, 0.12, 1.6, 620, 0.3); s.tone(o, t, 'sine', 2100, 0.06, 1.2, 1400, 0.2); }
@@ -26862,7 +26863,8 @@ export class Traque {
   
   howl(at, v = 1, k = 1) { this.sfx((S, t, o, c) => { const f0 = 300 * k, D = rnd(1.15, 1.4), g = c.createGain(), B = [[620, 5, 1], [1150, 7, 0.5]].map(([f, q, a]) => { const x = c.createBiquadFilter(), y = c.createGain(); x.type = 'bandpass'; x.frequency.value = f * (0.8 + 0.2 * k); x.Q.value = q; y.gain.value = a; x.connect(y).connect(g); return x; }); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 0.14); g.gain.setValueAtTime(0.5, t + D * 0.6); g.gain.exponentialRampToValueAtTime(0.001, t + D); g.connect(o);
     for (const [type, m, a] of [['sawtooth', 1, 0.5], ['triangle', 1.004, 0.6]]) { const n = c.createOscillator(), y = c.createGain(), l = c.createOscillator(), lg = c.createGain(); n.type = type; n.frequency.setValueAtTime(f0 * 0.72 * m, t); n.frequency.exponentialRampToValueAtTime(f0 * 1.5 * m, t + 0.22); n.frequency.linearRampToValueAtTime(f0 * 1.42 * m, t + D * 0.6); n.frequency.exponentialRampToValueAtTime(f0 * 0.85 * m, t + D); l.frequency.value = 6.2; lg.gain.value = f0 * 0.022; l.connect(lg).connect(n.frequency); y.gain.value = a; n.connect(y); for (const b of B) y.connect(b); n.start(t); l.start(t); n.stop(t + D + 0.05); l.stop(t + D + 0.05); } S.burst(g, t, 'bandpass', 1700, 1.5, 0.05, D * 0.7); }, 0.3 * v, 0.8); }
-  growl(at, v = 1) { this.sfx((S, t, o, c) => { const D = 0.55, n = c.createOscillator(), a = c.createOscillator(), ag = c.createGain(), g = c.createGain(), f = c.createBiquadFilter(); n.type = 'sawtooth'; n.frequency.setValueAtTime(74, t); n.frequency.linearRampToValueAtTime(58, t + D); a.type = 'square'; a.frequency.value = 27; ag.gain.value = 0.35; f.type = 'lowpass'; f.frequency.value = 520; f.Q.value = 2; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 0.12); g.gain.exponentialRampToValueAtTime(0.001, t + D); a.connect(ag).connect(g.gain); n.connect(f).connect(g).connect(o); n.start(t); a.start(t); n.stop(t + D + 0.02); a.stop(t + D + 0.02); }, 0.32 * v, 0.2); }
+  growl(at, v = 1) { this.sfx((S, t, o, c) => { const D = 0.55, n = c.createOscillator(), a = c.createOscillator(), ag = c.createGain(), g = c.createGain(), f = c.createBiquadFilter(); n.type = 'sawtooth'; n.frequency.setValueAtTime(74, t); n.frequency.linearRampToValueAtTime(58, t + D); a.type = 'sine'; a.frequency.value = 24; ag.gain.value = 0.3; const tr = c.createGain(); tr.gain.value = 0.7; 
+     f.type = 'lowpass'; f.frequency.value = 520; f.Q.value = 2; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 0.12); g.gain.exponentialRampToValueAtTime(0.001, t + D); a.connect(ag).connect(tr.gain); n.connect(f).connect(tr).connect(g).connect(o); n.start(t); a.start(t); n.stop(t + D + 0.02); a.stop(t + D + 0.02); }, 0.32 * v, 0.2); }
   snarl(at, v = 1) { this.sfx((S, t, o) => { S.tone(o, t, 'sawtooth', 210, 0.34, 0.2, 88); S.burst(o, t, 'bandpass', 900, 2, 0.5, 0.18, 420); }, 0.4 * v, 0.3); }
   clap(at) { this.sfx((S, t, o) => { S.burst(o, t, 'highpass', 2400, 1, 0.9, 0.05); S.tone(o, t, 'square', 420, 0.3, 0.05, 120); S.tone(o, t, 'sine', 90, 0.6, 0.16, 46); }, 0.8, 0.3); }
   yelp(at, dead) { this.sfx((S, t, o) => { S.tone(o, t, 'triangle', dead ? 760 : 900, 0.4, dead ? 0.4 : 0.14, dead ? 230 : 520); S.burst(o, t, 'bandpass', 1500, 2, 0.2, 0.08); }, 0.45, 0.3); }
@@ -27554,8 +27556,16 @@ export class Bruits {
     try {
       const c = this.s.ctx, r = await fetch(`assets/bruits/${p}.mp3`); if (!r.ok) return; const b = await c.decodeAudioData(await r.arrayBuffer()), x = b.getChannelData(0), F = b.sampleRate; let m = 0, i0 = 0;
       for (let i = 0, n = Math.round(F * 0.28); i < n; i++) { const y = Math.abs(x[i]); if (y > m) { m = y; i0 = i; } } 
-      this.P[p].buf = b; this.P[p].cale = i0 / F - 0.1;
+      this.P[p].cale = i0 / F - 0.1; this.coud(p, b, x, F); this.P[p].buf = b;
     } catch (e) { console.warn('bruits', p, e?.message); }
+  }
+
+  
+  coud(p, b, x, F) {
+    const D = 0.045, N = Math.round(0.03 * F); for (const S of Object.values(PAQUETS[p])) if (S.b) S.v.forEach(([a, L]) => {
+      const i0 = Math.round((a + this.P[p].cale + D) * F), i1 = i0 + Math.round(L * F); if (i1 >= x.length) return;
+      for (let i = 0; i < N; i++) { const k = (i + 1) / N; x[i1 - N + i] = x[i1 - N + i] * (1 - k) + x[i0 - N + i] * k; } (this.P[p].tours ??= {})[a] = [i0 / F, i1 / F];
+    });
   }
 
   
@@ -27582,7 +27592,7 @@ export class Bruits {
     o.connect(G); let s = G; if (x && c.createStereoPanner) { s = c.createStereoPanner(); s.pan.value = x; G.connect(s); } s.connect(B.e); if (echo) { const w = c.createGain(); w.gain.value = echo * (at ? 1 + Math.min(1.2, (1 / Math.max(0.3, k / v) - 1) * 0.4) : 0.7); s.connect(w).connect(B.r); }
     const l = d ? Math.min(d, L) : L; if (d && d < L) { G.gain.setValueAtTime(k, t + d / pas * 0.7); G.gain.linearRampToValueAtTime(0, t + d / pas); } src.start(t, a + Q.cale, l); this.L.push({ nom, k, G, src, fin: t + l / pas + 0.05 }); this.faits++; return true;
   }
-  lache(V, d = 0.05) { if (!V || V.part) return; V.part = true; const t = this.s.ctx.currentTime; V.G.gain.cancelScheduledValues(t); V.G.gain.setTargetAtTime(0, t, d / 3); V.fin = t + d * 2; try { V.src.stop(t + d * 2); } catch {   } }
+  lache(V, d = 0.05) { if (!V || V.part) return; V.part = true; const t = this.s.ctx.currentTime; V.G.gain.cancelAndHoldAtTime?.(t) ?? V.G.gain.cancelScheduledValues(t); V.G.gain.setTargetAtTime(0, t, d / 3); V.fin = t + d * 2; try { V.src.stop(t + d * 2); } catch {   } }
   range(t) { if (this.L.length && (this.rangeA ?? 0) < t) { this.rangeA = t + 0.05; this.L = this.L.filter((V) => V.fin > t); } }
   tait(nom, d = 0.08) { for (const V of this.L) if (V.nom === nom) this.lache(V, d); } 
 
@@ -27591,8 +27601,8 @@ export class Bruits {
     if (!this.ok()) return; const i = nom.indexOf('/'), p = nom.slice(0, i), S = PAQUETS[p]?.[nom.slice(i + 1)]; if (!S) { (this.absents ??= new Set()).add(nom); return; } const Q = this.charge(p); if (!Q?.buf) return;
     let k = v * (FORCE[p]?.[1] ?? 1), x = 0; if (at) { const q = this.g.player.pos, dx = at.x - q.x, l = Math.hypot(dx, at.z - q.z, (at.y ?? q.y) - q.y); k *= 1 / (1 + (l / loin) ** 2); x = borne(dx / 15, -0.85, 0.85); } if (k < 0.01) k = 0;
     const c = this.s.ctx, t = c.currentTime; let V = this.T[cle]; if (!V && !k) return;
-    if (!V) { const [a, L] = S.v[Math.floor(Math.random() * S.v.length)], B = this.bus(), src = c.createBufferSource(), G = c.createGain(), pan = c.createStereoPanner(), b = c.createBiquadFilter(), w = c.createGain(); src.buffer = Q.buf; src.loop = true; src.loopStart = a + Q.cale; src.loopEnd = a + Q.cale + L; b.type = 'lowpass'; b.frequency.value = clair || 20000; G.gain.value = 0; w.gain.value = echo;
-      src.connect(b).connect(G).connect(pan).connect(B.e); pan.connect(w).connect(B.r); src.start(t, a + Q.cale + Math.random() * L * 0.9); src.playbackRate.value = r; V = this.T[cle] = { src, G, pan, b, k: -1 }; }
+    if (!V) { const [a, L] = S.v[Math.floor(Math.random() * S.v.length)], [d0, d1] = Q.tours?.[a] ?? [a + Q.cale, a + Q.cale + L], B = this.bus(), src = c.createBufferSource(), G = c.createGain(), pan = c.createStereoPanner(), b = c.createBiquadFilter(), w = c.createGain(); src.buffer = Q.buf; src.loop = true; src.loopStart = d0; src.loopEnd = d1; b.type = 'lowpass'; b.frequency.value = clair || 20000; G.gain.value = 0; w.gain.value = echo;
+      src.connect(b).connect(G).connect(pan).connect(B.e); pan.connect(w).connect(B.r); src.start(t, d0 + Math.random() * (d1 - d0) * 0.9); src.playbackRate.value = r; V = this.T[cle] = { src, G, pan, b, k: -1 }; }
     V.vu = t; if (Math.abs(V.k - k) > 0.004 || t - V.dit > 0.4) { V.k = k; V.dit = t; V.G.gain.setTargetAtTime(k, t, 0.09); V.pan.pan.setTargetAtTime(x, t, 0.09); V.src.playbackRate.setTargetAtTime(r, t, 0.09); if (clair) V.b.frequency.setTargetAtTime(clair, t, 0.09); }
   }
   
@@ -48353,23 +48363,23 @@ const houle = (n, bas = 0.4) => { const L = Array.from({ length: n + 1 }, () => 
 
 function gorge(s, h, bouche, force, air = 0.3) {
   const a = vide(s), src = vide(s); let ph = 0, n = 0, g = 1, jit = 1;
-  for (let i = 0; i < a.length; i++) { const t = i / F, k = t / s; ph += h(k) * jit / F; if (ph >= 1) { ph -= 1; n++; g = (n % 2 ? 0.62 : 1) * rnd(0.8, 1.1); jit = rnd(0.93, 1.07); } const o = ph < 0.55 ? Math.sin(Math.PI * ph / 0.55) ** 2 * (0.4 + ph) : 0, e = force(k); src[i] = (o * g + un() * air * (0.15 + o)) * e; }
-  for (const [f, q, v] of bouche) plus(a, filtre(src.slice(), 'bande', f, q), v); plus(a, filtre(src.slice(), 'bas', 150, 0.8), 0.22); return norme(tord(norme(a, 1), 2.4));
+  for (let i = 0; i < a.length; i++) { const t = i / F, k = t / s; ph += h(k) * jit / F; if (ph >= 1) { ph -= 1; n++; g = (n % 2 ? 0.8 : 1) * rnd(0.9, 1.06); jit = rnd(0.97, 1.03); } const o = ph < 0.55 ? Math.sin(Math.PI * ph / 0.55) ** 2 * (0.4 + ph) : 0, e = force(k); src[i] = (o * g + un() * air * (0.4 + 0.35 * o)) * e; }
+  for (const [f, q, v] of bouche) plus(a, filtre(src.slice(), 'bande', f, q), v); plus(a, filtre(src.slice(), 'bas', 150, 0.8), 0.22); filtre(a, 'bas', 1700, 0.6); return norme(tord(norme(a, 1), 1.7)); 
 }
 
 
 const CUIT = {
   cailloux() { 
-    const a = vide(2.4); for (let i = 0; i < 190; i++) { const t = 2.2 * Math.random() ** 1.8, g = Math.random(), f = 300 * 9 ** (1 - g) * rnd(0.8, 1.2), v = (0.25 + g * 0.75) * rnd(0.2, 1) ** 2 * Math.exp(-t * 1.15), d = mel(0.004, 0.018, g); tinte(a, t, f, d, v); tinte(a, t, f * rnd(1.4, 1.7), d * 0.7, v * 0.6); tinte(a, t, f * rnd(2.2, 2.9), d * 0.4, v * 0.35); crache(a, t, 0.003, v * 0.5); if (Math.random() < 0.4) tinte(a, t + rnd(0.03, 0.09), f * 1.05, d, v * 0.4); } return norme(tord(norme(a, 1), 1.6));
+    const a = vide(2.4); for (let i = 0; i < 190; i++) { const t = 2.2 * Math.random() ** 1.8, g = Math.random(), f = 300 * 9 ** (1 - g) * rnd(0.8, 1.2), v = (0.25 + g * 0.75) * rnd(0.2, 1) ** 2 * Math.exp(-t * 1.15), d = mel(0.004, 0.018, g); tinte(a, t, f, d, v); tinte(a, t, f * rnd(1.4, 1.7), d * 0.7, v * 0.6); tinte(a, t, f * rnd(2.2, 2.9), d * 0.4, v * 0.35); crache(a, t, 0.003, v * 0.18); if (Math.random() < 0.4) tinte(a, t + rnd(0.03, 0.09), f * 1.05, d, v * 0.4); } return norme(tord(norme(a, 1), 1.6));
   },
   roule() { 
     const a = bruit(3.4), H = houle(17, 0.35); filtre(filtre(a, 'bas', 95, 0.7), 'bas', 180, 0.7); norme(a, 0.8); regle(a, (t) => H(t / 3.4)); for (let i = 0; i < 46; i++) { const t = rnd(0, 3.2); tinte(a, t, rnd(42, 120), rnd(0.03, 0.09), rnd(0.15, 0.6)); } const b = bruit(3.4), K = houle(40, 0); filtre(b, 'bande', 330, 0.6); regle(b, (t) => K(t / 3.4) ** 2); plus(a, norme(b), 0.35); return norme(tord(boucle(a), 1.5));
   },
   racle() { 
-    const a = vide(2.6), H = houle(13, 0.3); let t = 0; while (t < 2.55) { const v = H(t / 2.6) * rnd(0.4, 1); for (const [f, d, g] of [[118, 0.03, 1], [236, 0.022, 0.8], [415, 0.014, 0.6], [780, 0.008, 0.42], [1500, 0.004, 0.25]]) tinte(a, t, f * rnd(0.85, 1.18), d, v * g * rnd(0.4, 1)); crache(a, t, 0.006, v * 0.5); t += rnd(0.006, 0.034); } const b = bruit(2.6); filtre(b, 'bande', 620, 0.5); regle(b, (x) => H(x / 2.6) ** 2); plus(norme(a, 0.8), norme(b), 0.3); return norme(tord(boucle(a), 1.8));
+    const a = vide(2.6), H = houle(13, 0.3); let t = 0; while (t < 2.55) { const v = H(t / 2.6) * rnd(0.4, 1); for (const [f, d, g] of [[118, 0.03, 1], [236, 0.022, 0.8], [415, 0.014, 0.6], [780, 0.008, 0.42], [1500, 0.004, 0.25]]) tinte(a, t, f * rnd(0.85, 1.18), d, v * g * rnd(0.4, 1)); t += rnd(0.012, 0.04); } filtre(a, 'bas', 1500, 0.6); const b = bruit(2.6); filtre(b, 'bande', 620, 0.5); regle(b, (x) => H(x / 2.6) ** 2); plus(norme(a, 0.8), norme(b), 0.3); return norme(tord(boucle(a), 1.8));
   },
   sable() { 
-    const a = bruit(2.8), H = houle(19, 0.55); filtre(filtre(a, 'haut', 900, 0.6), 'bas', 5200, 0.6); norme(a, 0.5); const g = vide(2.8); for (let i = 0; i < g.length; i++) if (Math.random() < 0.045) g[i] = un() * Math.random() ** 3; filtre(g, 'bande', 3600, 0.7); plus(a, norme(g, 0.8), 0.8); const s = bruit(2.8); filtre(s, 'bas', 420, 0.6); plus(a, norme(s, 0.4), 0.5); regle(a, (t) => H(t / 2.8)); return norme(boucle(a), 0.8);
+    const a = bruit(2.8), H = houle(19, 0.55); filtre(filtre(a, 'haut', 500, 0.6), 'bas', 2900, 0.6); norme(a, 0.6); const g = bruit(2.8), G = houle(90, 0.45); filtre(g, 'bande', 2300, 0.8); regle(g, (t) => G(t / 2.8)); plus(a, norme(g, 0.5), 0.5); const s = bruit(2.8); filtre(s, 'bas', 420, 0.6); plus(a, norme(s, 0.4), 0.5); regle(a, (t) => H(t / 2.8)); return norme(boucle(a), 0.8);
   },
   craque() { 
     const a = vide(1.1), clic = (t, v) => { for (const f of [rnd(260, 420), rnd(560, 900), rnd(1100, 1900)]) tinte(a, t, f, rnd(0.005, 0.017), v * rnd(0.4, 1)); crache(a, t, 0.0025, v); }; for (let i = 0; i < 5; i++) clic(i * rnd(0.003, 0.009), rnd(0.7, 1.2)); for (let i = 0; i < 34; i++) { const t = 0.02 + 0.85 * Math.random() ** 1.6; clic(t, rnd(0.08, 0.55) * (1 - t * 0.8)); } tinte(a, 0, 128, 0.05, 1.1); tinte(a, 0.004, 205, 0.035, 0.7); return norme(tord(norme(a, 1), 2));
@@ -48384,7 +48394,7 @@ const CUIT = {
     const a = bruit(0.55); filtre(a, 'bande', (k) => 380 + 3400 * Math.min(1, k / 0.27) ** 2.4, 1.3); norme(a, 1); regle(a, (t) => t < 0.15 ? (t / 0.15) ** 2.2 : Math.exp(-(t - 0.15) * 42)); const c = bruit(0.55); filtre(c, 'haut', 1300, 0.7); regle(c, (t) => t < 0.15 ? 0 : Math.exp(-(t - 0.15) * 130)); plus(a, norme(c), 1.1); for (const f of [240, 510, 930, 1650]) tinte(a, 0.15, f, 0.014, 0.55); return norme(tord(a, 1.7));
   },
   gemme() { 
-    const a = vide(2.6), s = bruit(2.6); for (const [f, v] of [[207, 1], [311, 0.8], [466, 0.7], [703, 0.42], [1107, 0.26], [1662, 0.14]]) { const b = s.slice(); filtre(filtre(b, 'bande', f * rnd(0.99, 1.01), 26), 'bande', f, 11); plus(a, norme(b), v); } norme(a, 1); regle(a, (t) => Math.min(1, t / 0.35) ** 1.5 * Math.exp(-Math.max(0, t - 0.5) * 1.7)); for (let i = 0; i < 24; i++) { const t = rnd(0, 1.5); tinte(a, t, rnd(900, 3000), 0.003, rnd(0.05, 0.3)); crache(a, t, 0.002, 0.12); } return norme(a);
+    const a = vide(2.6), s = bruit(2.6); for (const [f, v] of [[207, 1], [311, 0.8], [466, 0.7], [703, 0.42], [1107, 0.26], [1662, 0.14]]) { const b = s.slice(); filtre(filtre(b, 'bande', f * rnd(0.99, 1.01), 26), 'bande', f, 11); plus(a, norme(b), v); } norme(a, 1); regle(a, (t) => Math.min(1, t / 0.35) ** 1.5 * Math.exp(-Math.max(0, t - 0.5) * 1.7)); for (let i = 0; i < 24; i++) { const t = rnd(0, 1.5); tinte(a, t, rnd(700, 1700), 0.012, rnd(0.03, 0.13)); } return norme(a);
   },
   voix() { const H = houle(9, 0.75); return gorge(2.3, (k) => mel(47, 36, k) * (0.92 + 0.12 * H(k)), [[(k) => 235 + 130 * Math.sin(Math.PI * k), 3.2, 1], [(k) => 520 + 210 * Math.sin(Math.PI * k), 4, 0.75], [1240, 4, 0.7], [2050, 4, 0.45]], (k) => Math.min(1, k / 0.12) * Math.min(1, (1 - k) / 0.38) ** 1.3 * H(k)); },
   plainte() { return gorge(1.15, (k) => k < 0.2 ? mel(52, 74, k / 0.2) : mel(74, 40, (k - 0.2) / 0.8), [[(k) => mel(430, 250, k), 3, 1], [(k) => mel(900, 560, k), 4, 0.8], [1500, 4, 0.7], [2300, 4, 0.5]], (k) => Math.min(1, k / 0.05) * (1 - k) ** 1.1, 0.5); },
@@ -48442,7 +48452,7 @@ export class Sons {
   }
   son(nom, v = 1, at = null) {
     const s = this.sfx, f = RECETTES[nom]; if (!f || v <= 0 || !s?.ok()) return; const c = s.ctx, t0 = c.currentTime; if (t0 - (this.vu[nom] ?? -9) < 0.06 || this.vifs > 70) return;
-    const o = s.out(at, v, 0, 26); if (!o) return; this.vu[nom] = t0; o.connect(this.echo ??= this.parois()); const debut = t0 + 0.005;
+    const o = s.out(at, v * 0.85, 0, 26); if (!o) return; this.vu[nom] = t0; o.connect(this.echo ??= this.parois()); const debut = t0 + 0.005;
     f({
       T: (t, h, w, d, h2, a = 0.004) => { const k = rnd(0.96, 1.05); s.tone(o, debut + t, 'sine', h * k, w, d, h2 * k, a); s.tone(o, debut + t, 'triangle', h * 2.02 * k, w * 0.16, d * 0.5, h2 * 2.02 * k, a); },
       m: (n, t, p) => {
@@ -65623,14 +65633,14 @@ const TUNES = [
 ];
 
 
-function voice(c, tune, beat) {
+function voice(c, tune, beat, vers = c.destination) {
   const t0 = c.currentTime + 0.25, out = c.createGain(), env = c.createGain(), o = c.createOscillator(), o2 = c.createOscillator(), g2 = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
   const f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), lp = c.createBiquadFilter();
   o.type = 'triangle'; o2.type = 'sawtooth'; g2.gain.value = 0.2; lfo.frequency.value = 5.3; lg.gain.value = 0; env.gain.value = 0; out.gain.value = 0;
   f1.type = 'peaking'; f1.frequency.value = 820; f1.Q.value = 2.2; f1.gain.value = 7; f2.type = 'peaking'; f2.frequency.value = 1250; f2.Q.value = 3; f2.gain.value = 4;
   lp.type = 'lowpass'; lp.frequency.value = 2300; lp.Q.value = 0.4;
   lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
-  o.connect(env); o2.connect(g2).connect(env); env.connect(f1).connect(f2).connect(lp).connect(out).connect(c.destination);
+  o.connect(env); o2.connect(g2).connect(env); env.connect(f1).connect(f2).connect(lp).connect(out).connect(vers);
   let t = t0, first = true;
   for (const [m, n] of tune) {
     const d = n * beat;
@@ -65904,7 +65914,7 @@ export class Hiba {
   }
   hum(tune, beat) {
     const c = this.g.music?.ctx; this.quiet(); if (!c || c.state !== 'running') return;
-    try { this.sound = { ...voice(c, tune, beat), c }; } catch (e) { this.sound = null; }
+    try { this.sound = { ...voice(c, tune, beat, this.g.music?.ctx === c ? this.g.music.fin : undefined), c }; } catch (e) { this.sound = null; }
   }
   quiet() { const s = this.sound; if (!s) return; this.sound = null; try { const t = s.c.currentTime; s.out.gain.cancelScheduledValues(t); s.out.gain.setTargetAtTime(0, t, 0.04); for (const o of s.osc) o.stop(t + 0.3); } catch (e) {   } }
   
@@ -82674,7 +82684,7 @@ export class Messe {
   async toll(v) {
     const c = this.g.music?.ctx, vol = (this.g.settings.get('sfx') ?? 70) / 100; if (!c || c.state !== 'running' || !vol) return;
     try {
-      this.sound ??= fetch(CLOCHE).then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b)); const s = c.createBufferSource(), a = c.createGain(); s.buffer = await this.sound; s.playbackRate.value = 0.75; a.gain.value = v * vol; s.connect(a).connect(c.destination); s.start();
+      this.sound ??= fetch(CLOCHE).then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b)); const s = c.createBufferSource(), a = c.createGain(); s.buffer = await this.sound; s.playbackRate.value = 0.75; a.gain.value = v * vol; s.connect(a).connect(this.g.music.fin ?? c.destination); s.start();
     } catch (e) { this.sound = null; }
   }
 
@@ -86544,6 +86554,7 @@ export class MusicEngine {
     const t = this.ctx.currentTime, g = this.master.gain, v = g.value; g.cancelScheduledValues(t); g.setValueAtTime(v, t); g.setTargetAtTime(0, t, 0.4);
     clearInterval(this.timer); this.timer = null;
   }
+  get latency() { return 0.08; } 
   level() { return this.volume * (this.boss ? 1.2 : 0.8); } 
   setVolume(v) {
     this.volume = v;
@@ -86553,7 +86564,7 @@ export class MusicEngine {
   ensure() {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      this.ctx = new AC({ latencyHint: this.latency ?? 'interactive' }); this.build();
+      this.ctx = new AC({ latencyHint: this.latency }); this.build();
     }
     if (this.ctx.state === 'suspended') this.ctx.resume()?.catch?.(() => {}); 
     if (this.timer) return;
@@ -86571,7 +86582,7 @@ export class MusicEngine {
     const tape = c.createBiquadFilter(); tape.type = 'lowpass'; tape.frequency.value = this.tapeHz; tape.Q.value = 0.3;
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12; 
-    this.master.connect(tape).connect(comp).connect(lim).connect(c.destination);
+    this.master.connect(tape).connect(comp).connect(lim).connect(c.destination); this.fin = lim; 
     
     const len = Math.round(c.sampleRate * (this.irSec ?? 3)), ir = c.createBuffer(2, len, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0, e = 1, k = 0; i < len; i++) { if (!(i & 63)) { e = Math.pow(1 - i / len, 2.6); k = (Math.pow(Math.max(0, 1 - (i + 64) / len), 2.6) - e) / 64; } d[i] = (Math.random() * 2 - 1) * e; e += k; } }
@@ -86912,7 +86923,6 @@ const L_ANS = { 1: [[2.5, 57, 0.5], [3, 58, 0.5], [3.5, 62, 0.5]], 2: [[0, 60, 1
 const L_HI = [[[2, 76, 2]], [[0, 72, 2], [2, 79, 2]], [[0, 77, 2], [2, 81, 2]], [[0, 79, 2], [2, 81, 1], [3, 82, 1]], [[0, 81, 2], [2, 84, 2]], [[0, 82, 2], [2, 79, 2]], [[0, 79, 2], [2, 78, 2]], [[0, 77, 2], [2, 76, 1.8]]]; 
 export class LobbyMusic extends MenuMusic {
   constructor(volume) { super(volume); this.barLen = LB * 4; this.tapeHz = 9500; this.verbMix = 0.3; this.irSec = 2.8; }
-  get latency() { return 'playback'; } 
   level() { return this.volume * 1.15; }
   buildExtra(c) {
     super.buildExtra(c); this.samples.sax = []; this.samples.saxs = []; 
@@ -96615,7 +96625,6 @@ export class Orchestre extends MusicEngine {
   get temps() { return 4; } 
   mesure() { return this.temps; } 
   noire() { return 60 / 100; } 
-  get latency() { return 'playback'; } 
 
   
   
@@ -102889,7 +102898,7 @@ const canvas = (w, h) => { const c = document.createElement('canvas'); c.width =
 export class Derniere {
   constructor(realm) {
     this.r = realm; this.g = realm.game; this.L = realm.L; this.q = realm.q; this.used = [];
-    this.sfx = new ShipSfx(this.g, (this.g.settings?.get?.('sfx') ?? 70) / 100);
+    this.sfx = this.g.sfx ??= new ShipSfx(this.g, (this.g.settings?.get?.('sfx') ?? 70) / 100);
     this.phase = 'explore'; this.t = 0; this.camK = 0;
     this.peaks(); this.plants(); this.quartz();
     const S = this.fall = new ScreenFall(this.g); 
@@ -103747,7 +103756,7 @@ export class Glaces {
     this.r = realm; this.g = realm.game; this.L = realm.L; this.q = realm.q; this.used = [];
     this.slideV = new THREE.Vector3(); this.avals = []; this.deposits = [];
     this.storm = { phase: 'calm', t: 25 + this.q() * 20, k: 0 };
-    this.avalT = 12; this.temp = 0; this.sfx = new ShipSfx(this.g, (this.g.settings?.get?.('sfx') ?? 70) / 100);
+    this.avalT = 12; this.temp = 0; this.sfx = this.g.sfx ??= new ShipSfx(this.g, (this.g.settings?.get?.('sfx') ?? 70) / 100);
     this.water(); this.lakes(); this.fireSetup(); this.spires(); this.pines(); this.kindling(); this.tracks(); this.holes(); this.sources(); this.snow(); this.snowLayer(); this.spawnPacks(); this.hud();
   }
 
@@ -106625,7 +106634,7 @@ export class Tenebres {
   constructor(realm) {
     this.r = realm; this.g = realm.game; this.L = realm.L; this.q = realm.q; this.used = [];
     this.ripples = []; this.noise = 0; this.walkT = 0; this.shots = new Map();
-    this.sfx = new ShipSfx(this.g, (this.g.settings?.get?.('sfx') ?? 70) / 100);
+    this.sfx = this.g.sfx ??= new ShipSfx(this.g, (this.g.settings?.get?.('sfx') ?? 70) / 100);
     this.lantern(); this.pillars(); this.crystals(); this.spawnHunter(); this.hud();
   }
   keep() { const L = this.L; return [[L.spawnDir, 8], [L.padDir, 10], ...this.used]; }
@@ -117372,7 +117381,7 @@ export class ShipMission {
   constructor(game, cfg) {
     const g = this.g = game; this.cfg = cfg; this.ship = g.decor.ship;
     this.stage = 'bridge'; this.t = 0; this.crack = 0; this.repairs = new Map(); this.hold = null;
-    this.sfx = g.sfx = new ShipSfx(g, (g.settings.get('sfx') ?? 70) / 100); 
+    this.sfx = g.sfx ??= new ShipSfx(g, (g.settings.get('sfx') ?? 70) / 100); 
     this.weldT = 0; this.zapT = 0;
     g.level.spaceDeep = true; 
     const S = this.ship;
@@ -117826,6 +117835,8 @@ export class ShipMission {
 
 
 
+import { sortie } from './sortie.js';
+
 export class ShipSfx {
   constructor(game, volume = 0.7) {
     this.g = game; this.volume = volume; this.ctx = null; this.lastUpd = 0;
@@ -117838,10 +117849,9 @@ export class ShipSfx {
   ensure() {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      const c = this.ctx = new AC();
+      const c = this.ctx = new AC({ latencyHint: 0.03 }); 
       this.master = c.createGain(); this.master.gain.value = this.volume;
-      const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.15;
-      this.master.connect(comp).connect(c.destination);
+      this.fin = sortie(c, this.master); 
       const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0);
       for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
       this.noise = nb;
@@ -119759,6 +119769,21 @@ export const PONT_Y = 0.18;
 export function pontons(level) {
   const P = (level.def.pontons ?? []).map(([a, b, c, d]) => [a * TILE + 0.1, b * TILE + 0.1, (c + 1) * TILE - 0.1, (d + 1) * TILE - 0.1]); if (!P.length || !level.relief) return;
   const f0 = level.relief, f = (x, z) => { for (const [a, b, c, d] of P) if (x >= a && x <= c && z >= b && z <= d) { const y = f0(x, z); return Math.max(PONT_Y, y); } return f0(x, z); }; Object.assign(f, f0); level.reliefNu = f0; level.relief = f;
+}
+
+
+
+
+const PLAFOND = 0.6, BOUT = 0.8, SEUIL = -4; 
+export function sortie(c, entree) {
+  const haut = c.createBiquadFilter(), comp = c.createDynamicsCompressor(), lim = c.createDynamicsCompressor(), rend = c.createGain(), doux = c.createWaveShaper(), n = 4097, Y = new Float32Array(n);
+  haut.type = 'highpass'; haut.frequency.value = 38; haut.Q.value = 0.7;
+  comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.15;
+  lim.threshold.value = SEUIL; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.16;
+  rend.gain.value = 10 ** (0.6 * SEUIL * 0.95 / 20) / 2; 
+  for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * 2, a = Math.abs(x), r = BOUT - PLAFOND; Y[i] = Math.sign(x) * (a < PLAFOND ? a : PLAFOND + r * Math.tanh((a - PLAFOND) / r)); } doux.curve = Y; doux.oversample = '2x';
+  entree.connect(haut).connect(comp).connect(lim).connect(rend).connect(doux).connect(c.destination);
+  return { haut, comp, lim, bout: doux };
 }
 
 
@@ -133086,7 +133111,7 @@ export class ZeusEntree {
     const id = (!essai && q.s.socket) || 'fusion_violette'; if (!essai) { q.set('socket', null); if (g.loot) g.loot.muet = true; q.give(id); if (g.loot) g.loot.muet = false; } city.setSocketItem(id); this.orbe = city.socket.item; g.socketSpot = null;
     g.cine = this; g.showBars(true); document.body.classList.add('cine'); g.cursor.visible = false; pl.cancelDraw?.(); pl.rolling = false; pl.swingT = -1; pl.held = this; this.gauche = false;
     if (g.arena) { g.arena.done = true; g.arena.pending = []; for (const gt of city.gates ?? []) gt.want = 0; } g.enemyShots.length = 0; clearTimeout(g.hud.msgTimer); g.hud.message.classList.add('hidden');
-    g.music?.stop(); this.sfx ??= new ShipSfx(g, (g.settings?.get?.('sfx') ?? 70) / 100); this.texte(); this.c0 = { p: g.camera.position.clone(), q: g.camera.quaternion.clone(), f: g.camera.fov };
+    g.music?.stop(); this.sfx ??= g.sfx ??= new ShipSfx(g, (g.settings?.get?.('sfx') ?? 70) / 100); this.texte(); this.c0 = { p: g.camera.position.clone(), q: g.camera.quaternion.clone(), f: g.camera.fov };
     this.pierres = new Eclats(g.scene, 260, false); this.lueurs = new Eclats(g.scene, 520, true); this.arcs = new Arcs(g); this.eclair = new BoltMesh(g, ARC); this.eclairT = 9; this.grosse = new Boule(g.scene, 'violet'); this.rouge = new Boule(g.scene, 'rouge', 'bleu'); this.bleue = new Boule(g.scene, 'bleu', 'rouge'); this.petite = new Boule(g.scene, 'violet');
     this.cp = this.c0.p.clone(); this.cl = this.W(0, 2, 0); this.cf = this.c0.f; g.cineCam = (cam) => this.objectif(cam); this.suite(); return true;
   }
@@ -133122,7 +133147,7 @@ export class ZeusEntree {
   suite() { this.k++; const p = (this.S ? this.S.plans : PLANS)[this.k]; if (!p) return this.S ? this.finScene() : this.fin(); this.plan = p; this.tp = 0; this.deja = {}; if (p.dit) this.dit(p.dit, p.gros); else this.tait(); this.dur = p.dit ? Math.max(p.dur ?? 0, p.dit.length / 26 + (p.pause ?? 0.9)) : p.dur; this.cam0 = null; p.entre?.call(this); if (this.rig && this.la) { this.rig.ct = 9; this.anime(0); } }
   une(k) { return !this.deja[k] && (this.deja[k] = true); }
   update(dt) {
-    const g = this.g, rig = this.rig, city = g.decor.city; if (g.run.zeusTest === 3) { if (!g.finale && (this.tt = (this.tt ?? 0) + dt) > 0.3) { this.sfx ??= new ShipSfx(g, (g.settings?.get?.('sfx') ?? 70) / 100); (g.finale = new FinB(g)).start(); } return; } 
+    const g = this.g, rig = this.rig, city = g.decor.city; if (g.run.zeusTest === 3) { if (!g.finale && (this.tt = (this.tt ?? 0) + dt) > 0.3) { this.sfx ??= g.sfx ??= new ShipSfx(g, (g.settings?.get?.('sfx') ?? 70) / 100); (g.finale = new FinB(g)).start(); } return; } 
     if (g.run.zeusTest && rig && !this.fait && !this.on) { g.player.pos.copy(this.W(0.3, 0, 1.6)); this.start(true); if (g.run.zeusTest === 2) return this.skipIntro(); } for (const f of this.fx) f.update(dt); this.fx = this.fx.filter((f) => !f.dead); this.pierres?.update(dt); this.lueurs?.update(dt); this.dessineEclair(dt); const u = this.ecran.u; u.uT.value += dt; u.uBlanc.value = Math.max(0, u.uBlanc.value - dt * 2.6);
     if (this.on) {
       if (!rig) { if (this.rate) { this.on = false; this.annule(); } return; } 
@@ -133191,7 +133216,7 @@ export class ZeusEntree {
 
   
   son(k, v = 1) {
-    const s = this.sfx; if (!s?.ok()) return; const o = s.out(null, 1, 0.5) ?? s.master, t = s.ctx.currentTime, T = (...a) => s.tone(o, ...a), B = (...a) => s.burst(o, ...a);
+    const s = this.sfx; if (!s?.ok()) return; const o = s.out(null, this.S ? 0.55 : 1, 0.5) ?? s.master, t = s.ctx.currentTime, T = (...a) => s.tone(o, ...a), B = (...a) => s.burst(o, ...a);
     if (k === 'voix') { const f = 58 + Math.random() * 16; T(t, 'sawtooth', f, 0.11 * v, 0.13); T(t, 'square', f * 0.5, 0.07 * v, 0.15); T(t, 'sine', f * 1.5, 0.12 * v, 0.14); }
     else if (k === 'tonnerre') { B(t, 'highpass', 1800, 0.7, 1.3 * v, 0.16); B(t, 'bandpass', 900, 0.6, 1.4 * v, 0.5, 120); T(t, 'sine', 90, 1.4 * v, 1.4, 22); for (let i = 1; i < 6; i++) B(t + i * 0.17 + Math.random() * 0.12, 'lowpass', 420 - i * 45, 0.7, (0.9 - i * 0.12) * v, 0.8 + i * 0.15, 45); T(t + 0.1, 'sawtooth', 46, 0.3 * v, 1.8, 24, 0.05); }
     else if (k === 'coup') { B(t, 'highpass', 2200, 0.7, 0.5 * v, 0.09); B(t, 'bandpass', 700, 0.7, 0.7 * v, 0.35, 110); T(t, 'sine', 74, 0.7 * v, 0.7, 26); }
@@ -135751,7 +135776,7 @@ export class ScoreZeus {
     f(this.bruits(MOUILLE[nom] ?? 0.5), R?.J ?? null, R?.E ?? null, R ? R.c.currentTime + 0.012 : 0, v, this);
   }
   bruits(wet) {
-    const s = this.Z.sfx; if (!s?.ok?.()) return null; const o = s.out(null, 1, wet); if (!o) return null; const c = s.ctx, t = c.currentTime + 0.006; this.sorties = this.sorties.filter((x) => c.currentTime - x.t < 6); this.sorties.push({ c, g: o, t });
+    const s = this.Z.sfx; if (!s?.ok?.()) return null; const o = s.out(null, 0.55, wet); if (!o) return null; const c = s.ctx, t = c.currentTime + 0.006; this.sorties = this.sorties.filter((x) => c.currentTime - x.t < 6); this.sorties.push({ c, g: o, t });
     return { c, o, t, bruit: s.noise, T: (...a) => s.tone(o, ...a), B: (...a) => s.burst(o, ...a), N: (...a) => souffle(c, s.noise, o, ...a) };
   }
   
