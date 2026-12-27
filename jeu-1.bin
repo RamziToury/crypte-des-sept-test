@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="voile.css">
   <link rel="stylesheet" href="livre.css">
   <link rel="stylesheet" href="grimoire.css">
+  <link rel="stylesheet" href="tutosort.css">
   <script type="importmap">
   {
     "imports": {
@@ -37525,6 +37526,72 @@ export const styleGrades = (level, floor, g = loadGrades()) => g['s:' + level + 
 
 export const bestGrade = (level, floor, g = loadGrades()) => Object.values(g[level + '-' + floor] ?? {}).sort((a, b) => ORDER.indexOf(b) - ORDER.indexOf(a))[0] ?? null;
 
+export const DITS = {
+  'sceptre_tenebres.hold': 'Des boules noires partent l’une après l’autre et éclatent.',
+  'sceptre_tenebres.spiral': 'Un trou noir aspire les ennemis. Chaque mort le fait grandir.',
+  'sceptre_tenebres.line': 'L’espace se déchire le long du trait.',
+  'sceptre_majin.hold': 'Autour de toi, les ennemis deviennent fous et se frappent entre eux.',
+  'sceptre_majin.spiral': 'Le sol s’ouvre sous le cercle, puis explose.',
+  'sceptre_majin.line': 'Attire les ennemis des deux bouts : ils s’entrechoquent au milieu.',
+  'sceptre_ames.hold': 'Tes âmes explosent autour de toi.',
+  'sceptre_ames.spiral': 'Les fantômes du cercle fusionnent en un géant qui se bat pour toi.',
+  'sceptre_ames.line': 'Tous tes fantômes foncent jusqu’au bout du trait.',
+  'sceptre_lumiere.spiral': 'Des épées de lumière vont se planter sur le cercle.',
+  'sceptre_lumiere.line': 'Toutes les épées plantées foncent le long du trait.',
+  'sceptre_lumiere.hold': 'Vise une épée plantée : tu la prends en main, le temps d’un combo.',
+  'sceptre_brillance.hold': 'Tu apparais là où tu vises.',
+  'sceptre_brillance.spiral': 'Le temps s’arrête, et tu sors tes poings de lumière.',
+  'sceptre_brillance.line': 'Le premier ennemi touché reste figé.',
+  'sceptre_brillance.holdF': 'Tu cours et tu frappes bien plus vite.',
+  'sceptre_brillance.lineF': 'Tu traverses tout le trait en frappant chaque ennemi.',
+  'sceptre_asmodee.hold': 'Un miroir renvoie les tirs tant que tu maintiens.',
+  'sceptre_asmodee.spiral': 'Pose une étoile. Un tir renvoyé dedans devient un laser.',
+  'sceptre_asmodee.line': 'Tu traverses le trait en un éclair.',
+  'sceptre_feu.hold': 'Une aura qui brûle. Avec des feux follets : chacun crache son cône de feu.',
+  'sceptre_feu.spiral': 'Un anneau de feu et des feux follets tournent autour de toi.',
+  'sceptre_feu.line': 'Tu fonces en laissant des flammes, jusqu’au premier ennemi.',
+  'sceptre_volcan.hold': 'Passe des flammes roses aux flammes noires, et retour.',
+  'sceptre_volcan.spiral': 'Un volcan sort du sol et fait pleuvoir du magma.',
+  'sceptre_volcan.line': 'Un mur de flammes que les ennemis ne passent pas.',
+  'sceptre_volcan.spiralN': 'Le volcan déjà posé fait pleuvoir des boules noires sur les ennemis.',
+  'sceptre_volcan.lineN': 'Attrape une boule de magma sur le trait et l’envoie exploser au bout.',
+  'baguette_feu.hold': 'Un lance-flammes, tant que tu maintiens.',
+  'baguette_feu.spiral': 'Un cercle de feu. Dedans, tes flammes vont plus loin et frappent plus fort.',
+  'baguette_feu.line': 'Une boule de feu, qui explose au contact.',
+  'sceptre_foudre.hold': 'Passe du sceptre au marteau, et retour.',
+  'sceptre_foudre.spiral': 'La foudre tombe sur le cercle et paralyse.',
+  'sceptre_foudre.line': 'Lance le marteau au bout du trait. Il y reste planté.',
+  'sceptre_foudre.spiralH': 'Tu apparais devant chaque ennemi du cercle et tu l’écrases.',
+  'sceptre_foudre.lineH': 'Le marteau revient dans ta main, puis le clic gauche frappe avec.',
+  'sceptre_arcs.hold': 'Trois éclairs partent et rebondissent sur les murs.',
+  'sceptre_arcs.spiral': 'Tes éclairs reviennent à toi, puis repartent tous devant.',
+  'sceptre_arcs.line': 'Renvoie vers le trait un éclair qui te revient dessus.',
+  'baguette_eclair.hold': 'Tu tombes du ciel sur l’ennemi visé.',
+  'baguette_eclair.spiral': 'Tu tournes trois fois autour du cercle. Les ennemis y sont attirés.',
+  'baguette_eclair.line': 'Tu frappes tour à tour les ennemis proches du trait.',
+  'sceptre_marees.hold': 'Un tourbillon aspire les ennemis là où tu vises.',
+  'sceptre_marees.spiral': 'Tu montes sur une vague géante, et tu la diriges.',
+  'sceptre_marees.line': 'La vague suit ton dessin, puis revient vers toi.',
+  'baguette_givre.hold': 'Un souffle glacé qui gèle peu à peu.',
+  'baguette_givre.spiral': 'Les ennemis déjà gelés sont pris dans un bloc de glace.',
+  'baguette_givre.line': 'Des pics de glace sortent du sol le long du trait.',
+  'baguette_ecume.hold': 'Des bulles qui explosent quand un ennemi les touche.',
+  'baguette_ecume.spiral': 'Enferme dans une bulle chaque ennemi touché.',
+  'baguette_ecume.line': 'Lance vers le bout du trait les bulles qu’il touche.',
+  'sceptre_seisme.hold': 'L’air se fissure et repousse tout autour.',
+  'sceptre_seisme.spiral': 'Des rochers s’assemblent dans le ciel, puis s’écrasent.',
+  'sceptre_seisme.line': 'Le tracé retient les tirs, puis les renvoie en se déchirant.',
+  'sceptre_sables.hold': 'Trois pierres, l’une après l’autre. Elles se brisent en sable.',
+  'sceptre_sables.spiral': 'Une montagne sort du sol et bloque le passage.',
+  'sceptre_sables.line': 'Tu files sous terre et tu ressors avec un rocher.',
+  'sceptre_sables.holdN': 'Une boule de sable t’entoure et arrête les coups.',
+  'sceptre_sables.spiralN': 'Des sables mouvants avalent les ennemis.',
+  'sceptre_sables.lineN': 'Le sable glisse le long du trait et s’abat au bout.',
+  'sceptre_sylves.hold': 'Arrache un arbre : deux grands coups, puis tu le jettes.',
+  'sceptre_sylves.spiral': 'Une statue de bois à six bras frappe autour d’elle.',
+  'sceptre_sylves.line': 'Des ronces attachent les ennemis le long du trait.',
+};
+
 
 export const DUO = {
   
@@ -38333,6 +38400,73 @@ export const materielDe = (kind, pour = null) => Object.keys(MATERIEL).filter((i
 export const MALIN_TRESOR = 1.35;
 
 
+export const FILMS = {
+  'sceptre_tenebres.hold': {d: 4, g: [['hold', 0.45, 2.48]]},
+  'sceptre_tenebres.spiral': {d: 5.9, g: [['spiral', 0.6, 1.38]]},
+  'sceptre_tenebres.line': {d: 3.6, g: [['line', 0.6, 1.08]]},
+  'sceptre_majin.hold': {d: 6.37, g: [['hold', 0.45, 1.07]]},
+  'sceptre_majin.spiral': {d: 4.9, g: [['spiral', 0.6, 1.38]]},
+  'sceptre_majin.line': {d: 4.4, g: [['line', 0.6, 1.08]]},
+  'sceptre_ames.hold': {d: 3.7, g: [['hold', 0.45, 0.98]]},
+  'sceptre_ames.spiral': {d: 7.33, g: [['spiral', 0.6, 1.53]]},
+  'sceptre_ames.line': {d: 4, g: [['line', 0.6, 1.08]]},
+  'sceptre_lumiere.spiral': {d: 4.4, g: [['spiral', 0.6, 1.48]]},
+  'sceptre_lumiere.line': {d: 3.8, g: [['line', 0.6, 1.08]]},
+  'sceptre_lumiere.hold': {d: 5.63, g: [['hold', 0.45, 0.98]]},
+  'sceptre_brillance.hold': {d: 4.13, g: [['hold', 0.45, 0.98], ['hold', 2.3, 2.83]]},
+  'sceptre_brillance.spiral': {d: 6.33, g: [['spiral', 0.6, 1.43]]},
+  'sceptre_brillance.line': {d: 4.4, g: [['line', 0.6, 1.08]]},
+  'sceptre_brillance.holdF': {d: 5.57, g: [['hold', 0.45, 0.98]]},
+  'sceptre_brillance.lineF': {d: 3.4, g: [['line', 0.6, 1.08]]},
+  'sceptre_asmodee.hold': {d: 6, g: [['hold', 0.45, 5.08]]},
+  'sceptre_asmodee.spiral': {d: 6.3, g: [['spiral', 0.6, 1.38]]},
+  'sceptre_asmodee.line': {d: 3.4, g: [['line', 0.6, 1.08]]},
+  'sceptre_feu.hold': {d: 3.8, g: [['hold', 0.45, 2.08]]},
+  'sceptre_feu.spiral': {d: 5.83, g: [['spiral', 0.6, 1.53]]},
+  'sceptre_feu.line': {d: 3.4, g: [['line', 0.6, 1.08]]},
+  'sceptre_volcan.hold': {d: 4.9, g: [['hold', 0.45, 1.07], ['hold', 2.98, 3.6]]},
+  'sceptre_volcan.spiral': {d: 6.7, g: [['spiral', 0.6, 1.38]]},
+  'sceptre_volcan.line': {d: 5.4, g: [['line', 0.6, 1.08]]},
+  'sceptre_volcan.spiralN': {d: 5.3, g: [['spiral', 0.6, 1.38]]},
+  'sceptre_volcan.lineN': {d: 3.93, g: [['line', 0.6, 1.03]]},
+  'baguette_feu.hold': {d: 4.4, g: [['hold', 0.45, 3.08]]},
+  'baguette_feu.spiral': {d: 5.8, g: [['spiral', 0.6, 1.48]]},
+  'baguette_feu.line': {d: 3.8, g: [['line', 0.6, 1.08]]},
+  'sceptre_foudre.hold': {d: 4.5, g: [['hold', 0.45, 1.07], ['hold', 2.78, 3.4]]},
+  'sceptre_foudre.spiral': {d: 4.2, g: [['spiral', 0.6, 1.48]]},
+  'sceptre_foudre.line': {d: 4, g: [['line', 0.6, 1.08]]},
+  'sceptre_foudre.spiralH': {d: 6.2, g: [['spiral', 0.6, 1.48]]},
+  'sceptre_foudre.lineH': {d: 6.53, g: [['line', 0.6, 1.08]]},
+  'sceptre_arcs.hold': {d: 4.3, g: [['hold', 0.45, 0.98]]},
+  'sceptre_arcs.spiral': {d: 5.63, g: [['hold', 0.45, 0.82], ['spiral', 1.78, 2.32]]},
+  'sceptre_arcs.line': {d: 6.2, g: [['line', 0.6, 1.03], ['line', 3.45, 3.88]]},
+  'baguette_eclair.hold': {d: 3.97, g: [['hold', 0.45, 1.07]]},
+  'baguette_eclair.spiral': {d: 4.8, g: [['spiral', 0.6, 1.48]]},
+  'baguette_eclair.line': {d: 4.4, g: [['line', 0.6, 1.08]]},
+  'sceptre_marees.hold': {d: 5.37, g: [['hold', 0.45, 1.07]]},
+  'sceptre_marees.spiral': {d: 4.73, g: [['spiral', 0.6, 1.43]]},
+  'sceptre_marees.line': {d: 4.93, g: [['line', 0.6, 3.63]]},
+  'baguette_givre.hold': {d: 4.6, g: [['hold', 0.45, 3.08]]},
+  'baguette_givre.spiral': {d: 5.2, g: [['spiral', 0.6, 1.48]]},
+  'baguette_givre.line': {d: 4.4, g: [['line', 0.6, 1.08]]},
+  'baguette_ecume.hold': {d: 4.97, g: [['hold', 0.45, 1.07]]},
+  'baguette_ecume.spiral': {d: 4.9, g: [['spiral', 0.6, 1.38]]},
+  'baguette_ecume.line': {d: 4, g: [['line', 0.6, 1.08]]},
+  'sceptre_seisme.hold': {d: 3.97, g: [['hold', 0.45, 1.07]]},
+  'sceptre_seisme.spiral': {d: 5.7, g: [['spiral', 0.6, 1.38]]},
+  'sceptre_seisme.line': {d: 5.33, g: [['line', 0.6, 2.43]]},
+  'sceptre_sables.hold': {d: 4, g: [['hold', 0.45, 2.68]]},
+  'sceptre_sables.spiral': {d: 4.8, g: [['spiral', 0.6, 1.48]]},
+  'sceptre_sables.line': {d: 4.4, g: [['line', 0.6, 1.08]]},
+  'sceptre_sables.holdN': {d: 4.77, g: [['hold', 0.45, 1.07]]},
+  'sceptre_sables.spiralN': {d: 5.83, g: [['spiral', 0.6, 1.53]]},
+  'sceptre_sables.lineN': {d: 4, g: [['line', 0.6, 1.08]]},
+  'sceptre_sylves.hold': {d: 6.07, g: [['hold', 0.45, 1.07]]},
+  'sceptre_sylves.spiral': {d: 7.1, g: [['spiral', 0.6, 1.38]]},
+  'sceptre_sylves.line': {d: 4.8, g: [['line', 0.6, 1.08]]},
+};
+
+
 
 
 import { styleIcon as ic } from './styles.js';
@@ -38792,6 +38926,7 @@ export const ICON_ART = {
   note: '.....kk.....|.....kyk....|.....kyyk...|.....kykyk..|.....kykkyk.|.....kyk.kk.|.....kyk....|..kkkkyk....|.kyyyyyk....|.kyyyyYk....|.kYYYYk.....|..kkkk......',
   noteverte: { de: 'note', teintes: { y: 'g', Y: 'G' } },
   notes: '...kkkkkkkk.|...kyyyyyyk.|...kyYYYYyk.|...kykkkkyk.|...kyk..kyk.|...kyk..kyk.|...kyk..kyk.|.kkkykkkkyk.|kyyyykyyyyk.|kyyYkkyyYk..|.kkk..kkk...|............',
+  film: 'kkkkkkkkkkkk|kykyykyykyyk|kkkkkkkkkkkk|kNNNkNNNNNNk|kNNNkekNNNNk|kNNNkeekNNNk|kNNNkeeekNNk|kNNNkeekNNNk|kNNNkekNNNNk|kkkkkkkkkkkk|kykyykyykyyk|kkkkkkkkkkkk',
   son: '............|.....kk...y.|....kek.y..y|kkkkeek..y.y|keekeek..y.y|keekeek..y.y|keekeek..y.y|keekqek..y.y|kkkkqqk..y.y|....kqk.y..y|.....kk...y.|............',
   sonCoupe: '............|.....kk.....|....kek.....|kkkkeek.....|keekeekr...r|keekeek.r.r.|keekeek..r..|keekqek.r.r.|kkkkqqkr...r|....kqk.....|.....kk.....|............',
   haut: '............|.....kk.....|....kggk....|...kggggk...|..kggggggk..|.kgggggGGGk.|kgggGGGGGGGk|kkkkkkkkkkkk|............|............|............|............',
@@ -54261,6 +54396,7 @@ import { SKILLS } from './data/skills.js';
 import { ELEMENTS, ZONES, estJet, manaCost, manaJet } from './data/magic.js';
 import { voix } from './grimoire.js';
 import { spellInfo, STAFF_POKE } from './magic.js';
+import { voir, signeVoir } from './tutoSort.js';
 import { spellIcon, gestureIcon } from './spellIcons.js';
 import { ARMOR_SLOTS, MATERIAL, ARMOR_CLASSES, armorReduction, armorLevelMult, armorClassCount, armorMaterialCount } from './data/armors.js';
 import { ammoMax, magOf, reloadMult } from './outfit.js';
@@ -54600,7 +54736,8 @@ const GESTE = { hold: 'Maintiens le clic gauche', spiral: 'Dessine un cercle', l
 const sortsHTML = (item, vif) => `<div class="f-sorts">${Object.keys(GESTE).filter((g) => item.spells?.[g]).map((g) => {
   const s = item.spells[g], m = manaCost(s, item), prix = s.cost != null ? `${s.cost} âmes` : m ? `${m} mana` : estJet(s) ? `${Math.round(manaJet(item))} mana/s` : '';
   const t = virgules(spellInfo(s, item.damage)), dit = t.startsWith(s.name) ? t.slice(s.name.length).replace(/^\s*:\s*/, '') : t;
-  return `<div class="f-sort" ${vif ? bulle(`${grande(dit)}<small>${GESTE[g]}${prix ? ` · ${prix}` : ''}${ZONES[s.kind] ? '<br>Dessiné plus grand : plus de zone, plus de mana' : ''}</small>`, s.name) : ''}><span class="f-geste"><img src="${gestureIcon(g)}" alt=""></span><img class="f-ico" src="${spellIcon(voix(item, g), s.kind)}" alt=""><span>${s.name}</span>${s.cooldown ? `<small>${fr(s.cooldown, 1)} s</small>` : ''}</div>`;
+  const film = vif ? voir(item, g) : ''; 
+  return `<div class="f-sort" ${film} ${vif ? bulle(`${grande(dit)}<small>${GESTE[g]}${prix ? ` · ${prix}` : ''}${ZONES[s.kind] ? '<br>Dessiné plus grand : plus de zone, plus de mana' : ''}${film ? '<br>Clic : le voir en vidéo' : ''}</small>`, s.name) : ''}><span class="f-geste"><img src="${gestureIcon(g)}" alt=""></span><img class="f-ico" src="${spellIcon(voix(item, g), s.kind)}" alt=""><span>${s.name}</span>${s.cooldown ? `<small>${fr(s.cooldown, 1)} s</small>` : ''}${film ? signeVoir() : ''}</div>`;
 }).join('')}</div>`;
 const sousTitre = (item) => [item.element ? `<span style="color:${ELEMENTS[item.element]?.color ?? 'inherit'}">${ELEMENTS[item.element]?.name ?? item.element}</span>` : '', ARMOR_CLASSES[item.weightClass] ? `<span style="color:${ARMOR_CLASSES[item.weightClass].color}">${ARMOR_CLASSES[item.weightClass].name}</span>` : '', item.hands ? `${item.hands} main${item.hands > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
 const icone = (item) => ({ icone: iconHTML(item), coin: item.level ? `<span class="lvl">${item.level}</span>` : '', rar: item.rarity ? rarityOf(item).color : '', nom: nomDe(item) });
@@ -61890,6 +62027,7 @@ import { barIcon } from './gameBar.js';
 import { ammoMax } from './outfit.js';
 import { spellIcon } from './spellIcons.js';
 import { TABS, sorts, sortDit } from './merchantTabs.js';
+import { voir } from './tutoSort.js';
 import { pico } from './data/icones.js';
 import { reserve } from './portes.js';
 import { ironKit } from './ironKit.js';
@@ -62078,7 +62216,7 @@ export class ForgeWindow {
     const A = !it && this.achats?.[k]; if (A) return `<article class="fg-card eu achete${unseen ? ' inedit' : ''}" data-k="${k}" style="--rar:${rarityOf(A.it).color}" ${bulle(this.mini(A.it), this.nomDe(A.it))}><div class="cell">${iconHTML(A.it)}${ruban}</div><b class="fg-nom">${this.nomDe(A.it)}</b><div class="fg-bas">${pico('oui')}${A.porte ? 'Sur toi' : 'Dans ton sac'}</div></article>`; 
     if (!it) return `<article class="fg-card eu vide${unseen ? ' inedit' : ''}" data-k="${k}" ${bulle(unseen && !this.shop.soldUnseen ? this.M.seen : 'Vendu. L\'étal change à chaque étage terminé.')}><div class="cell">${pico('oui')}${ruban}</div></article>`;
     const w = this.porte(it), N = nombres(it, g.player), R = w ? nombres(w, g.player) : [], n = priceOf(it, unseen), non = this.manque({ gold: n }) || (g.player.bagUsed() >= g.player.bagMax() ? 'Ton sac est plein : fais de la place' : '');
-    const magie = it.spells ? `<div class="fg-sorts">${sorts(it).map(([geste, s]) => `<img src="${spellIcon(it, s.kind)}" alt="${s.name}" ${sortDit(it, geste)}>`).join('')}</div>` : '';
+    const magie = it.spells ? `<div class="fg-sorts">${sorts(it).map(([geste, s]) => `<img src="${spellIcon(it, s.kind)}" alt="${s.name}" ${voir(it, geste)} ${sortDit(it, geste)}>`).join('')}</div>` : '';
     return this.carte({ img: iconHTML(it) + (it.req && g.skills.requirements(it).missing ? `<span class="fg-alerte">${pico('alerte')}</span>` : '') + ruban, nom: this.nomDe(it), rar: rarityOf(it).color, cls: unseen ? ' inedit' : '', dit: this.fiche(it), titre: this.nomDe(it),
       nb: N.slice(0, 2).map((o) => nbHTML(o, R.find((x) => x.id === o.id))).join('') + magie, bas: this.bouton(`data-buy="${k}" aria-label="Acheter ${it.name}"`, cost('coin', n, !this.manque({ gold: n })), { non }) });
   }
@@ -64887,6 +65025,7 @@ import { sortDit } from './merchantTabs.js';
 import { ELEMENTS, estJet, manaCost, manaJet } from './data/magic.js';
 import { pico } from './data/icones.js';
 import { bulle } from './bulle.js';
+import { voir, signeVoir } from './tutoSort.js';
 import { papier, LARGE, HAUTE } from './maison/encres.js';
 
 const JOURS = 3, DIT = { hold: 'Maintenir', spiral: 'Cercle', line: 'Trait' }; 
@@ -64932,7 +65071,7 @@ export class Grimoire {
   cadre() { const d = window.devicePixelRatio || 1, k = Math.max(1, Math.floor(Math.min(innerWidth * d / (LARGE + 8), (innerHeight * d - 44 * d) / (HAUTE + 2)))) / d; this.el.style.setProperty('--k', k + 'px'); }
   dessine() {
     const { it, el } = this, p = this.g.player, k = new Set(this.connus().map((w) => w.id)), de = (g) => WEAPONS[it.pages[g]], dit = (w, g) => sortDit({ spells: g === undefined ? w.spells : { ...w.spells, [g]: it.pages[g] === w.id ? it.spells[g] : w.spells[g] }, damage: it.damage, level: it.level }, g);
-    el.querySelector('.gr-gauche').innerHTML = GESTES.map((g) => { const w = de(g), s = it.spells[g]; return `<button type="button" class="gr-page${g === this.geste ? ' on' : ''}" data-g="${g}" ${dit(w, g)}><span class="gr-geste"><img src="${gestureIcon(g)}" alt=""><em>${DIT[g]}</em></span><img class="gr-sort" src="${spellIcon(w, s.kind)}" alt=""><b>${s.name}</b><span class="gr-de">${iconHTML(w)}</span></button>`; }).join('');
+    el.querySelector('.gr-gauche').innerHTML = GESTES.map((g) => { const w = de(g), s = it.spells[g]; return `<button type="button" class="gr-page${g === this.geste ? ' on' : ''}" data-g="${g}" ${dit(w, g)}><span class="gr-geste"><img src="${gestureIcon(g)}" alt=""><em>${DIT[g]}</em></span><img class="gr-sort" src="${spellIcon(w, s.kind)}" alt=""><b>${s.name}</b><span class="gr-de">${iconHTML(w)}</span>${voir(it, g) ? `<span class="gr-voir" ${voir(it, g)} ${bulle('Le voir en vidéo, avec son dessin.', s.name)}>${signeVoir()}</span>` : ''}</button>`; }).join('');
     const g = this.geste, w = de(g), s = it.spells[g], m = manaCost(s, it), prix = s.cost != null ? `${pico('ameLiee')}${s.cost}` : m ? `${pico('potion')}${m}` : estJet(s) ? `${pico('potion')}${Math.round(manaJet(it))}/s` : '', tr = traits(w, p).filter((o) => !o.c);
     el.querySelector('.gr-droite').innerHTML = `<div class="gr-grille">${SCEPTRES.map((x) => (k.has(x.id) ? `<button type="button" class="gr-cell${x.id === w.id ? ' on' : ''}" data-s="${x.id}" style="--el:${ELEMENTS[x.element]?.color}" ${dit(x, g)}><img src="${spellIcon(x, x.spells[g].kind)}" alt=""></button>` : `<span class="gr-cell non" ${bulle('Trouve ce sceptre, sa page s\'écrira toute seule.', 'Sort inconnu')}>?</span>`)).join('')}</div>
       <div class="gr-dit"><span class="gr-de">${iconHTML(w)}</span><b>${w.name}</b><p>${prix ? `<span>${prix}</span>` : ''}${s.cooldown ? `<span>${pico('hate')}${fr(s.cooldown)} s</span>` : ''}</p>${tr.length ? `<div class="gr-dons">${tr.slice(0, 2).map((o) => `<span ${bulle(o.d, o.n)}>${o.i}${o.n}</span>`).join('')}</div>` : ''}</div>`;
@@ -66432,7 +66571,7 @@ const FENETRES = {
 const DUREE = 8; 
 const EN_JEU = [ 
   { id: 'potion', ou: ['#gamebar .gb-potion'], dit: '{potion} Bois une potion.', si: (g, p) => !g.inLobby && p.potions > 0 && p.hp > 0 && p.hp < p.stats.maxHp * 0.4, note: (p) => p.potions, fait: (p, n) => p.potions < n },
-  { id: 'sceptre', ou: ['#spellbar'], dit: 'Garde {clicD} enfoncé, dessine un de ces signes, relâche : le sort part.', si: (g, p) => Object.values(p.equipment).some((o) => o?.kind === 'magic') },
+  { id: 'sceptre', ou: ['#spellbar'], dit: 'Garde {clicG} enfoncé, dessine un de ces signes, relâche : le sort part.<br>Pour les voir en vidéo : {inventaire}, ton sceptre, puis un clic sur le sort.', si: (g, p) => Object.values(p.equipment).some((o) => o?.kind === 'magic') },
   { id: 'artefact', ou: ['#gamebar .arti-slot', '#gamebar'], dit: '{artefact1} Sers-toi de ton artéfact.', si: (g) => g.quests?.slotsOpen && g.quests.s.slots.some(Boolean) },
   { id: 'bonus', ou: ['#purse .bonus.todo'], dit: 'Un bonus à choisir. {inventaire}, puis {clicG} sur ton arme.', si: (g, p) => Object.values(p.equipment).some((o) => o?.bonusSlots?.some((s) => s.chosen === null)) },
   { id: 'rechange', ou: ['#gamebar .gb-rech.la'], dit: '{recharger} Change d\'arme, même en plein combat.', si: (g, p) => !g.inLobby && !!pret(p) && g.time > 5, note: (p) => p.rechange, fait: (p, n) => p.rechange !== n },
@@ -85067,6 +85206,7 @@ import { artifactIcon } from './artifacts.js';
 import { pico } from './data/icones.js';
 import { styleIcon } from './data/styles.js';
 import { bulle } from './bulle.js';
+import { voir, signeVoir } from './tutoSort.js';
 import { ONGLETS } from './reliquaire/onglets.js';
 import { sac } from './sac/onglet.js';
 import { ou } from './portes.js';
@@ -85185,7 +85325,7 @@ const book = {
       : `<div class="cell lost" ${bulle('Jamais trouvé.', 'Sceptre inconnu')}><span>?</span></div>`)).join('');
     const it = sien(W.page) ?? WEAPONS[W.page]; if (!it) return `<div class="fg-liste"><div class="fg-tas">${list}</div></div><p class="fg-rien" ${bulle('Trouve un premier sceptre, et elles s\'écriront toutes seules.')}>Les pages sont blanches</p>`;
     const el = ELEMENTS[it.element], more = traits(it, p).filter((o) => !o.c); 
-    const un = ([g, s]) => `<article class="fg-sort" ${sortDit(it, g)}><img class="fg-simg" src="${spellIcon(it, s.kind)}" alt=""><b class="fg-nom">${s.name}</b><img class="fg-geste" src="${gestureIcon(g)}" alt="${GESTURE[g]}"><div class="fg-ligne">${coutSort(s, it)}</div><div class="fg-ligne">${s.cooldown ? `${pico('hate')}${fr(s.cooldown)} s` : ''}</div></article>`;
+    const un = ([g, s]) => `<article class="fg-sort" ${voir(it, g)} ${sortDit(it, g)}><img class="fg-simg" src="${spellIcon(it, s.kind)}" alt=""><b class="fg-nom">${s.name}</b><img class="fg-geste" src="${gestureIcon(g)}" alt="${GESTURE[g]}"><div class="fg-ligne">${coutSort(s, it)}</div><div class="fg-ligne">${s.cooldown ? `${pico('hate')}${fr(s.cooldown)} s` : ''}</div>${signeVoir()}</article>`;
     return `<div class="fg-liste"><div class="fg-tas">${list}</div></div><div class="fg-atelier">
       <div class="fg-piece" style="--rar:${el?.color}"><div class="cell">${iconHTML(it)}</div><b class="fg-nom">${it.baseName ?? it.name}</b><span class="fg-build" ${bulle(it.uid ? `Les chiffres de ton sceptre, niveau ${it.level}.` : 'Tu ne l\'as pas sur toi : chiffres du niveau 1.', el?.name ?? '')}>${styleIcon(it.element)}</span></div>
       <div class="fg-sorts3">${sorts(it).map(un).join('')}</div>${more.length ? `<div class="fg-plus">${more.map((o) => `<span class="fg-info" ${bulle(o.d, o.n)}>${o.i}${o.n}</span>`).join('')}</div>` : ''}</div>`;
@@ -132726,6 +132866,129 @@ export class Tutorial {
 
 
 
+import { FILMS } from './data/filmsSorts.js';
+import { DITS } from './data/ditSorts.js';
+import { ELEMENTS, estJet, manaCost, manaJet } from './data/magic.js';
+import { pico } from './data/icones.js';
+import { bulle } from './bulle.js';
+import { ironKit } from './ironKit.js';
+import { iconHTML } from './fiche.js';
+import { GESTES, voix } from './grimoire.js';
+import { spellInfo } from './magic.js';
+import { spellIcon, gestureIcon } from './spellIcons.js';
+
+const DIT = { hold: 'Maintiens le clic gauche', spiral: 'Dessine un cercle', line: 'Dessine un trait', vague: 'Dessine ta vague' };
+const MODES = { 
+  F: ['Poings', 'fist', 'Tant que tu as les poings de lumière : ils viennent avec le cercle.'],
+  H: ['Marteau', 'hammer', 'En mode marteau : maintiens le clic gauche pour changer de mode.'],
+  N: ['Flammes noires', 'black', 'Avec les flammes noires : maintiens le clic gauche pour changer de flammes.'],
+  S: ['Forme Sable', 'sand', 'Sous la forme Sable : {forme} pour la prendre.'],
+};
+const fr = (n) => String(Math.round(n * 10) / 10).replace('.', ','), L = 96, H = 66;
+
+
+const NUM = new WeakMap(), QUI = new Map(); let nb = 0;
+export function voir(item, geste) {
+  if (!FILMS[`${voix(item, geste).id}.${geste}`]) return '';
+  let n = NUM.get(item); if (!n) { NUM.set(item, n = ++nb); QUI.set(n, new WeakRef(item)); } return `data-voir="${n}:${geste}"`;
+}
+export const signeVoir = () => `<span class="voir-sort">${pico('film')}</span>`;
+addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-voir]'); if (!b) return; const [n, g] = b.dataset.voir.split(':'), item = QUI.get(+n)?.deref(); if (!item) return;
+  e.preventDefault(); e.stopPropagation(); ouvre(item, g);
+}, true);
+
+
+function sorts(item) {
+  const R = []; for (const g of GESTES) { const w = voix(item, g), s = item.spells?.[g]; if (s && FILMS[`${w.id}.${g}`]) R.push({ g, w, s, film: `${w.id}.${g}` }); }
+  for (const g of GESTES) for (const m of ['F', 'H', 'N']) {
+    const w = voix(item, g), film = `${w.id}.${g}${m}`; if (!FILMS[film] || !item.spells?.[g]) continue;
+    const M = MODES[m === 'N' && w.sandWand ? 'S' : m], s = item.spells[g]; if (s[M[1]]) R.push({ g, w, s: { ...s, ...s[M[1]] }, film, mode: m, M });
+  }
+  return R;
+}
+
+
+const LUS = new Map();
+const lis = (nom) => { let p = LUS.get(nom); if (!p) { p = fetch(`assets/sorts/${nom}.webm`).then((r) => { if (!r.ok && r.status) throw new Error(r.status); return r.blob(); }).then((b) => URL.createObjectURL(new Blob([b], { type: 'video/webm' }))); p.catch(() => LUS.delete(nom)); LUS.set(nom, p); } return p; };
+
+
+let el = null, item = null, LISTE = [], ici = 0, boucle = 0;
+const jeu = () => window.game, bruit = (n, o) => jeu()?.bruits?.joue(n, null, o);
+
+function ouvre(it, geste) {
+  item = it; LISTE = sorts(it); if (!LISTE.length) return; ici = Math.max(0, LISTE.findIndex((o) => o.g === geste)); ironKit();
+  if (!el) {
+    el = document.createElement('div'); el.id = 'tutosort'; el.innerHTML = `<div class="ts-cadre"><header></header><section class="ts-geste"><canvas width="${L}" height="${H}"></canvas><b></b><div class="ts-prix"></div><p></p></section><div class="ts-film"><img alt=""><video muted loop playsinline></video></div><nav></nav></div>`;
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) return montre(+b.dataset.i, true); if (e.target === el || e.target.closest('.ts-ferme')) ferme(); });
+    el.querySelector('video').addEventListener('playing', () => el.classList.add('joue')); el.addEventListener('contextmenu', (e) => { e.preventDefault(); ferme(); });
+  }
+  document.body.append(el); bruit('maison/livre_ouvre');
+  el.querySelector('header').innerHTML = `<span class="ts-sceptre">${iconHTML(item)}</span><b style="color:${ELEMENTS[item.element]?.color ?? 'inherit'}">${item.baseName ?? item.name}</b><button type="button" class="ts-ferme"><kbd>Échap</kbd>Fermer</button>`;
+  el.querySelector('nav').innerHTML = LISTE.map((o, i) => `<button type="button" data-i="${i}" ${o.M ? bulle(jeu()?.input?.binds?.touches?.(o.M[2]) ?? o.M[2], o.M[0]) : ''}><img class="ts-ico" src="${spellIcon(o.w, o.s.kind, o.mode ?? '')}" alt=""><span>${o.s.name}${o.M ? `<small>${o.M[0]}</small>` : ''}</span><i><img src="${gestureIcon(o.g)}" alt=""></i></button>`).join('');
+  cale(); montre(ici); cancelAnimationFrame(boucle); boucle = requestAnimationFrame(anime);
+}
+function ferme() {
+  if (!el?.isConnected) return; const v = el.querySelector('video'); v.pause(); v.removeAttribute('src'); el.remove(); cancelAnimationFrame(boucle); bruit('maison/livre_ferme');
+}
+addEventListener('keydown', (e) => { if (el?.isConnected) touches(e); }, true); 
+addEventListener('resize', () => cale());
+
+function cale() { if (!el?.isConnected) return; const n = el.querySelector('nav'); el.style.removeProperty('--nav'); for (let i = 0, h = 0; i < 3 && n.offsetHeight !== h; i++) el.style.setProperty('--nav', `${h = n.offsetHeight}px`); }
+function touches(e) {
+  if (/^F\d+$/.test(e.code)) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; 
+  if (['Escape', 'KeyE', 'KeyI'].includes(e.code)) return ferme();
+  const n = LISTE.length, k = e.code.match(/^(?:Digit|Numpad)(\d)$/); if (k && LISTE[k[1] - 1]) montre(k[1] - 1, true);
+  else if (['ArrowRight', 'ArrowDown', 'KeyD', 'KeyS', 'Tab'].includes(e.code)) montre((ici + 1) % n, true); else if (['ArrowLeft', 'ArrowUp', 'KeyA', 'KeyW'].includes(e.code)) montre((ici + n - 1) % n, true);
+}
+
+function detail(o) {
+  const b = item.spells[o.g]; let t = spellInfo(b, item.damage).replace(/(\d)\.(\d)/g, '$1,$2'), m;
+  if ((m = t.match(/^(?:Classique|Sceptre) — (.*?)(?:, recharge [\d,]+ s)? · (?:Noir|Marteau) — (.*?)(?:, recharge [\d,]+ s)?$/))) t = o.mode ? m[2] : m[1];
+  else if ((m = t.match(/^(.*) — avec les poings : (.*)$/) ?? t.match(/^(.*) · forme Sable : (.*?\)) · recharge.*$/))) t = o.mode ? m[2].replace(/^[^(]*\((.*)\)$/, '$1') : m[1];
+  t = t.replace(/ · recharge [\d,]+ s/, '').replace(/, recharge [\d,]+ s$/, ''); if (t.startsWith(`${o.s.name} : `)) t = t.slice(o.s.name.length + 3); return t.replace(/^./, (c) => c.toUpperCase());
+}
+async function montre(i, clic = false) {
+  if (clic && i === ici) return; ici = i; const o = LISTE[i], s = o.s, m = manaCost(s, item), v = el.querySelector('video'); if (clic) bruit('interface/page');
+  el.querySelectorAll('nav button').forEach((b, k) => b.classList.toggle('on', k === i)); el.classList.remove('joue', 'perdu'); v.style.opacity = ''; el.style.setProperty('--el', ELEMENTS[o.w.element]?.color ?? '#ffd66a');
+  const G = el.querySelector('.ts-geste'); G.querySelector('b').textContent = DIT[s.kind === 'waveDraw' ? 'vague' : o.g];
+  G.querySelector('.ts-prix').innerHTML = `${s.cost != null ? `<span ${bulle('Des âmes, prises aux ennemis vaincus.', 'Âmes')}>${pico('ameLiee')}${s.cost}</span>` : m || estJet(s) ? `<span ${bulle(estJet(s) ? 'Tant que tu maintiens.' : 'Dessiné plus grand, un sort de zone en coûte davantage.', 'Mana')}>${pico('potion')}${m || `${Math.round(manaJet(item))}/s`}</span>` : ''}${s.cooldown ? `<span ${bulle('Avant de pouvoir le relancer.', 'Recharge')}>${pico('hate')}${fr(s.cooldown)} s</span>` : ''}`;
+  G.querySelector('p').outerHTML = `<p ${bulle(detail(o), s.name)}>${DITS[o.film] ?? detail(o)}</p>`; el.querySelector('.ts-film img').src = spellIcon(o.w, s.kind, o.mode ?? '');
+  try { const u = await lis(o.film); if (!el.isConnected || LISTE[ici] !== o) return; v.src = u; v.currentTime = 0; await v.play(); } catch (e) { if (el.isConnected && LISTE[ici] === o && e.name !== 'AbortError') el.classList.add('perdu'); }
+  for (const x of LISTE) await lis(x.film).catch(() => 0); 
+}
+
+
+const SOURIS = ['.kkkkkkk.', 'kwwkwwwek', 'kwwkwwwek', 'kwwkwwwek', 'kkkkkkkkk', 'kwwwwwwek', 'kwwwwwwek', 'kwwwwwwek', 'kwwwwweek', '.kkkkkkk.'], TEINTE = { k: '#1a1018', w: '#fff6e0', e: '#c4b392' };
+const CHEMIN = { hold: () => [L / 2, H / 2], spiral: (k) => [L / 2 + Math.sin(k * 6.283) * 21, H / 2 - Math.cos(k * 6.283) * 21], line: (k) => [18 + k * 60, 44 - k * 24], vague: (k) => [12 + k * 68, H / 2 + Math.sin(k * 11) * 15 * (1 - k * 0.3)] };
+let fond = null;
+function parchemin() {
+  if (fond) return fond; fond = document.createElement('canvas'); fond.width = L; fond.height = H; const x = fond.getContext('2d'), h = (a, b) => { const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n); };
+  for (let j = 0; j < H; j++) for (let i = 0; i < L; i++) {
+    const bord = Math.min(i, j, L - 1 - i, H - 1 - j), n = h(i >> 1, j >> 1), dent = h(i >> 2, j >> 2) * 2.4; if (bord < dent - 0.9) continue; 
+    x.fillStyle = bord < dent + 0.6 ? '#7a5a30' : bord < 4 + n * 3 ? '#c9ae78' : n > 0.93 ? '#d2bb88' : n < 0.05 ? '#f2e6c4' : '#e6d6ac'; x.fillRect(i, j, 1, 1);
+  }
+  return fond;
+}
+function anime() {
+  boucle = requestAnimationFrame(anime); const o = LISTE[ici], F = FILMS[o.film], v = el.querySelector('video'), x = el.querySelector('canvas').getContext('2d'), t = el.classList.contains('perdu') ? performance.now() / 1000 % (F.d + 0.3) : v.currentTime;
+  if (el.classList.contains('joue')) v.style.opacity = Math.max(0, Math.min(1, t / 0.2, (F.d - t) / 0.3)).toFixed(2); 
+  const G = F.g.find((g) => t < g[2] + 0.5) ?? F.g.at(-1), quoi = o.s.kind === 'waveDraw' ? 'vague' : G[0], P = CHEMIN[quoi], k = Math.max(0, Math.min(1, (t - G[1]) / (G[2] - G[1]))), bas = t >= G[1] && t <= G[2], fait = t > G[2] && G === F.g.at(-1), encre = '#9a3420';
+  x.clearRect(0, 0, L, H); x.drawImage(parchemin(), 0, 0); const pt = (p, n, c) => { x.fillStyle = c; x.fillRect(Math.round(p[0] - n / 2), Math.round(p[1] - n / 2), n, n); };
+  let main;
+  if (quoi === 'hold') { 
+    const d = t - G[1], c = P(); for (let i = 0; i < 32; i++) { const a = i / 32 * 6.283, plein = bas && i / 32 < d / 0.35; pt([c[0] + Math.sin(a) * 17, c[1] - Math.cos(a) * 17], plein ? 3 : 2, plein ? encre : '#b89a62'); }
+    if (bas && d > 0.35) { const r = 20 + ((d - 0.35) * 14) % 8; for (let i = 0; i < 40; i++) pt([c[0] + Math.sin(i / 40 * 6.283) * r, c[1] - Math.cos(i / 40 * 6.283) * r], 1, encre); } main = c;
+  } else {
+    const n = quoi === 'spiral' ? 30 : 22; for (let i = 0; i <= n; i++) pt(P(i / n), 2, '#b89a62'); pt(P(0), 4, '#7a5a30');
+    if (bas || fait) for (let i = 0, m = 140; i <= m * (fait ? 1 : k); i++) pt(P(i / m), 3, encre); main = P(fait ? 1 : bas ? k : 0);
+  }
+  const mx = Math.round(main[0]) + (quoi === 'hold' ? -4 : 2), my = Math.round(main[1]) + (quoi === 'hold' ? -5 : 2); SOURIS.forEach((r, j) => [...r].forEach((c, i) => { if (c === '.') return; x.fillStyle = bas && c === 'w' && j < 4 && i < 3 ? '#ffa41e' : TEINTE[c]; x.fillRect(mx + i, my + j, 1, 1); }));
+}
+
+
+
+
 
 
 
@@ -146732,6 +146995,32 @@ body.tuto #prompt { bottom: calc(var(--s) * 52 + var(--tuto-h, 82px) + 30px); }
 #chaleur.on { display: flex; } #chaleur b { font: 16px/16px 'KenMini', monospace; -webkit-font-smoothing: none; color: #ffd98a; } #chaleur i { display: block; width: 200px; height: 12px; background: #0c0608; box-shadow: 0 0 0 2px #08070b; }
 #chaleur u { display: block; height: 100%; width: 0; background: #c8501c; box-shadow: inset 0 4px 0 #f08a34; } #chaleur u.b { background: #e8641c; box-shadow: inset 0 4px 0 #ffb850; } #chaleur u.c { background: #ffd070; box-shadow: inset 0 4px 0 #fff0b8; }
 #voilelave { display: none; position: fixed; inset: 0; z-index: 4; pointer-events: none; background-size: 16px 16px; image-rendering: pixelated; }
+ 
+#tutosort { --ink: #f0dfb4; --dim: #c0a878; --gold: #ffd66a; --k: #08070b; --edge: 1px 0 0 var(--k), -1px 0 0 var(--k), 0 1px 0 var(--k), 0 -1px 0 var(--k), 0 2px 0 var(--k);
+  --g: clamp(250px, 21vw, 384px); --f: min(calc(96vw - var(--g) - 96px), calc((100vh - 176px - var(--nav, 60px)) * 1.7667));  
+  position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: #07060bf2; color: var(--ink); font: 18px/1.4 'KenMini', monospace; -webkit-font-smoothing: none; user-select: none; }
+#tutosort :is(b, small, i, kbd) { font-weight: normal; font-style: normal; } #tutosort img, #tutosort canvas { image-rendering: pixelated; }
+#tutosort .ts-cadre { display: grid; grid-template: auto auto auto / var(--g) var(--f); gap: 14px 22px; padding: 6px 12px 10px; border: calc(var(--p) * 12) solid transparent; border-image: var(--k-panel) calc(var(--pn) * 12) fill / calc(var(--p) * 12) / 0 repeat; animation: ts-la .14s steps(3); }
+@keyframes ts-la { from { opacity: 0; transform: translateY(8px); } }
+#tutosort header { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; min-height: 44px; } #tutosort header b { flex: 1; font: 30px/1 'KenHigh', monospace; text-shadow: var(--edge); }
+#tutosort .ts-sceptre { display: grid; place-items: center; width: 44px; height: 44px; } #tutosort .ts-sceptre img { max-width: 44px; max-height: 44px; object-fit: contain; }
+#tutosort button { margin: 0; padding: 0; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; } #tutosort .ts-ferme { display: flex; align-items: center; gap: 9px; color: var(--dim); } #tutosort .ts-ferme:hover { color: var(--gold); }
+#tutosort kbd { padding: 3px 7px 2px; font: 16px/1 'KenHigh', monospace; color: #1a1420; background: #e8d9b0; border-bottom: 2px solid #8a7a50; box-shadow: 0 0 0 2px var(--k); }
+#tutosort .ts-geste { display: flex; flex-direction: column; gap: 14px; min-width: 0; } #tutosort .ts-geste canvas { width: 100%; }
+#tutosort .ts-geste > b { font: 26px/1.1 'KenHigh', monospace; color: var(--gold); text-shadow: var(--edge); text-align: center; } #tutosort .ts-geste p { margin: 0; font-size: 20px; color: var(--ink); text-align: center; text-wrap: balance; cursor: help; }
+#tutosort .ts-prix { display: flex; justify-content: center; gap: 22px; } #tutosort .ts-prix span { display: inline-flex; align-items: center; gap: 8px; font: 24px/1 'KenHigh', monospace; text-shadow: var(--edge); cursor: help; } #tutosort .ts-prix .sty { --sty: 24px; margin: 0; }
+#tutosort .ts-film { position: relative; width: var(--f); aspect-ratio: 848 / 480; background: #0a0810; box-shadow: 0 0 0 var(--p) var(--k), 0 0 0 calc(var(--p) * 2) var(--el), 0 0 0 calc(var(--p) * 3) var(--k); }
+#tutosort .ts-film > * { position: absolute; } #tutosort .ts-film video { inset: 0; width: 100%; height: 100%; opacity: 0; } #tutosort.joue .ts-film video { opacity: 1; } #tutosort .ts-film img { inset: 0; margin: auto; width: 96px; height: 96px; opacity: .5; } #tutosort.joue .ts-film img { visibility: hidden; }
+#tutosort nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+#tutosort nav button { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 4px 14px 4px 8px; text-align: left; border: calc(var(--p) * 3) solid transparent; border-image: var(--k-btn) calc(var(--pn) * 3) fill / calc(var(--p) * 3) / 0 stretch; }
+#tutosort nav button:hover { filter: brightness(1.2); } #tutosort nav button.on { color: var(--gold); outline: 3px solid var(--gold); outline-offset: -1px; } #tutosort nav button:focus-visible { outline: 3px solid #fff0c8; }
+#tutosort nav span { display: grid; font: 20px/1.1 'KenHigh', monospace; text-shadow: var(--edge); } #tutosort nav small { font: 16px/1.1 'KenMini', monospace; color: var(--dim); }
+#tutosort .ts-ico { width: 40px; height: 40px; background: #0f0d14; box-shadow: 0 0 0 2px var(--k); } #tutosort nav i { display: grid; place-items: center; width: 34px; height: 28px; background: #e8d9b0; box-shadow: 0 0 0 2px var(--k); } #tutosort nav i img { width: 27px; height: 21px; }
+@media (max-height: 760px) { #tutosort { --f: min(calc(96vw - var(--g) - 84px), calc((100vh - 146px - var(--nav, 44px)) * 1.7667)); font-size: 16px; } #tutosort .ts-cadre { gap: 9px 18px; padding: 0 6px 2px; } #tutosort .ts-geste { gap: 8px; } #tutosort .ts-geste p { font-size: 16px; line-height: 1.3; } #tutosort .ts-geste > b { font-size: 22px; } #tutosort nav button { min-height: 44px; } #tutosort .ts-ico { width: 32px; height: 32px; } #tutosort header { min-height: 34px; } #tutosort header b { font-size: 24px; } #tutosort nav span { font-size: 18px; } }
+ 
+[data-voir] { cursor: pointer !important; } .voir-sort { display: inline-grid; flex: none; } .voir-sort .sty { --sty: 24px; margin: 0; } [data-voir]:not(:hover) .voir-sort { filter: brightness(.75); }
+#forgepanel .fg-sort[data-voir]:hover { filter: brightness(1.2); } #forgepanel .fg-sort .voir-sort { position: absolute; right: 8px; top: 8px; } #forgepanel .fg-sorts img[data-voir]:hover { outline: 2px solid var(--gold); }
+#grimoire .gr-voir { position: absolute; right: calc(var(--k) * 2); top: calc(var(--k) * 2); padding: 4px; line-height: 0; } #grimoire .gr-voir .sty { --sty: calc(var(--k) * 12); }
  
 #voile { --q: max(100vw / 208, 100vh / 108); position: fixed; inset: 0; z-index: 100; overflow: hidden; background: #08070b; opacity: 0; visibility: hidden; transition: opacity .4s steps(6), visibility 0s .4s; cursor: default; }
 #voile.la { opacity: 1; visibility: visible; transition: none; }
