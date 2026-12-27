@@ -38408,13 +38408,18 @@ export function monte(N, [bas, haut] = [1, 1]) {
   const n = (bas * 2 + haut) / 3, k = Math.min(1, Math.max(0, (N - haut) / 4)); return { niveau: Math.max(haut, Math.round(N)), vie: 1 + k * (puissance(N) / puissance(n) - 1), coup: 1 + k * (poigne(N) / poigne(n) - 1) };
 }
 
-export function difficulteDe(D, armes, eq) { const M = monte(niveauStuff(eq), armes), rythme = vieDifficulte(D, armes), hp = Math.max(rythme, D.hp * M.vie); return { ...M, rythme, hp, damage: D.damage * M.coup, fois: Math.round(hp / M.vie * 10) / 10 }; }
+
+
+export function difficulteDe(D, armes, eq) {
+  const M = monte(niveauStuff(eq), armes), rythme = vieDifficulte(D, armes), hp = Math.max(rythme, D.hp * M.vie);
+  return { ...M, rythme, hp, damage: D.damage * M.coup, fois: Math.round(hp / M.vie * 10) / 10, butin: Math.max(D.weaponLevel, M.niveau - (armes?.[1] ?? 1) + D.id - 1) };
+}
 
 
 export function regle(D, run, armes) {
   const [vie, coup, chef = coup] = ici(run), fixe = run?.lobby || (run?.level === 0 && run.secret === true); 
   const M = difficulteDe(D, armes, fixe ? null : run?.player?.equipment);
-  return { ...D, hp: M.hp * vie, damage: M.damage * coup, boss: chef / coup, seule: { hp: M.hp, damage: M.damage, rythme: M.rythme, base: D.hp }, etage: { vie, coup }, niveau: M.niveau };
+  return { ...D, hp: M.hp * vie, damage: M.damage * coup, boss: chef / coup, seule: { hp: M.hp, damage: M.damage, rythme: M.rythme, base: D.hp }, etage: { vie, coup }, niveau: M.niveau, butin: M.butin };
 }
 
 export const GROS = 300;
@@ -82555,7 +82560,7 @@ class Game {
     const opts = { from: origin.clone().setY(origin.y + 0.8) };
     let i = 0;
     if (reward.weapon) {
-      const item = createItem(WEAPONS[reward.weapon], { level: Math.min(WEAPON_LEVELS.max, (reward.level ?? 1) + this.difficulty.weaponLevel) });
+      const item = createItem(WEAPONS[reward.weapon], { level: Math.min(WEAPON_LEVELS.max, (reward.level ?? 1) + this.difficulty.butin) });
       this.pickups.push(new WeaponPickup(this, this.findLootSpot(origin, 0), item, opts));
       i++;
     }
@@ -82581,11 +82586,11 @@ class Game {
     const min = Math.max(lo, entry.minLevel ?? lo), max = Math.min(hi, entry.maxLevel ?? hi);
     const levels = [];
     for (let l = min; l <= max; l++) levels.push(l);
-    if (!levels.length) return Math.min(WEAPON_LEVELS.max, lo + this.difficulty.weaponLevel);
+    if (!levels.length) return Math.min(WEAPON_LEVELS.max, lo + this.difficulty.butin);
     const w = (l) => WEAPON_LEVEL_WEIGHTS[l] ?? 1;
     let r = Math.random() * levels.reduce((s, l) => s + w(l), 0);
     const lvl = levels.find((l) => (r -= w(l)) < 0) ?? levels[0];
-    return Math.min(WEAPON_LEVELS.max, lvl + this.difficulty.weaponLevel); 
+    return Math.min(WEAPON_LEVELS.max, lvl + this.difficulty.butin); 
   }
 
   
@@ -112012,9 +112017,9 @@ export class PortailFenetre {
     const g = this.g, { level: l, diff } = g.sel, lvl = LEVELS[l], D = difficultyOf(diff), best = loadCleared()[l] ?? 0, open = g.levelOpen(l), notes = loadGrades();
     const theme = lvl.floors.find((f) => f.tiles)?.tiles, TH = TILE_THEMES[theme], dir = TH && theme !== '0x72' ? TH.dir : PACK_DIR, wall = TH?.wall ?? 'wall_mid';
     const mobs = this.ennemis(lvl).map((m, i) => `<img class="lmob${GRAND.has(m) ? ' big' : ''}" data-m="${m}" src="${this.image(m, this.pas)}" style="left:${12 + i * 15}%" alt="">`).join('');
-    const cap = (n) => Math.min(WEAPON_LEVELS.max, n), hi = Math.max(...lvl.floors.map((f) => f.weaponLevels?.[1] ?? 1)), lo = Math.min(...lvl.floors.filter((f) => !f.tutorial).map((f) => f.weaponLevels?.[0] ?? 1));
+    const cap = (n) => Math.min(WEAPON_LEVELS.max, n), hi = Math.max(...lvl.floors.map((f) => f.weaponLevels?.[1] ?? 1));
     const etage = lvl.floors[g.sel.floor] ?? lvl.floors[0], dec = (n) => String(n).replace('.', ',');
-    const rec = cap(hi + D.weaponLevel), eq = g.player.equipment, M = difficulteDe(D, etage.weaponLevels, eq), power = Math.max(eq.melee?.level ?? 1, eq.gauche?.level ?? 1, eq.ranged?.level ?? 1);
+    const rec = cap(hi + D.weaponLevel), eq = g.player.equipment, M = difficulteDe(D, etage.weaponLevels, eq), butin = (etage.weaponLevels ?? [1, 1]).map((n) => cap(n + M.butin)), power = Math.max(eq.melee?.level ?? 1, eq.gauche?.level ?? 1, eq.ranged?.level ?? 1);
     const nodes = DIFFICULTIES.map((d) => `<button type="button" class="lnode${d.id === diff ? ' cur' : ''}${d.id <= best ? ' done' : ''}${d.id < diff ? ' past' : ''}" data-diff="${d.id}" style="--dc:${d.color}" aria-label="Difficulté ${ROMAIN[d.id - 1]}">${ROMAIN[d.id - 1]}</button>`).join('<span class="lbar"></span>');
     const vus = discovered(), armes = levelLoot(lvl), mats = levelArmors(lvl); 
     const lot = (ok, nom, src) => `<div class="lslot ${ok ? 'known' : 'unknown'}" ${bulle(ok ? nom : 'Pas encore trouvé')}><img src="${src}" alt="" draggable="false">${ok ? '' : '<b>?</b>'}</div>`;
@@ -112038,7 +112043,7 @@ export class PortailFenetre {
         <ul>
           <li><b>Niveau d'arme conseillé : ${rec}</b></li>
           <li ${bulle(`Les ennemis montent au niveau moyen de ton équipement : <b>${Math.round(niveauStuff(eq))}</b> (armes pour moitié, armures pour moitié).<br>Jamais plus bas que le niveau de l'étage. La difficulté multiplie ensuite.`, 'Niveau des ennemis')}>Ennemis : <b>Nv ${M.niveau}</b> · PV ×${dec(M.fois)} · dégâts ×${dec(D.damage)} · nombre ×${dec(D.count)}</li>
-          <li>Armes trouvées : Nv ${cap(lo + D.weaponLevel)} à ${rec}${D.minRarity ? ` · <span style="color:${RARITY[D.minRarity].color}">${RARITY[D.minRarity].name}</span> minimum` : ''}</li>
+          <li>Butin : Nv ${butin[0] === butin[1] ? butin[0] : `${butin[0]} à ${butin[1]}`}${D.minRarity ? ` · <span style="color:${RARITY[D.minRarity].color}">${RARITY[D.minRarity].name}</span> minimum` : ''}</li>
         </ul>
         <div class="lpower"><small>Votre puissance</small><b>${power}</b><span class="${power >= rec ? 'up' : 'down'}">${power >= rec ? pico('haut') : pico('bas')}</span></div>
       </div>
