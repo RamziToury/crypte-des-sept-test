@@ -1534,8 +1534,8 @@ export class Zones {
   atPos(x, z) { return this.at(Math.floor(x / TILE), Math.floor(z / TILE)); }
   
   murs() {
-    const L = this.L, M = new Map(), q = []; for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) if (!L.isWallVisual(i, j)) q.push([i, j, this.at(i, j)]);
-    for (let k = 0; k < q.length; k++) { const [i, j, z] = q[k]; for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const x = i + a, y = j + b, c = x + ',' + y; if (x < 0 || y < 0 || x >= L.w || y >= L.h || M.has(c) || !L.isWallVisual(x, y)) continue; M.set(c, z); q.push([x, y, z]); } } return M;
+    const L = this.L, M = new Map(), q = [], cache = (i, j) => !!L.cache?.has(i + ',' + j); for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) if (!L.isWallVisual(i, j) && !cache(i, j)) q.push([i, j, this.at(i, j)]);
+    for (let k = 0; k < q.length; k++) { const [i, j, z] = q[k]; for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const x = i + a, y = j + b, c = x + ',' + y; if (x < 0 || y < 0 || x >= L.w || y >= L.h || M.has(c) || !L.isWallVisual(x, y) && !cache(x, y)) continue; M.set(c, z); q.push([x, y, z]); } } return M;
   }
   
   teinte(x, z) { const a = (noise(x * 0.5, z * 0.5, 71) - 0.5) * 2.4 + (h2(Math.floor(x * 8), Math.floor(z * 8), 72) - 0.5) * 0.8, b = (noise(x * 0.5 + 40, z * 0.5, 73) - 0.5) * 2.4 + (h2(Math.floor(x * 8), Math.floor(z * 8), 74) - 0.5) * 0.8; return this.atPos(x + a, z + b)?.teinte ?? null; }
@@ -28541,7 +28541,7 @@ export function veille(g, dt) {
 
 export function butin(g, cle) {
   const [k, id] = cle.split(':'), B = g.bruits; if (!B || k === 'gold' || k === 'dice') return; const f = String(id);
-  B.joue('heros/' + (k === 'a' ? (/balle|cartouche/.test(f) ? 'balles' : 'fleches') : k === 'm' ? 'viande' : k === 'i' || k === 'q' || k === 't' || k === 'g' ? 'butin' : /graine|ble|herbe|raisin|fleur/.test(f) ? 'herbes' : /bois|buche|planche/.test(f) ? 'prend_bois' : /poisson|truite|crabe/.test(f) ? 'viande' : 'ramasse'), null, { ecart: 0.08, echo: 0.5 });
+  B.joue('heros/' + (k === 'a' ? (/balle|cartouche/.test(f) ? 'balles' : 'fleches') : k === 'm' ? (f === 'potion' ? 'butin' : 'viande') : k === 'i' || k === 'q' || k === 't' || k === 'g' ? 'butin' : /graine|ble|herbe|raisin|fleur/.test(f) ? 'herbes' : /bois|buche|planche/.test(f) ? 'prend_bois' : /poisson|truite|crabe/.test(f) ? 'viande' : 'ramasse'), null, { ecart: 0.08, echo: 0.5 });
 }
 const HABIT = { ranged: 'prend_bois', melee: 'tire_lame' };
 export function equipe(g, it) { 
@@ -28794,6 +28794,94 @@ addEventListener('focusin', (v) => { if (v.target.matches?.(':focus-visible')) {
 addEventListener('focusout', () => { if (sur?.clavier) cache(); });
 addEventListener('wheel', () => cache(), { capture: true, passive: true });
 addEventListener('blur', cache); document.addEventListener('mouseleave', cache);
+
+
+
+
+
+import * as THREE from 'three';
+import { TILE } from './config.js';
+import { makePeak } from './rocks.js';
+import { mergeStatic } from './beach.js';
+import { parois, paroi } from './solsMarins.js';
+import { Chantier } from './formes.js';
+
+const NUAGE = { abysse: 'bulles', tenebres: 'ombre' }, DUREE = 0.85, P = new THREE.Vector3();
+
+
+function amas(L, S) {
+  const G = new THREE.Group(), Q = parois(L), B = new Chantier(); let n = 0, g = S.cases[0][0] * 73 + S.cases[0][1] * 131; const r = () => { g = (g * 16807 + 11) % 2147483647; return g / 2147483647; };
+  const fiche = (i, j) => { for (let d = 1; d < 5; d++) for (let b = -d; b <= d; b++) for (let a = -d; a <= d; a++) if (L.char(i + a, j + b) === '#') { const F = Q(i + a, j + b).roche; if (F) return F; } return null; };
+  for (const [i, j] of S.cases) {
+    const F = fiche(i, j), y = L.tileHeight(i, j, 0.5, 0.5), sol = Number.isFinite(y) ? y : 0, h = 2.6 + r() * 1.3; if (F?.genre && paroi(B, F.genre, i, j, sol, h, r)) continue;
+    const K = F?.formes ?? ['mesa', 'dome', 'peak', 'twin'], pal = F?.pal ?? ['grey', 'brown'];
+    const m = makePeak(1.5 + r() * 0.3, h, 31000 + g % 9000 + n++, { detail: 2, kind: K[Math.floor(r() * K.length)], pal: pal[Math.floor(r() * pal.length)], strata: 1, top: F?.top !== undefined ? F.top : 'algae', mossT: F?.top === null ? 9 : F?.mossT ?? 0.55, lean: [(r() - 0.5) * 0.3, (r() - 0.5) * 0.3] });
+    m.position.set((i + 0.5) * TILE + (r() - 0.5) * 0.5, sol - 0.25, (j + 0.5) * TILE + (r() - 0.5) * 0.4); m.rotation.y = r() * 6.28; m.castShadow = true; G.add(m);
+  }
+  G.add(B.build()); mergeStatic(G); return G;
+}
+
+export class Cachettes {
+  static pour(g) { return g.level.cachettes?.length ? new Cachettes(g) : null; }
+  constructor(g) {
+    this.g = g; this.S = g.level.cachettes; this.t = 0.25; this.ici = null; this.vus = new WeakSet();
+    if (g.level.bound) for (const S of this.S) { S.rochers = amas(g.level, S); g.scene.add(S.rochers); }
+    this.garde();
+  }
+  salle(pos) { return this.g.level.cache.get(Math.floor(pos.x / TILE) + ',' + Math.floor(pos.z / TILE)); }
+
+  
+  garde() {
+    const g = this.g; for (const e of [...g.enemies]) { if (this.vus.has(e)) continue; this.vus.add(e); const S = this.salle(e.pos); if (S?.cachee && !e.dead && !e.def.boss) { g.enemies.splice(g.enemies.indexOf(e), 1); (S.dort ??= []).push(e); this.montre(e, false); } }
+    if (g.level.bound) for (const c of g.chests) { const S = this.salle(c.pos); if (S?.cachee && !S.coffres?.includes(c)) { (S.coffres ??= []).push(c); c.sprite.mesh.visible = c.blob.visible = false; } } 
+  }
+  montre(e, oui) { const s = e.sprite; s.mesh.visible = e.blob.visible = oui; if (!oui) e.bar.visible = false; if (s.heldRoot) s.heldRoot.visible = oui; if (s.shadow) s.shadow.visible = oui; }
+  dormeurs() { return this.S.flatMap((S) => (S.cachee ? S.dort ?? [] : [])); } 
+
+  revele(S, vite = false) {
+    const g = this.g; S.cachee = false; S.k = vite ? 1 : 0; for (const e of S.dort ?? []) { this.montre(e, true); g.enemies.push(e); } S.dort = null;
+    for (const c of S.coffres ?? []) c.sprite.mesh.visible = c.blob.visible = true;
+    if (vite) return; const [i, j] = S.murs[0], at = new THREE.Vector3((i + 0.5) * TILE, g.player.pos.y, (j + 0.5) * TILE); g.bruits?.joue('decor/porte_pierre', at, { v: 0.8, r: 1.12 }); g.shake = Math.max(g.shake ?? 0, 0.12);
+    g.effects.floater('Passage secret', g.player.pos.clone().setY(g.player.pos.y + 0.6), '#ffd98a');
+  }
+  update(dt) {
+    const g = this.g, p = g.player, k = Math.floor(p.pos.x / TILE) + ',' + Math.floor(p.pos.z / TILE), debut = this.ici === null;
+    if (k !== this.ici) { this.ici = k; const S = g.level.fauxMurs.get(k) ?? g.level.cache.get(k); if (S?.cachee) this.revele(S, debut); }
+    if ((this.t -= dt) <= 0) { this.t = 0.25; this.garde(); }
+    for (const S of this.S) if (S.k !== undefined && S.k <= 1) this.defait(S, dt);
+  }
+  
+  defait(S, dt) {
+    const g = this.g, fini = S.k >= 1, k = fini ? 1 : S.k * (0.55 + 0.45 * S.k); S.k = fini ? 2 : Math.min(1, S.k + dt / DUREE);
+    for (const M of S.meshes) {
+      const n = Math.floor(M.q.length * k); if (!fini && n > (M.fait ?? 0) && (M.poudre = (M.poudre ?? 0) - dt) <= 0) { M.poudre = 0.05; const c = M.q[n - 1].p; g.quiver?.puff(P.set((c[0][0] + c[2][0]) / 2, c[0][1] - 0.4, (c[0][2] + c[2][2]) / 2), NUAGE[g.level.def.tiles] ?? 'poussiere', 3, 0.7); }
+      M.fait = n; M.mesh.geometry.setDrawRange(n * 6, Infinity); if (fini) this.ote(M.mesh);
+    }
+    const R = S.rochers; if (!R) return; if (fini) { S.rochers = null; R.removeFromParent(); R.traverse((o) => o.geometry?.dispose()); return; }
+    R.position.set(Math.sin(g.time * 60) * 0.04, -5 * k * k, 0); if ((S.poudre = (S.poudre ?? 0) - dt) > 0) return; S.poudre = 0.07; const [i, j] = S.cases[Math.floor(Math.random() * S.cases.length)], y = g.level.tileHeight(i, j, 0.5, 0.5);
+    g.quiver?.puff(P.set((i + 0.5) * TILE, (Number.isFinite(y) ? y : 0) + 0.3, (j + 0.5) * TILE), NUAGE[g.level.def.tiles] ?? 'poussiere', 5, 1);
+  }
+  ote(m) { m.removeFromParent(); m.geometry.dispose(); const T = this.g.level.raycastTargets, a = T.indexOf(m); if (a >= 0) T.splice(a, 1); }
+}
+
+
+const COTES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+export function salles(L) {
+  const R = [], cache = L.cache = new Map(), faux = L.fauxMurs = new Map(); if (L.def.lobby || L.def.tiles === 'feu') return R; 
+  const X = []; let P = null; for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) { const c = L.char(i, j); if (c === 'X') X.push([i, j]); else if (c === 'P') P = [i, j]; } if (!X.length || !P) return R;
+  const plein = (i, j) => { const c = L.char(i, j); return c === '#' && !L.voids.has(i + ',' + j) || c === 'X'; };
+  const nappe = (i, j, vu, bord) => { const F = [[i, j]]; vu.add(i + ',' + j); for (let k = 0; k < F.length; k++) for (const [a, b] of COTES) { const x = F[k][0] + a, y = F[k][1] + b, c = x + ',' + y; if (x < 0 || y < 0 || x >= L.w || y >= L.h || vu.has(c) || plein(x, y) || bord && L.voids.has(c)) continue; vu.add(c); F.push([x, y]); } return F; };
+  const vu = new Set(), terre = (i, j) => { const s = new Set(), F = nappe(i, j, s, true); return s.has(P.join()) ? null : F; }; nappe(...P, vu);
+  for (const [i, j] of X) for (const [a, b] of COTES) {
+    const x = i + a, y = j + b, c = x + ',' + y; if (x < 0 || y < 0 || x >= L.w || y >= L.h || plein(x, y)) continue; let cases = null;
+    if (cache.has(c)) { const S = cache.get(c); if (!S.murs.some((m) => m[0] === i && m[1] === j)) S.murs.push([i, j]); faux.set(i + ',' + j, S); continue; }
+    if (!vu.has(c)) cases = nappe(x, y, vu); else if (L.voids.size) { cases = terre(x, y); const d = terre(i - a, j - b); if (cases && d && d.length < cases.length * 2) cases = null; } 
+    if (!cases || cases.length > 90) continue; 
+    const S = { cases, murs: [[i, j]], quads: new Map(), meshes: [], cachee: true }; for (const [p, q] of cases) cache.set(p + ',' + q, S); faux.set(i + ',' + j, S); R.push(S);
+  }
+  return R;
+}
 
 
 
@@ -31887,6 +31975,7 @@ const FAIT = {
   inventaire: ['explorer', 'sac', 'Inventaire', 'Ton équipement, tes bonus, ta besace.'],
   carte: ['explorer', 'carte', 'Grande carte', 'Ce que tu as déjà exploré.'],
   surcarte: ['explorer', 'minicarte', 'Carte par-dessus l\'écran', 'La montrer ou la cacher, dans les donjons.'],
+  jeter: ['objets', 'poubelle', 'Jeter un objet', 'Dans l\'inventaire, la souris sur un objet du sac : il tombe à tes pieds, d\'un coup.'],
   pixel: ['explorer', 'pixels', 'Rendu de l\'image', 'Pixel sombre, ou normal.'],
   pause: ['explorer', 'pause', 'Pause', 'Ferme aussi une fenêtre. Pendant une scène, garde-la enfoncée pour passer.'],
   valider: ['explorer', 'oui', 'Valider', 'Dans les menus et les fenêtres.'],
@@ -38306,9 +38395,26 @@ const PLUS = [1, 1.1, 1.2, 1.3, 1.4];
 export function vieDifficulte(D, armes) { const n = armes ? (armes[0] * 2 + armes[1]) / 3 : 1; return D.id < 2 ? D.hp : Math.round(Math.max(D.hp, puissance(n + D.weaponLevel) / puissance(n) * PLUS[D.id - 1]) * 10) / 10; }
 
 
+
+
+const moyenne = (L) => (L.length ? L.reduce((s, i) => s + (Number.isFinite(i.level) ? i.level : 1), 0) / L.length : 0);
+export function niveauStuff(eq) {
+  const prend = (c) => c.map((k) => eq?.[k]).filter(Boolean), a = moyenne(prend(['melee', 'gauche', 'ranged'])), b = moyenne(prend(['casque', 'plastron', 'jambieres', 'bottes', 'gants'])); return Math.max(1, a && b ? (a + b) / 2 : a || b);
+}
+
+
+const poigne = (n) => 1 + 0.095 * (Math.min(n, 20) - 1) + 0.03 * Math.max(0, n - 20); 
+export function monte(N, [bas, haut] = [1, 1]) {
+  const n = (bas * 2 + haut) / 3, k = Math.min(1, Math.max(0, (N - haut) / 4)); return { niveau: Math.max(haut, Math.round(N)), vie: 1 + k * (puissance(N) / puissance(n) - 1), coup: 1 + k * (poigne(N) / poigne(n) - 1) };
+}
+
+export function difficulteDe(D, armes, eq) { const M = monte(niveauStuff(eq), armes), rythme = vieDifficulte(D, armes), hp = Math.max(rythme, D.hp * M.vie); return { ...M, rythme, hp, damage: D.damage * M.coup, fois: Math.round(hp / M.vie * 10) / 10 }; }
+
+
 export function regle(D, run, armes) {
-  const [vie, coup, chef = coup] = ici(run), hp = vieDifficulte(D, armes);
-  return { ...D, hp: hp * vie, damage: D.damage * coup, boss: chef / coup, seule: { hp, damage: D.damage }, etage: { vie, coup } };
+  const [vie, coup, chef = coup] = ici(run), fixe = run?.lobby || (run?.level === 0 && run.secret === true); 
+  const M = difficulteDe(D, armes, fixe ? null : run?.player?.equipment);
+  return { ...D, hp: M.hp * vie, damage: M.damage * coup, boss: chef / coup, seule: { hp: M.hp, damage: M.damage, rythme: M.rythme, base: D.hp }, etage: { vie, coup }, niveau: M.niveau };
 }
 
 export const GROS = 300;
@@ -38331,7 +38437,8 @@ const SUIT = 0.6;
 export const armeDe = (p) => Math.max(1, ...[p?.equipment?.melee, p?.equipment?.gauche, p?.equipment?.ranged].map((i) => i?.level ?? 1));
 export function vieBoss(g, id) {
   const B = BOSS[id], R = g.difficulty, plus = Math.max(1, puissance(armeDe(g.player)) / puissance(B.arme + (R.weaponLevel ?? 0))) ** SUIT;
-  return Math.round(B.vie * (R.seule?.hp ?? R.hp ?? 1) * plus / 10) * 10;
+  const vie = (R.seule?.rythme ?? R.hp ?? 1) * plus, suit = B.seul ? 0 : (R.seule?.base ?? 1) * monte(niveauStuff(g.player?.equipment), [B.arme, B.arme]).vie; 
+  return Math.round(B.vie * Math.max(vie, suit) / 10) * 10;
 }
 
 
@@ -39236,15 +39343,19 @@ export const EVENING = {
 
 
 
+
+
 import { stylesOf } from './styles.js';
 
 
 
 export const ARMES_A_FEU = ['revolver', 'shotgun', 'sniper', 'ak47'];
 
+export const POTION_COFFRE = 0.04; 
+
 export const LOOT_TABLES = {
   coffre: {
-    rolls: [1, 3],
+    objet: 0.75, munitions: 0.65,
     entries: [
       { kind: 'weapon', weight: 2, pool: ['epee', 'hache', 'dague', 'rapiere', 'espadon', 'katana', 'couperet', 'batte', 'marteau', 'faux', 'lance', 'kunai', 'arbalete', 'arbalete_poing', 'arbalete_rafale', 'arc'] },
       { kind: 'ammo', weight: 4, ammo: 'fleche', amount: [4, 8] },
@@ -39266,8 +39377,8 @@ export const LOOT_TABLES = {
   },
   
   coffreSecret: {
-    rolls: [2, 3],
-    guaranteed: [{ kind: 'weapon', pool: ['epee', 'hache', 'dague', 'rapiere', 'espadon', 'katana', 'couperet', 'batte', 'marteau', 'faux', 'lance', 'kunai', 'arbalete', 'arbalete_poing', 'arbalete_rafale', 'arc'], minLevel: 3, minRarity: 'rare' }],
+    munitions: 1,
+    garanti: { kind: 'weapon', pool: ['epee', 'hache', 'dague', 'rapiere', 'espadon', 'katana', 'couperet', 'batte', 'marteau', 'faux', 'lance', 'kunai', 'arbalete', 'arbalete_poing', 'arbalete_rafale', 'arc'], minLevel: 3, minRarity: 'rare' },
     entries: [
       { kind: 'ammo', weight: 3, ammo: 'fleche', amount: [8, 12] },
       { kind: 'ammo', weight: 1, ammo: 'flecheToile', amount: [3, 4] },
@@ -39283,29 +39394,24 @@ export const LOOT_TABLES = {
       { kind: 'ammo', weight: 2, ammo: 'balle', amount: [20, 30] },
       { kind: 'ammo', weight: 2, ammo: 'cartouche', amount: [6, 10] },
       { kind: 'ammo', weight: 2, ammo: 'balleSniper', amount: [4, 6] },
-      { kind: 'armor', weight: 2, minRarity: 'peuCommun' },
     ],
   },
   
   coffreTranchee: {
-    armes: true,
-    rolls: [2, 3],
-    guaranteed: [{ kind: 'weapon', pool: ARMES_A_FEU, minRarity: 'rare' }],
+    armes: true, munitions: 1,
+    garanti: { kind: 'weapon', pool: ARMES_A_FEU, minRarity: 'rare' },
     entries: [
       { kind: 'ammo', weight: 4, ammo: 'balle', amount: [18, 30] },
       { kind: 'ammo', weight: 3, ammo: 'cartouche', amount: [6, 10] },
       { kind: 'ammo', weight: 2, ammo: 'balleSniper', amount: [4, 6] },
-      { kind: 'armor', weight: 2, materiau: 'acier' },
     ],
   },
   
   
   coffreVolcan: {
-    feu: true, maxWeapons: 2,
-    rolls: [1, 2],
-    guaranteed: [{ kind: 'weapon', pool: ['sceptre_feu', 'baguette_feu', 'sceptre_volcan', 'sceptre_volcan', 'espadon', 'epee', 'hache', 'katana', 'marteau', 'faux', 'lance', 'rapiere', 'arc', 'arbalete'], minRarity: 'epique' }],
+    feu: true, munitions: 0.65,
+    garanti: { kind: 'weapon', pool: ['sceptre_feu', 'baguette_feu', 'sceptre_volcan', 'sceptre_volcan', 'espadon', 'epee', 'hache', 'katana', 'marteau', 'faux', 'lance', 'rapiere', 'arc', 'arbalete'], minRarity: 'epique' },
     entries: [
-      { kind: 'weapon', weight: 1, pool: ['espadon', 'epee', 'hache', 'katana', 'marteau', 'faux', 'lance', 'dague', 'arbalete_rafale', 'arc'], minRarity: 'epique' },
       { kind: 'ammo', weight: 1, ammo: 'flecheFeu', amount: [8, 14] },
       { kind: 'ammo', weight: 1, ammo: 'carreauFeu', amount: [8, 14] },
     ],
@@ -42423,9 +42529,9 @@ export class Decor {
         for (let k = 0; k < d.length; k += 4) for (let q = 0; q < 3; q++) m[q] += lin(d[k + q]) / n; const lum = (r, v, b) => 0.3 * r + 0.6 * v + 0.1 * b, M = lum(...m);
         for (let k = 0; k < d.length; k += 4) d[k] = d[k + 1] = d[k + 2] = Math.min(255, 255 * Math.pow(lum(lin(d[k]), lin(d[k + 1]), lin(d[k + 2])) / M / 2, 1 / 2.2)); x.putImageData(im, 0, 0); const t = mt.map.clone(); t.image = cv; t.source = new THREE.Source(cv); t.needsUpdate = true; mt.map = t; N = m.map((v) => v * 2);
       }
-      const g = L.meshes.wallTop.geometry, p = g.attributes.position, c = g.attributes.color, S = new Map(), at = (i, j) => { const P = ZM.get(i + ',' + j)?.plateau, q = P?.couleur ? [1, 3, 5].map((k) => lin(parseInt(P.couleur.slice(k, k + 2), 16)) * 2) : N.map((v, k) => v * (P?.teinte?.[k] ?? 1)), b = Math.min(1, Math.max(0, Math.min(i, j, L.w - 1 - i, L.h - 1 - j) / 3)); return q.map((v, k) => N[k] + (v - N[k]) * b); };
+      const S = new Map(), at = (i, j) => { const P = ZM.get(i + ',' + j)?.plateau, q = P?.couleur ? [1, 3, 5].map((k) => lin(parseInt(P.couleur.slice(k, k + 2), 16)) * 2) : N.map((v, k) => v * (P?.teinte?.[k] ?? 1)), b = Math.min(1, Math.max(0, Math.min(i, j, L.w - 1 - i, L.h - 1 - j) / 3)); return q.map((v, k) => N[k] + (v - N[k]) * b); };
       const mix = (a, b) => { const k = a + ',' + b; let v = S.get(k); if (!v) { v = [0, 0, 0]; for (const [u, w] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) at(a + u, b + w).forEach((q, n) => { v[n] += q / 4; }); S.set(k, v); } return v; };
-      for (let k = 0; k < p.count; k++) { const v = mix(Math.round(p.getX(k) / TILE), Math.round(p.getZ(k) / TILE)); c.setXYZ(k, c.getX(k) * v[0], c.getY(k) * v[1], c.getZ(k) * v[2]); } c.needsUpdate = true;
+      for (const M of [L.meshes.wallTop, L.meshes.fakeTop, ...L.cachettes.flatMap((q) => q.meshes.map((m) => m.mesh))]) { if (!M) continue; const p = M.geometry.attributes.position, c = M.geometry.attributes.color; for (let k = 0; k < p.count; k++) { const v = mix(Math.round(p.getX(k) / TILE), Math.round(p.getZ(k) / TILE)); c.setXYZ(k, c.getX(k) * v[0], c.getY(k) * v[1], c.getZ(k) * v[2]); } c.needsUpdate = true; } if (L.meshes.fakeTop) L.meshes.fakeTop.material.map = L.meshes.wallTop.material.map; 
     }
     const W = L.w * TILE, H = L.h * TILE;
     this.mountains = new Mountains(L, { base: top, outline: rectOutline(W, H), ground: 'plateau', treeMk: makePalm }); this.group.add(this.mountains.group);
@@ -66717,7 +66823,7 @@ const FENETRES = {
   ],
   perso: [
     { ou: ['.inv-hero'], dit: 'Ta vie, tes dégâts, ta vitesse, avec tout ce que tu portes.' },
-    { ou: ['.inv-skills'], dit: 'Elles montent toutes seules : frappe, cours, tire, reste discret.' },
+    { ou: ['.inv-skills'], dit: 'Elles montent toutes seules dans les donjons : frappe, cours, tire, reste discret.' },
     { ou: ['.inv-arts'], dit: 'Les artéfacts : des pouvoirs à part, rangés sur {artefact1} {artefact2} {artefact3}.' },
   ],
   portail: [
@@ -70253,7 +70359,7 @@ const GARDEES = new Set(['Space', 'ShiftLeft', 'ShiftRight', 'KeyR', 'KeyT', 'Ke
 import * as THREE from 'three';
 import { SpriteActor, makeBlob, stillSprite } from './sprites.js';
 import { makeAmmoMesh } from './projectile.js';
-import { AMMO } from './data/items.js';
+import { AMMO, POTION } from './data/items.js';
 import { rarityOf } from './data/rarities.js';
 import { slotOf } from './data/weapons.js';
 import { libre, deux, estArme } from './mains.js';
@@ -70434,6 +70540,15 @@ export class AmmoPickup extends GroundItem {
     if (!p.addAmmo(this.ammoId, this.amount)) return false; 
     this.game.loot.ammo(this.ammoId, p.ammo[this.ammoId] - before);
     return true;
+  }
+}
+
+
+export class PotionPickup extends GroundItem {
+  constructor(game, pos, opts) { super(game, pos, stillSprite('assets/0x72/frames/flask_big_red'), { glow: 0.3, ...opts }); this.potion = true; this.fullT = 0; }
+  tryCollect(p) {
+    if (p.potions >= POTION.max) { if (this.game.time > this.fullT) { this.game.effects.floater('Potions pleines', p.pos, '#ff9a7a'); this.fullT = this.game.time + 1.5; } return false; }
+    p.potions++; this.game.loot.misc('potion'); return true;
   }
 }
 
@@ -70890,6 +71005,7 @@ export class InventoryUI {
     window.addEventListener('keydown', (e) => {
       if (!this.isOpen) return;
       if (this.listening) return;
+      if (!e.repeat && this.tab === 'equip' && this.binds.map.jeter.includes(e.code)) return this.jette();
       if (e.code === 'Digit1') this.setTab('equip'); else if (e.code === 'Digit2') this.setTab('perso'); else if (e.code === 'Digit3') this.setTab('settings'); else if (e.code === 'Digit4') this.setTab('besace'); else if (e.code === 'Digit5' && this.staff) this.setTab('gens');
     });
     
@@ -71014,9 +71130,9 @@ export class InventoryUI {
   decore() {
     const q = (s) => this.root.querySelector(s), bull = (el, html, titre = '') => { if (!el) return; el.removeAttribute('title'); el.dataset.bulle = html; if (titre) el.dataset.bulleTitre = titre; };
     const plus = (s, html, id, titre) => q(s)?.insertAdjacentHTML('beforeend', aide(html, id, titre)), S = `<img src="${sourisURL()}" alt=""> `;
-    plus('.inv-bagp h3', `${S}Survol : la fiche<br>${S}Clic : bonus et actions<br>${S}Double-clic ou glisser : équiper, retirer<br>${S}Glisser une arme à une main sur la case de droite : en tenir deux<br><b>R</b> : tes deux mains s'échangent. Un arc ou un fusil à deux mains va dans ton dos quand tu sors l'autre arme<br><b>Maj</b> : la fiche en toutes lettres (sans Maj : Paramètres, Interface)`, 'inv-sac', 'Ton sac');
+    plus('.inv-bagp h3', `${S}Survol : la fiche<br>${S}Clic : bonus et actions<br>${S}Double-clic ou glisser : équiper, retirer<br>${S}Glisser une arme à une main sur la case de droite : en tenir deux<br><b>R</b> : tes deux mains s'échangent. Un arc ou un fusil à deux mains va dans ton dos quand tu sors l'autre arme<br><b>Maj</b> : la fiche en toutes lettres (sans Maj : Paramètres, Interface)<br><b>J</b> ou <b>Suppr</b> : jette l'objet sous la souris (réglable : Paramètres, Commandes)`, 'inv-sac', 'Ton sac');
     plus('.inv-hero h3', 'Chaque niveau donne un point de bonus de plus.<br>Survole un dessin pour savoir ce qu\'il fait.', 'inv-perso', 'Ton personnage');
-    plus('.inv-skills h3', 'Elles montent toutes seules, en pratiquant.<br>Survole-les : effet, prochain palier, comment progresser.', 'inv-carac', 'Caractéristiques');
+    plus('.inv-skills h3', 'Elles montent toutes seules, en pratiquant. Jamais en ville.<br>Survole-les : effet, prochain palier, comment progresser.', 'inv-carac', 'Caractéristiques');
     plus('.inv-arts h3', 'Trois sur toi, un par touche. Dix de plus avec la pochette à reliques d\'Hippolyte.<br>Il garde tous les autres, à l\'abri : va le voir pour en changer.<br>Tes outils sont dans la besace.', 'inv-arts', 'Artéfacts');
     plus('.inv-besace h3', 'Ce que tu ramasses pour la vie en ville. Cela ne prend pas de place dans le sac.', 'inv-besace', 'Besace');
     plus('.inv-setnav h3', 'Tes réglages restent enregistrés dans ce navigateur, pour toutes les sauvegardes.', '', 'Paramètres');
@@ -71112,9 +71228,18 @@ export class InventoryUI {
   }
 
   
+  jette() {
+    const s = this.vu?.item ?? (this.pinned ? this.selected : null); if (!s) return this.tipMessage('Pose la souris sur un objet du sac.', this.dropEl);
+    if (this.jetable(s)) return this.dropItem(s);
+    this.game.bruits?.joue('interface/refus', null, { echo: 0 }); const el = this.elementOf(s); this.tipMessage('Tu le portes : retire-le d\'abord.', el ?? this.dropEl);
+  }
+  jetable(s) { return s.ammoId ? this.player.ammoSlot !== s.ammoId && !this.player.quiverTypes().includes(s.ammoId) : this.player.inventory.includes(s); }
+
+  
   dropItem(item) {
     if (!item || !this.game.dropFromBag(item)) return;
     const name = item.ammoId ? AMMO[item.ammoId]?.name : item.baseName ?? item.name;
+    this.game.bruits?.joue('interface/range_', null, { echo: 0, r: 0.86 });
     this.selected = null; this.pinned = false; this.hideTip();
     this.render();
     this.tipMessage(`${name} : au sol.`, this.dropEl);
@@ -71191,7 +71316,7 @@ export class InventoryUI {
     if (!item) { this.hideTip(); return; }
     const tip = this.detailsEl; this.vu = { item, pinned };
     tip.className = `itemtip${pinned ? ' pinned' : ''}`;
-    const quoi = this.longue(pinned) ? 'résumé' : 'détails', pied = pinned ? `<p class="f-pied"><span>${touche('Maj')} détails</span></p>` : this.maj ? '' : `<p class="f-pied"><span>${touche('Maj')} ${quoi}</span><span><img src="${sourisURL()}" alt="Clic"> actions</span></p>`;
+    const quoi = this.longue(pinned) ? 'résumé' : 'détails', cj = this.binds.codeOf('jeter'), jet = cj && this.jetable(item) ? `<span>${touche(keyName(cj))} jeter</span>` : '', pied = pinned ? `<p class="f-pied"><span>${touche('Maj')} détails</span>${jet}</p>` : this.maj ? '' : `<p class="f-pied"><span>${touche('Maj')} ${quoi}</span>${jet}<span><img src="${sourisURL()}" alt="Clic"> actions</span></p>`;
     tip.innerHTML = item.gear ? this.gearDetails(item.gear, pinned, pied) : item.ammoId ? this.ammoDetails(item.ammoId, pinned, pied) : this.itemDetails(item, pinned, pied);
     this.placeTip();
   }
@@ -72583,6 +72708,7 @@ export const ACTIONS = [
   { id: 'inventaire', label: 'Inventaire', group: 'Interface', virt: 'KeyI', def: ['KeyI', null] },
   { id: 'carte', label: 'Grande carte', group: 'Interface', virt: 'KeyM', def: ['KeyM', 'Semicolon'], letter: 'M' }, 
   { id: 'surcarte', label: 'Carte par-dessus l\'écran', group: 'Interface', virt: 'KeyN', def: ['Tab', 'KeyN'] }, 
+  { id: 'jeter', label: 'Jeter l\'objet survolé (inventaire)', group: 'Interface', virt: 'Jeter', def: ['KeyJ', 'Delete'] }, 
   { id: 'pixel', label: 'Rendu pixel / normal', group: 'Interface', virt: 'KeyP', def: ['KeyP', null] },
 ];
 
@@ -73702,6 +73828,7 @@ import { gridRaycast, hautSous } from './fastRay.js';
 import { Gouffre } from './gouffres.js';
 import { Zones } from './ambiances.js';
 import { matiere, noise } from './formes.js';
+import { salles } from './cachettesPlan.js';
 const FLAT = [0, 0, 0];
 
 
@@ -74019,6 +74146,7 @@ export class Level {
 
     this.shutCells = new Set(); 
     this.zones = def.zones?.length ? new Zones(this) : null; 
+    this.cachettes = salles(this); 
     if (Gouffre.in(this)) { this.gouffre = new Gouffre(this); this.gouffre.setup(); } 
 
     this.spawns = { player: new THREE.Vector3(TILE * 1.5, 0, TILE * 1.5), enemies: [], chests: [], exits: [] };
@@ -74279,12 +74407,12 @@ export class Level {
     const ZK = ZN ?? (this.zones && this.def.tiles === 'canyon' ? this.zones.murs() : null); 
     const crest = (vi, vj) => { 
       if (!ZK || (!ZN && (vi <= 0 || vj <= 0 || vi >= this.w || vj >= this.h))) return FLAT; const k = vi + ',' + vj; let c = CR.get(k); if (c) return c; let r = 0, n = 0;
-      for (const [a, b] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) if (this.isWallVisual(vi + a, vj + b)) { n++; r += ZK.get((vi + a) + ',' + (vj + b))?.mur?.relief ?? 0; } r = n ? r / n : 0;
+      for (const [a, b] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) if (this.isWallVisual(vi + a, vj + b) || this.cache.has((vi + a) + ',' + (vj + b))) { n++; r += ZK.get((vi + a) + ',' + (vj + b))?.mur?.relief ?? 0; } r = n ? r / n : 0;
       c = r ? [(noise(vi * 1.7, vj * 1.7, 81) - 0.5) * r * 1.1, (noise(vi * 0.55, vj * 0.55, 82) * 1.3 + noise(vi * 1.9, vj * 1.9, 83) * 0.6 - 1.3) * r, (noise(vi * 1.7, vj * 1.7, 84) - 0.5) * r * 1.1] : FLAT; CR.set(k, c); return c;
     };
     if (ZK) this.bosse = (x, z) => { const a = Math.floor(x / TILE), b = Math.floor(z / TILE), u = x / TILE - a, v = z / TILE - b; return (crest(a, b)[1] * (1 - u) + crest(a + 1, b)[1] * u) * (1 - v) + (crest(a, b + 1)[1] * (1 - u) + crest(a + 1, b + 1)[1] * u) * v; }; 
     if (ZK && !ZN) { this.quartiersMurs = ZK; this.crete = this.bosse; } 
-    const ZB = new Map(), zoneB = (z, part) => { const m = z?.[part]; if (!m) return null; const k = part + m.grain + m.pal.join() + (m.S ?? 32); if (!ZB.has(k)) ZB.set(k, { b: new QuadBuilder(), m, part }); return ZB.get(k); };
+    const ZB = new Map(), zoneB = (z, part, faux = '') => { const m = z?.[part]; if (!m) return null; const k = faux + part + m.grain + m.pal.join() + (m.S ?? 32); if (!ZB.has(k)) ZB.set(k, { b: new QuadBuilder(), m, part, faux }); return ZB.get(k); };
     const mul = (a, b) => { const A = Array.isArray(a) ? a : [a, a, a]; return b ? A.map((v, k) => v * b[k]) : A; }, NONE = [1, 1, 1];
     if (ZN) this.tonHaut = (vi, vj, d) => { const o = [0, 0, 0]; let n = 0; for (const [a, b] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const t = ZN.get((vi + a) + ',' + (vj + b))?.haut?.ton; if (t) { n++; for (let q = 0; q < 3; q++) o[q] += t[q]; } } return n ? o.map((v) => v / n * d) : [d, d, d]; }; 
     
@@ -74294,6 +74422,21 @@ export class Level {
       { di: 0, dj: 1, a: [1, 1], b: [0, 1] },  
       { di: -1, dj: 0, a: [0, 1], b: [0, 0] }, 
     ];
+
+    
+    const couvre = (S, i, j) => {
+      const zq = ZN?.get(i + ',' + j), zm = zoneB(zq, zq?.haut ? 'haut' : 'mur'), zu = zm ? 16 / (zm.m.S ?? 32) : 1, top = (T.wallTop ?? WALL_TOP) + (this.raised(j) && !T.outdoor ? STAIRS.rise : 0), x0 = i * TILE, z0 = j * TILE, A4 = [[0, 0], [1, 0], [1, 1], [0, 1]], n = 4;
+      const K = A4.map(([a, b]) => { const c = crest(i + a, j + b); return [x0 + a * TILE + c[0], top + c[1], z0 + b * TILE + c[2]]; }), C = zq?.haut?.ton ? A4.map(([a, b]) => this.tonHaut(i + a, j + b, zm.m.dessus ?? 0.5)) : zm ? mul(zm.m.dessus ?? 0.5, zq.teinte) : T.topShade ?? 0.62;
+      const mele = (V, u, v) => V[0].map((_, k) => (V[0][k] * (1 - u) + V[1][k] * u) * (1 - v) + (V[3][k] * (1 - u) + V[2][k] * u) * v), cle = zm ?? 'base'; if (!S.quads.has(cle)) S.quads.set(cle, []);
+      for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
+        const E = A4.map(([p, q]) => [(a + p) / n, (b + q) / n]), p = E.map(([u, v]) => mele(K, u, v)), d = Math.min(...S.murs.map(([mi, mj]) => Math.hypot(i + (a + 0.5) / n - mi - 0.5, j + (b + 0.5) / n - mj - 0.5)));
+        S.quads.get(cle).push({ p, t: p.map((w) => [w[0] * zu, -w[2] * zu]), c: Array.isArray(C[0]) ? E.map(([u, v]) => mele(C, u, v)) : C, d: d + hash(i * 4 + a, j * 4 + b, 5) * 1.1 });
+      }
+      for (const e of EDGES) { 
+        const ni = i + e.di, nj = j + e.dj; if (!this.voids.has(ni + ',' + nj)) continue; if (!S.quads.has('cote')) S.quads.set('cote', []);
+        for (let k = 0; k < n; k++) { const at = (f) => [x0 + (e.a[0] + (e.b[0] - e.a[0]) * f) * TILE, z0 + (e.a[1] + (e.b[1] - e.a[1]) * f) * TILE], [xa, za] = at(k / n), [xb, zb] = at((k + 1) / n), ua = k * TILE / n / SUB, ub = (k + 1) * TILE / n / SUB; S.quads.get('cote').push({ p: [[xa, 0, za], [xb, 0, zb], [xb, top, zb], [xa, top, za]], t: [[ua, 0], [ub, 0], [ub, top / SUB], [ua, top / SUB]], c: 1, d: Math.min(...S.murs.map(([mi, mj]) => Math.hypot(xa / TILE - mi - 0.5, za / TILE - mj - 0.5))) + hash(i * 4 + k, j, 6) * 1.1 }); }
+      }
+    };
 
     for (let j = 0; j < this.h; j++) {
       for (let i = 0; i < this.w; i++) {
@@ -74312,11 +74455,11 @@ export class Level {
           const top = (T.wallTop ?? WALL_TOP) + (this.raised(j) && !T.outdoor ? STAIRS.rise : 0);
           
           const topShade = (fake ? [0.97, 0.9, 0.9] : [1, 1, 1]).map((c) => c * (T.topShade ?? 0.62));
-          const zq = ZN && !cave && !fake ? ZN.get(i + ',' + j) : null, zm = zoneB(zq, zq?.haut ? 'haut' : 'mur')  , zu = zm ? 16 / (zm.m.S ?? 32) : 1, K = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => { const c = crest(i + a, j + b); return [x0 + a * TILE + c[0], top + c[1], z0 + b * TILE + c[2]]; });
-          (zm ? zm.b : cave ? B.caveTop : fake ? B.fakeTop : B.wallTop).quad(K, K.map((v) => [v[0] * zu, -v[2] * zu]), zq?.haut?.ton ? [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => this.tonHaut(i + a, j + b, zm.m.dessus ?? 0.5)) : zm ? mul(zm.m.dessus ?? 0.5, zq.teinte) : topShade);
+          const zq = ZN && !cave ? ZN.get(i + ',' + j) : null, zm = zoneB(zq, zq?.haut ? 'haut' : 'mur', fake ? 'X' : '')  , zu = zm ? 16 / (zm.m.S ?? 32) : 1, K = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => { const c = crest(i + a, j + b); return [x0 + a * TILE + c[0], top + c[1], z0 + b * TILE + c[2]]; });
+          (zm ? zm.b : cave ? B.caveTop : fake ? B.fakeTop : B.wallTop).quad(K, K.map((v) => [v[0] * zu, -v[2] * zu]), zq?.haut?.ton ? [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => mul(this.tonHaut(i + a, j + b, zm.m.dessus ?? 0.5), fake ? [0.97, 0.9, 0.9] : null)) : zm ? mul(mul(zm.m.dessus ?? 0.5, zq.teinte), fake ? [0.97, 0.9, 0.9] : null) : topShade);
           for (const e of EDGES) {
             const ni = i + e.di, nj = j + e.dj;
-            if (this.isWallVisual(ni, nj) && !(T.city && this.softWalls.has(ni + ',' + nj))) continue; 
+            if (this.isWallVisual(ni, nj) && !(fake && this.rockWalls?.has(ni + ',' + nj))   && !(T.city && this.softWalls.has(ni + ',' + nj))) continue; 
             const pa = [x0 + e.a[0] * TILE, z0 + e.a[1] * TILE], pb = [x0 + e.b[0] * TILE, z0 + e.b[1] * TILE];
             const ya = this.neighborEdgeHeight(ni, nj, pa), yb = this.neighborEdgeHeight(ni, nj, pb), zn = cave || this.voids.has(ni + ',' + nj) ? null : this.zones?.at(ni, nj), zw = zoneB(zn, 'mur');
             const ca = crest(i + e.a[0], j + e.a[1]), cb = crest(i + e.b[0], j + e.b[1]);
@@ -74327,6 +74470,7 @@ export class Level {
           continue;
         }
 
+        if (this.cache.has(i + ',' + j) && !this.bound) couvre(this.cache.get(i + ',' + j), i, j);
         if ((this.relief && this.def.lobby) || this.terre) continue; 
         if (this.spaceCells.has(i + ',' + j)) continue; 
         if (this.gouffre?.has(i, j)) continue; 
@@ -74420,10 +74564,10 @@ export class Level {
     };
     FL.forEach((f, k) => mk(B.floors[k], T.fallback, f.file));
     (T.sand ?? []).forEach((f, k) => mk(B.sand[k], 0xc89a5e, f));
-    for (const { b, m, part } of ZB.values()) { 
-      const geo = b.build(); if (!geo) continue; const X = matiere(m.grain, m.pal, { S: m.S ?? 32 }), mat = X.map ? new THREE.MeshLambertMaterial({ map: X.map, vertexColors: true, side: THREE.DoubleSide }) : X; mat.shadowSide = THREE.DoubleSide; 
+    for (const Z of ZB.values()) { 
+      const { b, m, part, faux } = Z, geo = b.build(); if (!geo && ![...this.cachettes].some((S) => S.quads.has(Z))) continue; const X = matiere(m.grain, m.pal, { S: m.S ?? 32 }), mat = X.map ? new THREE.MeshLambertMaterial({ map: X.map, vertexColors: true, side: THREE.DoubleSide }) : X; mat.shadowSide = THREE.DoubleSide; 
       if (m.glow && X.map) { mat.emissive.set(0xffffff); mat.emissiveMap = X.map; mat.emissiveIntensity = m.glow; } 
-      const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = part === 'mur'; mesh.receiveShadow = true; this.group.add(mesh); this.raycastTargets.push(mesh); gridRaycast(mesh);
+      Z.mat = mat; if (!geo) continue; const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = part === 'mur' && !faux; mesh.receiveShadow = true; this.group.add(mesh); this.raycastTargets.push(mesh); gridRaycast(mesh);
     }
     mk(B.stairs, 0x6b5f4e, T.stairs);
     mk(B.sides, 0x3a3c48, T.wall, { repeat: true });
@@ -74432,6 +74576,10 @@ export class Level {
     mk(B.wallTop, T.top, topFile, { repeat: true, rep: topRep });
     mk(B.fakeSides, 0x3a3a48, T.wall, { repeat: true, castShadow: false }); 
     mk(B.fakeTop, T.top, topFile, { repeat: true, rep: topRep, castShadow: false });                       
+    for (const S of this.cachettes) for (const [Z, q] of S.quads) { 
+      q.sort((a, b) => a.d - b.d); const b = new QuadBuilder(), mat = Z === 'base' ? this.meshes.wallTop?.material : Z === 'cote' ? this.meshes.sides?.material : Z.mat; if (!mat) continue; for (const { p, t, c } of q) b.quad(p, t, c);
+      const mesh = new THREE.Mesh(b.build(), mat); mesh.receiveShadow = true; this.group.add(mesh); this.raycastTargets.push(mesh); S.meshes.push({ mesh, q });
+    }
     mk(B.caveSides, 0x2d2023, `${T.dir}/cave_wall`, { repeat: true, rep: [2, 4] }); 
     mk(B.caveTop, 0x241a18, null);                                                    
     mk(B.caveFloor, 0x2a2020, null, { castShadow: false });                            
@@ -79281,7 +79429,7 @@ const ART = {
     '....kvvpPPDk....', '....kvppPDDk....', '.....kvpPDk.....', '.....kvpPDk.....', '......kpDk......', '......kpDk......', '.......kk.......', '................'],
   { k: '#0a0610', w: '#f2dcff', v: '#c88aff', p: '#8a4ae0', P: '#4e2296', D: '#26104c' }],
 };
-const MISC = { pierre: ['Pierre', 'Pierres'], branche: ['Branche', 'Branches'], eclat: ["Éclat d'éclipse", "Éclats d'éclipse"], viande: ['Viande', 'Viande'] };
+const MISC = { pierre: ['Pierre', 'Pierres'], branche: ['Branche', 'Branches'], eclat: ["Éclat d'éclipse", "Éclats d'éclipse"], viande: ['Viande', 'Viande'], potion: ['Potion', 'Potions'] };
 const drawn = {};
 function artIcon(id) {
   if (!drawn[id]) { const [rows, pal] = ART[id], c = make(16, 16), r = pen(c); rows.forEach((row, y) => [...row].forEach((ch, x) => { if (pal[ch]) r(pal[ch], x, y); })); drawn[id] = c.toDataURL(); }
@@ -79307,7 +79455,7 @@ export class LootFeed {
   artifact(id) { if (ARTIFACTS[id] && !this.muet) this.add({ key: `q:${id}`, icon: artifactIcon(id), name: ARTIFACTS[id].name, stay: 6 }); }
   tool(id) { if (TOOLS[id]) this.add({ key: `t:${id}`, icon: toolIcon(id), name: TOOLS[id].name, stay: 6 }); }
   gear(id, one, name = one) { this.add({ key: `g:${id}`, icon: canvasURL(id), name: cap(name), one: cap(one.replace(/^(le |la |les |l')/, '')) }); } 
-  misc(id) { const [one, name] = MISC[id]; this.add({ key: `m:${id}`, icon: ART[id] ? artIcon(id) : spriteURL('assets/custom/viande'), name, one }); }
+  misc(id) { const [one, name] = MISC[id]; this.add({ key: `m:${id}`, icon: ART[id] ? artIcon(id) : spriteURL(id === 'potion' ? 'flask_big_red' : 'assets/custom/viande'), name, one }); }
 
   add({ key, icon = '', name, one = name, n = 1, color = '', stay = STAY }) {
     n = Math.floor(n); if (!(n > 0)) return; butin(this.g, key);
@@ -80799,6 +80947,7 @@ import { PLANETS } from './planetSystem.js';
 import { Player } from './player.js';
 import { Enemy } from './enemy.js';
 import { Rondes, peuple } from './ronde.js';
+import { Cachettes } from './cachettes.js';
 import { vise } from './tactiques.js';
 import { chill } from './iceMagic.js';
 import { reel, noirGrimoire } from './grimoire.js';
@@ -80817,8 +80966,8 @@ import { lieux as sonLieux } from './bruitsLieux.js';
 import { Ambiances } from './ambiances.js'; 
 import './icones.js'; 
 import { Styles } from './styles.js';
-import { StuckArrow, Chest, WeaponPickup, AmmoPickup, SoulOrb, MeatPickup } from './interactables.js';
-import { LOOT_TABLES, embrase, CHEST_SPAWN_CHANCE, MIN_CHESTS, WEAPON_LEVEL_WEIGHTS, ENEMY_AMMO_DROPS } from './data/loot.js';
+import { StuckArrow, Chest, WeaponPickup, AmmoPickup, PotionPickup, SoulOrb, MeatPickup } from './interactables.js';
+import { LOOT_TABLES, POTION_COFFRE, embrase, CHEST_SPAWN_CHANCE, MIN_CHESTS, WEAPON_LEVEL_WEIGHTS, ENEMY_AMMO_DROPS } from './data/loot.js';
 import { WEAPONS, weaponDefFor } from './data/weapons.js';
 import { createItem, activeBonuses } from './items.js';
 import { Effects } from './effects.js';
@@ -81135,6 +81284,7 @@ class Game {
     this.mineP = levelDef.mine ? new MineProfonde(this) : null; this.guerre = levelDef.guerre ? new Guerre(this) : null; this.trou = TrouDeVer.pour(this); 
     
     if (!levelDef.planets) for (const e of this.enemies) this.degage(e); 
+    this.cachettes = Cachettes.pour(this); if (this.retour) this.cachettes?.S.forEach((q, k) => { if (this.retour.caches?.[k]) this.cachettes.revele(q, true); }); 
     this.rondes = this.inLobby || this.secret && !levelDef.volcan && !levelDef.mine ? null : new Rondes(this);
     if (!levelDef.planets) for (const c of this.chests) this.degageCoffre(c); 
 
@@ -82220,7 +82370,7 @@ class Game {
     this.updateWebs(dt);
     this.traps?.update(dt);
     this.thunder?.update(dt);
-    this.passages?.update(dt); this.ambiances?.update(dt); if (!this.inLobby) sonLieux(this, dt);
+    this.passages?.update(dt); this.cachettes?.update(dt); this.ambiances?.update(dt); if (!this.inLobby) sonLieux(this, dt);
     this.updateHoles(dt);
     this.updateReflect();
     this.updateWeakPoints();
@@ -82323,7 +82473,7 @@ class Game {
     const L = this.level, out = [];
     for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) {
       const ch = L.char(i, j);
-      if (ch === '#' || ch === 'X' || '<>^v_-|:%$'.includes(ch)) continue;
+      if (ch === '#' || ch === 'X' || '<>^v_-|:%$'.includes(ch) || L.cache.get(i + ',' + j)?.cachee) continue;
       if ((L.door && j <= L.door.j) || j <= (this.levelDef.arene?.lignes[1] ?? -1)) continue; 
       const x = (i + 0.5) * TILE, z = (j + 0.5) * TILE, y = L.groundAt(x, z);
       if (L.lake && L.lake(x, z) < 0.8) continue; 
@@ -82372,20 +82522,11 @@ class Game {
       return entries.find((e) => (r -= e.weight) < 0) ?? entries[0];
     };
     
-    const p = this.player;
-    const usesAmmo = (id) => this.ownsAmmoUser(id);
-    let entries = table.entries.filter((e) => e.kind !== 'ammo' || usesAmmo(e.ammo));
-    const drops = [...(table.guaranteed ?? [])];
-    
-    const weaponCap = () => drops.filter((d) => d.kind === 'weapon').length >= (table.maxWeapons ?? 1);
-    const armorCap = () => drops.filter((d) => d.kind === 'armor').length >= 1; 
-    if (weaponCap()) entries = entries.filter((e) => e.kind !== 'weapon');
-    const n = rand(table.rolls[0], table.rolls[1]) - drops.length;
-    for (let i = 0; i < n && entries.length; i++) {
-      drops.push(pickWeighted(entries));
-      if (weaponCap()) entries = entries.filter((e) => e.kind !== 'weapon');
-      if (armorCap()) entries = entries.filter((e) => e.kind !== 'armor');
-    }
+    const objets = table.entries.filter((e) => e.kind === 'weapon' || e.kind === 'armor'), munitions = table.entries.filter((e) => e.kind === 'ammo' && this.ownsAmmoUser(e.ammo));
+    let objet = table.garanti ?? (Math.random() < table.objet ? pickWeighted(objets) : null);
+    const second = Math.random() < POTION_COFFRE ? { kind: 'potion' } : munitions.length && (!objet || Math.random() < table.munitions) ? pickWeighted(munitions) : null;
+    if (!second) objet ??= pickWeighted(objets); 
+    const drops = [objet, second].filter(Boolean);
 
     drops.forEach((d, i) => {
       
@@ -82403,7 +82544,7 @@ class Game {
         this.pickups.push(new WeaponPickup(this, to, createItem(materiau ? armorDef(ARMOR_SLOT_IDS[Math.floor(Math.random() * ARMOR_SLOT_IDS.length)], materiau) : randomArmorDef(this.rollRarity(d)), { level: this.rollWeaponLevel(d) }), opts));
       } else if (d.kind === 'ammo') {
         this.pickups.push(new AmmoPickup(this, to, d.ammo, rand(d.amount[0], d.amount[1]), opts));
-      }
+      } else if (d.kind === 'potion') this.pickups.push(new PotionPickup(this, to, opts));
     });
   }
 
@@ -111799,7 +111940,7 @@ import { LEVELS, levelLoot, levelArmors } from './levels/index.js';
 import { ENEMY_CHARS, TILE_THEMES } from './level.js';
 import { ENEMIES } from './data/enemies.js';
 import { DIFFICULTIES, difficultyOf, loadCleared, loadGrades, bestGrade, styleGrades } from './data/difficulty.js';
-import { vieDifficulte } from './data/equilibre.js';
+import { difficulteDe, niveauStuff } from './data/equilibre.js';
 import { RANKS, STYLES, ETAGES } from './data/ranks.js';
 import { RARITY } from './data/rarities.js';
 import { WEAPONS, WEAPON_LEVELS } from './data/weapons.js';
@@ -111872,7 +112013,8 @@ export class PortailFenetre {
     const theme = lvl.floors.find((f) => f.tiles)?.tiles, TH = TILE_THEMES[theme], dir = TH && theme !== '0x72' ? TH.dir : PACK_DIR, wall = TH?.wall ?? 'wall_mid';
     const mobs = this.ennemis(lvl).map((m, i) => `<img class="lmob${GRAND.has(m) ? ' big' : ''}" data-m="${m}" src="${this.image(m, this.pas)}" style="left:${12 + i * 15}%" alt="">`).join('');
     const cap = (n) => Math.min(WEAPON_LEVELS.max, n), hi = Math.max(...lvl.floors.map((f) => f.weaponLevels?.[1] ?? 1)), lo = Math.min(...lvl.floors.filter((f) => !f.tutorial).map((f) => f.weaponLevels?.[0] ?? 1));
-    const rec = cap(hi + D.weaponLevel), eq = g.player.equipment, power = Math.max(eq.melee?.level ?? 1, eq.gauche?.level ?? 1, eq.ranged?.level ?? 1);
+    const etage = lvl.floors[g.sel.floor] ?? lvl.floors[0], dec = (n) => String(n).replace('.', ',');
+    const rec = cap(hi + D.weaponLevel), eq = g.player.equipment, M = difficulteDe(D, etage.weaponLevels, eq), power = Math.max(eq.melee?.level ?? 1, eq.gauche?.level ?? 1, eq.ranged?.level ?? 1);
     const nodes = DIFFICULTIES.map((d) => `<button type="button" class="lnode${d.id === diff ? ' cur' : ''}${d.id <= best ? ' done' : ''}${d.id < diff ? ' past' : ''}" data-diff="${d.id}" style="--dc:${d.color}" aria-label="Difficulté ${ROMAIN[d.id - 1]}">${ROMAIN[d.id - 1]}</button>`).join('<span class="lbar"></span>');
     const vus = discovered(), armes = levelLoot(lvl), mats = levelArmors(lvl); 
     const lot = (ok, nom, src) => `<div class="lslot ${ok ? 'known' : 'unknown'}" ${bulle(ok ? nom : 'Pas encore trouvé')}><img src="${src}" alt="" draggable="false">${ok ? '' : '<b>?</b>'}</div>`;
@@ -111895,7 +112037,7 @@ export class PortailFenetre {
       <div class="linfo">
         <ul>
           <li><b>Niveau d'arme conseillé : ${rec}</b></li>
-          <li>Ennemis : PV ×${String(vieDifficulte(D, (lvl.floors.find((f) => !f.tutorial) ?? lvl.floors[0]).weaponLevels)).replace('.', ',')} · dégâts ×${D.damage} · nombre ×${D.count}</li>
+          <li ${bulle(`Les ennemis montent au niveau moyen de ton équipement : <b>${Math.round(niveauStuff(eq))}</b> (armes pour moitié, armures pour moitié).<br>Jamais plus bas que le niveau de l'étage. La difficulté multiplie ensuite.`, 'Niveau des ennemis')}>Ennemis : <b>Nv ${M.niveau}</b> · PV ×${dec(M.fois)} · dégâts ×${dec(D.damage)} · nombre ×${dec(D.count)}</li>
           <li>Armes trouvées : Nv ${cap(lo + D.weaponLevel)} à ${rec}${D.minRarity ? ` · <span style="color:${RARITY[D.minRarity].color}">${RARITY[D.minRarity].name}</span> minimum` : ''}</li>
         </ul>
         <div class="lpower"><small>Votre puissance</small><b>${power}</b><span class="${power >= rec ? 'up' : 'down'}">${power >= rec ? pico('haut') : pico('bas')}</span></div>
@@ -117735,6 +117877,7 @@ import * as THREE from 'three';
 import { SAC } from '../data/sac.js';
 import { libre } from '../mains.js';
 import { ammoMax } from '../outfit.js';
+import { POTION } from '../data/items.js';
 
 const V = new THREE.Vector3();
 export class Aimant {
@@ -117742,6 +117885,7 @@ export class Aimant {
   veut(q) {
     const g = this.sac.g, p = g.player; if (q.taken || q.wait || q.fall || !q.tryCollect || q.from && q.flyT < 1) return false;
     if (q.item) return !!libre(p.equipment, q.item) || p.bagUsed() < p.bagMax() || this.sac.actif('broyeur') && this.sac.broyeur.vise(q.item);
+    if (q.potion) return p.potions < POTION.max;
     if (q.ammoId) { const n = p.ammo[q.ammoId] ?? 0; return n < ammoMax(q.ammoId) && (n > 0 || p.quiverTypes().includes(q.ammoId) || this.sac.fourreau(q.ammoId) || p.bagUsed() < p.bagMax()); }
     return true;
   }
@@ -122978,7 +123122,7 @@ export class Skills {
   
   gain(id, amount) {
     const s = this.data[id];
-    if (!s || amount <= 0) return;
+    if (!s || amount <= 0 || this.game.inLobby) return;
     s.xp += amount;
     let up = false;
     while (s.xp >= Skills.needed(s.level)) { s.xp -= Skills.needed(s.level); s.level++; up = true; }
@@ -126168,7 +126312,7 @@ export class StyleTracker {
   
   get part() { const n = this.total; return n ? Math.min(1, 2 * this.tues / n / COMBAT.tues) : 1; }
   get esquivesPour() { return Math.min(COMBAT.max, Math.max(COMBAT.min, Math.round(this.total / COMBAT.parEsquive))); }
-  get temps() { const D = this.g.difficulty; return this.E.p * (1 + 0.1 * (D.count - 1)) + (this.E.boss ?? 0) * (D.seule?.hp ?? D.hp); } 
+  get temps() { const D = this.g.difficulty; return this.E.p * (1 + 0.1 * (D.count - 1)) + (this.E.boss ?? 0) * (D.seule?.rythme ?? D.hp); } 
   
   get potions() { return POINTS.potions * (1 - Math.min(5, this.bues) / 5); }
   seuil(style, id) { const pts = RANKS.find((r) => r.id === id).min - this.potions; return style === 'vitesse' ? inverse(TEMPS, pts) * this.temps : style === 'discretion' ? Math.floor(inverse(VUS, pts) * this.total + 1e-6) : NaN; }
@@ -128874,7 +129018,8 @@ export function photo(g) {
   const P = g.passages, S = g.map.seen; let vu = ''; for (let k = 0, n = 0, v = 0; k <= S.length; k++) if (k === S.length || S[k] !== v) { vu += (n || 0).toString(36) + '.'; n = 1; v ^= 1; } else n++; 
   return {
     v: 1, etage: `${g.run.level}:${g.run.floor}`, note: g.style.snapshot(), fini: g.cleared ? 1 : 0, noteDite: g.resultsDone ? 1 : 0, vu,
-    m: g.enemies.filter((e) => !e.dead && !e.removed && !e.dummy && !e.fall && !e.def.boss).map((e) => [e.def.id, r1(e.pos.x), r1(e.pos.z), Math.max(1, Math.round(e.hp))]),
+    caches: g.level.cachettes.map((S) => (S.cachee ? 0 : 1)),
+    m: [...g.enemies, ...(g.cachettes?.dormeurs() ?? [])].filter((e) => !e.dead && !e.removed && !e.dummy && !e.fall && !e.def.boss).map((e) => [e.def.id, r1(e.pos.x), r1(e.pos.z), Math.max(1, Math.round(e.hp))]),
     boss: g.enemies.filter((e) => e.def.boss && !e.dead).map((e) => e.def.id), 
     coffres: g.chests.map((c) => [r1(c.pos.x), r1(c.pos.z), c.table, c.opened ? 1 : 0]), barrages: P?.groupes.map((b) => (b.done ? 1 : 0)) ?? [], herses: P?.herses.map((h) => h.to) ?? [], salles: P?.salles.map((s) => (s.state === 2 || s.state === 1 ? 2 : 0)) ?? [],
     reste: { filons: g.mine?.filons?.filter((f) => !f.fini).length ?? 0, caches: g.detecteur?.caches?.length ?? 0, livre: g.gather?.book && !g.gather.book.taken ? 1 : 0 },
