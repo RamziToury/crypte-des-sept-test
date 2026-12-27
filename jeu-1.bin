@@ -8280,9 +8280,9 @@ export class Masque {
   }
   
   frappe() {
-    const g = this.g, p = this.p; if (!this.arme) { this.arme = !(p.attackCd > 0) && !(p.swingT >= 0) && !(p.castT > 0); for (const s of g.projectiles) this.vus.add(s); this.cds = ARTS.map((k) => g.artifacts.cd[k] ?? 0); return false; }
+    const g = this.g, p = this.p; if (!this.arme) { this.arme = !(p.attackCd > 0) && !(p.swingT >= 0) && !(p.castT > 0) && !(p.castT2 > 0); for (const s of g.projectiles) this.vus.add(s); this.cds = ARTS.map((k) => g.artifacts.cd[k] ?? 0); return false; }
     if (ARTS.some((k, i) => { const c = g.artifacts.cd[k] ?? 0, mieux = c > this.cds[i] + 0.05; this.cds[i] = c; return mieux; })) return true;
-    if (p.swingT >= 0 || p.castT > 0 || p.attackCd > 0) return true; return g.projectiles.some((s) => { if (this.vus.has(s)) return false; this.vus.add(s); return true; });
+    if (p.swingT >= 0 || p.castT > 0 || p.castT2 > 0 || p.attackCd > 0) return true; return g.projectiles.some((s) => { if (this.vus.has(s)) return false; this.vus.add(s); return true; });
   }
   update(dt) {
     const g = this.g, p = this.p; if (this.dead) return; this.t += dt; p.masqueT = this.A.duree - this.t; this.pos.copy(p.pos); if (!p.alive) return this.fin('');
@@ -10267,7 +10267,7 @@ export class Assise {
 
   sit(s) {
     const p = this.g.player; this.g.bruits?.joue('ville/assis', null, { de: 0.12 }); this.s = s; s.by = this; this.room = this.g.inside; this.t = 0; this.up = null; this.from.copy(p.pos); this.dur = Math.min(0.38, 0.16 + Math.hypot(s.x - p.pos.x, s.z - p.pos.z) * 0.1);
-    p.cancelDraw(); p.crouching = false; p.sprinting = false; p.guarding = false; p.scoping = false; p.swingT = -1; if (p.caster?.drawing || p.caster?.fade) p.caster.cancel();
+    p.cancelDraw(); p.crouching = false; p.sprinting = false; p.guarding = false; p.scoping = false; p.swingT = -1; for (const c of p.lanceurs()) if (c.drawing || c.fade) c.cancel();
   }
   rise() { if (this.s && this.up == null) { this.up = 0; this.g.bruits?.joue('ville/leve', null); } }
   free() { const p = this.g.player, s = this.s; if (!s) return; if (s.by === this) s.by = null; this.s = null; this.up = null; p.vy = 0; p.sprite.play('idle'); }
@@ -31891,7 +31891,7 @@ const FAIT = {
   pause: ['explorer', 'pause', 'Pause', 'Ferme aussi une fenêtre. Pendant une scène, garde-la enfoncée pour passer.'],
   valider: ['explorer', 'oui', 'Valider', 'Dans les menus et les fenêtres.'],
   frapper: ['combat', 'epee', 'Frapper', 'Garde le bouton enfoncé pour enchaîner les coups.'],
-  tirer: ['combat', 'tirTendu', 'Tirer', 'Garde le bouton enfoncé pour viser, relâche pour tirer. Sans arme à distance : parer.'],
+  tirer: ['combat', 'tirTendu', 'Tirer', 'Garde le bouton enfoncé pour viser, relâche pour tirer. Sans arme à distance : parer, ou lancer les sorts d\'un deuxième sceptre.'],
   viser: ['combat', 'cible', 'Viser', 'Un ennemi sous le curseur s\'entoure de rouge : ton tir va sur lui.'],
 };
 const FIXES = { Escape: 'pause', Enter: 'valider' };
@@ -42936,7 +42936,7 @@ export const peutR = (p) => deuxTemps(p) || peutEchanger(p.equipment);
 
 
 
-const libre = (p) => p.swingT < 0 && !p.second && !p.degaine && !(p.plunge || p.leap || p.dive || p.thrown || p.alpha || p.timeDash || p.chain || p.lapRun || p.tsunami || p.burrow || p.lightBlade || p.fists || p.pendingThen || p.pin || p.caster?.drawing || p.game.mine?.coup);
+const libre = (p) => p.swingT < 0 && !p.second && !p.degaine && !(p.plunge || p.leap || p.dive || p.thrown || p.alpha || p.timeDash || p.chain || p.lapRun || p.tsunami || p.burrow || p.lightBlade || p.fists || p.pendingThen || p.pin || p.caster?.drawing || p.caster2?.drawing || p.game.mine?.coup);
 
 
 export function prend(p, vers) {
@@ -42947,8 +42947,8 @@ export function prend(p, vers) {
 }
 
 export function echange(p) {
-  const E = p.equipment; if (!peutEchanger(E)) return false; if (p.caster?.drawing || p.caster?.fade) p.caster.cancel();
-  [E.melee, E.gauche] = [E.gauche, E.melee]; p.guarding = false; p.second = null; p.onEquipmentChanged(); p.attackCd = Math.max(p.attackCd, 0.12); p.sort = SORT;
+  const E = p.equipment; if (!peutEchanger(E)) return false; for (const c of [p.caster, p.caster2]) if (c?.drawing || c?.fade) c.cancel();
+  p.croise(); p.guarding = false; p.second = null; p.onEquipmentChanged(); p.attackCd = Math.max(p.attackCd, 0.12); p.sort = SORT;
   p.game.bruits?.joue('heros/change', null, { r: 1.06, ecart: 0.08, echo: 0 }); p.game.bar?.change?.(); return true;
 }
 
@@ -50621,12 +50621,14 @@ export const ATTAQUES = [{
 
 
 
+
 import * as THREE from 'three';
 import { DUO, MANTE } from './data/duo.js';
 import { WEAPONS } from './data/weapons.js';
 import { BONUSES } from './data/bonuses.js';
 import { activeBonuses } from './items.js';
-import { lame } from './mains.js';
+import { lame, sceptre, deuxSceptres } from './mains.js';
+import { reel } from './grimoire.js';
 import { buildWeaponModel } from './weaponModels.js';
 import * as son from './bruitsJeu.js';
 
@@ -50724,6 +50726,10 @@ export function riposteSeule(p, parry) {
   const L = p.equipment.gauche, s = L.parry?.step ?? L.combo?.[0] ?? {}, st = { ...L, ...s, name: 'Riposte', facon: 'riposte', damage: Math.round((s.damage ?? L.damage) * parry.critMult), crit: true, big: true, dart: null, then: null, approach: 0, lunge: 0, hitTimes: null };
   p.attackDir = p.aimFacing; p.swingSide = 1; p.second = { st: { ...st, side: -1 }, t: 0, life: 0.2, geste: st.type === 'thrust' ? 'pique' : 'coupe', times: [0.08], i: 0, vise: p.aimFacing }; p.attackCd = Math.max(p.attackCd, 0.2);
 }
+export function pointe(p, w, c) { 
+  if (p.second || p.guarding || p.rolling || !p.alive) return false; const g = p.game; p.aimFacing = p.attackDir = Math.atan2(g.aim.x - p.pos.x, g.aim.z - p.pos.z);
+  p.second = { st: { ...g.gear.tuneStep(w, c), side: -1, secondaire: true }, t: 0, life: c.swingTime + 0.06, geste: 'pique', times: [c.swingTime * c.hitAt], i: 0 }; return true;
+}
 export function renvoie(p, tir) { 
   if (p.renvoiA !== p.game.time) return false; const o = tir.owner?.pos, v = tir.vel, l = Math.hypot(v.x, v.z) || 1; let dx = -v.x / l, dz = -v.z / l; if (o && !tir.owner.dead) { const x = o.x - p.pos.x, z = o.z - p.pos.z, d = Math.hypot(x, z); if (d > 0.1) { dx = x / d; dz = z / d; } }
   tir.reflect({ x: dx, z: dz }, DUO.renvoi, { weapon: (p.equipment.gauche ?? p.equipment.melee)?.id ?? 'epee', weaponName: (p.equipment.gauche ?? p.equipment.melee)?.baseName ?? 'Épée', method: 'Renvoi' }); return true;
@@ -50736,7 +50742,7 @@ function montre(p, w) {
   p.model2 = w ? buildWeaponModel(w) : null; if (p.model2) p.pivot2.add(p.model2); p.pivot2.rotation.set(0, 0.9, 0);
 }
 export function anime(p, dt) { 
-  const L = p.equipment.gauche ?? null; montre(p, L); if (!L) { p.second = null; return; } const P = p.pivot2, S = p.second; let y = 0.9, x = 0, z = 0, vite = 12, net = false;
+  const E = p.equipment, L = E.gauche ?? null; montre(p, L && p.lightBlade && deuxSceptres(E) && reel(p.lightBlade.scepter) === L ? E.melee : L); if (!L) { p.second = null; return; } const P = p.pivot2, S = p.second; let y = 0.9, x = 0, z = 0, vite = 12, net = false;
   if (S && (p.rolling || p.stowed || !p.alive)) p.second = null;
   else if (S?.bras != null) { y = 0.18; x = S.bras; z = S.z; net = true; if (p.swingStep?.type !== 'accroche' || p.swingT < 0) p.second = null; }
   else if (S) {
@@ -50754,14 +50760,17 @@ export function anime(p, dt) {
     } else { y = S.geste === 'coupe' ? 0.9 + (S.st.side * S.st.arc / 2 - 0.9) * 0.5 : 0.9; vite = 18; } 
     if (S.t >= S.life && !(S.times && S.i < S.times.length)) p.second = null;
   } else if (p.guarding) { y = -1.25; z = 0.42; x = -0.35; vite = 28; } 
+  else if (p.castT2 > 0) { y = 0.1; z = 0.2; vite = 22; } 
   else if (p.plunge || p.leap) { y = 0.1; x = p.leap || p.plunge.poise > 0 ? -Math.PI / 2 : Math.PI / 2; z = 0.35; vite = 20; }
   const k = net ? 1 : dt * vite; if (!net && Math.abs(P.rotation.y) > Math.PI * 1.2) P.rotation.y = Math.atan2(Math.sin(P.rotation.y), Math.cos(P.rotation.y));
   P.rotation.y = vers(P.rotation.y, y, k); P.rotation.x = vers(P.rotation.x, x, net ? 1 : dt * 20); P.position.z = vers(P.position.z, z, net ? 1 : dt * 15);
 }
-export function droit(p) { 
-  const m = p.model2; if (!m?.userData.upright) return; p.pivot2.updateWorldMatrix(true, false); const inv = p.pivot2.getWorldQuaternion(new THREE.Quaternion()).invert(); m.quaternion.copy(inv).multiply(p.game.camera.quaternion); m.position.set(-0.58, 0.42, -0.06).applyQuaternion(inv);
-}
-export function visible(p) { if (p.pivot2) p.pivot2.visible = p.pivot.visible && !!p.model2 && !p.lightBlade && !p.fists && !p.game.mine?.coup; }
+
+export const cote = (p) => (p.vueGauche ??= Object.create(p, {
+  shownWeapon: { get: () => p.shown2 }, weaponModel: { get: () => p.model2 }, pivot: { get: () => p.pivot2 }, castT: { get: () => p.castT2 ?? 0 }, heldFx: { get: () => p.heldFx2, set: (v) => { p.heldFx2 = v; } },
+  coteDroit: { value: -1 }, prevCastT: { value: 0, writable: true }, slamT: { value: null, writable: true }, slammed: { value: false, writable: true }, slamAt: { value: false, writable: true },
+}));
+export function visible(p) { if (p.pivot2) p.pivot2.visible = p.pivot.visible && !!p.model2 && !(p.lightBlade && !deuxSceptres(p.equipment)) && !p.fists && !p.game.mine?.coup; }
 
 
 
@@ -54601,7 +54610,8 @@ export function lignes(item, player) {
   }
   for (const id of sertisDe(item)) lines.push([`${pico(SERTIS[id].icone)} ${SERTIS[id].nom}`, `<small>(${CRISTAUX[id].name})</small> ${SERTIS[id].desc}`, court(SERTIS[id].icone, SERTIS[id].nom, 'cristal')]); 
   if (item.hands) lines.push(['Maniement', item.hands !== 2 ? 'Une main' : item.kind === 'ranged' ? 'Deux mains. Une arme à une main peut aller avec : celle des deux qui ne sert pas est rangée, il faut un instant pour en changer.' : 'Deux mains : seule. De très gros coups, et tu peux bloquer.', item.kind === 'ranged' && item.hands === 2 ? court('echange', 'Dans le dos') : undefined]);
-  if (lame(item)) lines.push(['Deuxième main', `Clic gauche : tes deux armes frappent l'une après l'autre. Clic droit, juste avant le coup : celle de gauche le pare et le renvoie. Elle ne bloque pas.${item.id === 'dague' ? ` ${MANTE.note}` : ''}`, court('jumelles', 'Deuxième main')]); 
+  if (lame(item)) lines.push(['Deuxième main', `Clic gauche : tes deux armes frappent l'une après l'autre. Clic droit, juste avant le coup : celle de gauche le pare et le renvoie. Elle ne bloque pas. Avec un sceptre à droite, elle ne fait que parer.${item.id === 'dague' ? ` ${MANTE.note}` : ''}`, court('jumelles', 'Deuxième main')]); 
+  if (item.kind === 'magic') lines.push(['Dans la main gauche', 'Avec un autre sceptre à droite : clic droit au lieu du clic gauche, ses sorts à lui, ses recharges à lui, le même mana. Avec une lame à droite, il attend : R échange tes deux mains.', court('sceptreLourd', 'Un par main')]);
   if (item.req) {
     const r = sk.requirements(item);
     if (r.list.length) lines.push(['Prérequis', r.list.map((q) => `<span class="${q.ok ? 'req-ok' : 'req-ko'}">${SKILLS[q.id].name} ${q.need}`
@@ -55379,7 +55389,7 @@ export class Arsenal {
     B.castT = trace + 0.2; if (trace) { this.traits.trace(P, c.trailColor(o), trace); let t = 0; yield (dt) => { t += dt; B.castT = 0.2; K.vise(0); this.danse(bouge); return t >= trace; }; }
     c.world = P.map((v) => v.clone()); c.screen = P.map((v) => ({ x: v.x * 40, y: v.z * -40 })); c.stamps = P.map(() => performance.now()); this.pret(o, geste); m.aim.copy(P.at(-1)); c.lastShape = { type: geste }; c.cast(o, { type: geste }); B.castT = 0.3; this.pad.va(); if (apres) yield apres; return true;
   }
-  pret(o, geste) { const c = this.lanceur(); c.ticking = true; for (const k in c.cd) if (k.startsWith(o.id + ':' + geste)) c.cd[k] = 0; c.ticking = false; this.B.mana = this.B.maxMana; }
+  pret(o, geste) { const c = this.lanceur(); c.ticking = true; for (const k in c.cd) if (k.startsWith(o.id + (o.uid ?? '') + ':' + geste)) c.cd[k] = 0; c.ticking = false; this.B.mana = this.B.maxMana; }
   
   *tient(nom, { duree = 0, vise = 0, avance = 0.25, ou = 'lui', attend = 0.18, bouge = 0, mode = null, apres = 0.12 } = {}) {
     const B = this.B, K = this.K, m = this.m, o = this.prend(nom), c = this.lanceur(); if (mode) this.mode(o, mode); let t = 0; if (attend) yield (dt) => { t += dt; B.castT = 0.2; K.vise(vise); this.danse(bouge); return t >= attend; };
@@ -63125,6 +63135,7 @@ export function attise(e, dt) { e.attise -= dt; e.t += dt * 0.42; e.cd -= dt * 0
 
 
 
+
 import * as THREE from 'three';
 import { activeBonuses } from './items.js';
 import { AMMO, POTION } from './data/items.js';
@@ -63136,6 +63147,8 @@ import { LevelUp } from './levelUp.js';
 import { pico } from './data/icones.js';
 import { spellIcon, gestureIcon } from './spellIcons.js';
 import { peutR, deuxTemps, montree } from './degaine.js';
+import { sceptres, deuxSceptres } from './mains.js';
+import { sourisURL } from './fiche.js';
 
 const H = 52, SLOT = 22, SLOT_Y = 19, STEP = 23, EDGE = 43; 
 const XP = { y: 42, h: 7 };                    
@@ -63279,12 +63292,12 @@ export class GameBar {
     el.innerHTML = '<canvas></canvas><div class="gb-hp"><b></b><small></small></div><div class="gb-mp"><b></b><small></small></div><div class="gb-lv"></div>';
     this.cv = el.firstChild; this.ctx = this.cv.getContext('2d');
     el.append(game.artifacts.el); 
-    const side = this.side = document.body.appendChild(document.createElement('div')); side.id = 'spellbar'; side.style.display = 'none';
-    const frame = make(SLOT, SLOT); drawSlot(pen(frame), 0, 0); side.style.setProperty('--frame', `url(${frame.toDataURL()})`);
+    const frame = make(SLOT, SLOT); drawSlot(pen(frame), 0, 0);
+    this.sides = ['spellbar', 'spellbar2'].map((id, i) => { const d = document.body.appendChild(document.createElement('div')); d.id = id; d.style.display = 'none'; d.style.setProperty('--frame', `url(${frame.toDataURL()})`); d.innerHTML = `<img class="sb-clic" src="${sourisURL(i === 1)}" alt="">`; return d; });
     this.slots = {};
-    for (const k of ['melee', 's0', 's1', 's2', 'ranged', 'ammo', 'potion']) { 
+    for (const k of ['melee', 's0', 's1', 's2', 's3', 's4', 's5', 'ranged', 'ammo', 'potion']) { 
       const d = document.createElement('div'); d.className = `gb-slot gb-${k}`; d.innerHTML = '<img alt=""><i class="gb-veil"></i><span class="gb-key"></span><b class="gb-n"></b><em></em>';
-      (k[0] === 's' ? side : el).append(d); const [img, , key, n, big] = d.children; this.slots[k] = { el: d, img, key, n, big };
+      (k[0] === 's' ? this.sides[k[1] > 2 ? 1 : 0] : el).append(d); const [img, , key, n, big] = d.children; this.slots[k] = { el: d, img, key, n, big };
     }
     const R = this.rech = document.createElement('div'); R.className = 'gb-rech'; R.innerHTML = `<canvas></canvas><div>${pico('echange')}</div><span class="gb-key"></span>`; el.append(R); this.dessineRech(R.firstChild); 
     this.lvEl = el.querySelector('.gb-lv'); this.xp = this.xpGoal(); this.hold = this.attend = this.eclat = this.grains = 0; this.fx = new LevelUp(game);
@@ -63382,7 +63395,7 @@ export class GameBar {
     if (this.cd > 0) return;
     if (g.gear?.noPotion()) { g.effects.floater('Seul le sang te nourrit', p.pos, '#d0244a'); this.cd = 0.5; return; } 
     if (p.potions <= 0) { g.effects.floater('Plus de potion', p.pos, '#ff9a7a'); this.cd = 0.5; return; }
-    const elixir = p.equipment.melee?.kind === 'magic' && activeBonuses(p.equipment.melee).has('elixirArcanique');
+    const elixir = sceptres(p.equipment).some((w) => activeBonuses(w).has('elixirArcanique'));
     if (p.hp >= p.stats.maxHp && !(elixir && p.mana < p.maxMana)) { g.effects.floater('Vie pleine', p.pos, '#e8d9b0'); this.cd = 0.5; return; }
     p.potions--; g.style.bues++; this.cd = this.cdMax = POTION.cooldown;
     g.bruits.joue('heros/potion', null); g.bruits.joue('heros/soin', null, { de: 0.75 });
@@ -63406,8 +63419,8 @@ export class GameBar {
 
   render(p, dt) {
     const hp = Math.max(0, p.hp), k = Math.min(1, hp / p.stats.maxHp), { melee, ranged: gun, gauche } = p.equipment, S = this.slots, binds = this.g.input.binds;
-    const spells = melee?.spells ? (p.caster ??= new SpellCaster(p)).slots(melee) : null;
-    if (!!spells !== this.staff) { this.staff = !!spells; this.side.style.display = spells ? '' : 'none'; }
+    const droite = melee?.spells ? (p.caster ??= new SpellCaster(p)).slots(melee) : null, deux = deuxSceptres(p.equipment), spells = deux ? [...droite, ...(p.caster2 ??= new SpellCaster(p, 'gauche')).slots(gauche)] : droite, colonnes = deux ? 2 : droite ? 1 : 0;
+    if (colonnes !== this.staff) { this.staff = colonnes; this.sides.forEach((d, i) => { d.style.display = i < colonnes ? '' : 'none'; d.classList.toggle('deux', deux); }); }
     this.lag = k < this.lag ? Math.max(k, this.lag - dt * 0.5) : k;
     this.t += dt;
     if (this.t >= this.next) {
@@ -63442,7 +63455,7 @@ export class GameBar {
     put(S.ammo, a ? (a.sprite ? spriteURL(a.sprite) : barIcon('arrow')) : '', a ? n : '', a && !n ? ' none off' : '');
     put(S.potion, barIcon('potion'), p.potions, p.potions ? '' : ' none off'); S.potion.key.textContent = binds.labelOf('potion');
     spells?.forEach((o, i) => {
-      const s = S[`s${i}`], t = Math.ceil(o.cd); put(s, spellIcon(o.w ?? melee, o.kind, o.mode), o.mana || o.jet || '', o.cd > 0 || o.poor ? ' off' : ''); s.el.classList.toggle('poor', !!o.poor);
+      const s = S[`s${i}`], t = Math.ceil(o.cd); put(s, spellIcon(o.w ?? (i > 2 ? gauche : melee), o.kind, o.mode), o.mana || o.jet || '', o.cd > 0 || o.poor ? ' off' : ''); s.el.classList.toggle('poor', !!o.poor);
       s.big.textContent = t || ''; if (!s.key.firstChild) s.key.innerHTML = `<img src="${gestureIcon(o.gesture)}" alt="">`;
     });
   }
@@ -65142,12 +65155,12 @@ export function saisir(g, p, w, c) {
 
 export function marteauEnMain(p, w) {
   const g = p.game, at = p.pos.clone().setY(p.pos.y + 0.8); g.effects.shockwave(p.pos, 1.8, 0x3a8cff); g.effects.sparks(at, 0x8fd4ff, 14); g.bruits?.joue('magie/foudre', p.pos, { v: 0.75 });
-  p.caster.cancel(); p.takeLightBlade(STORM_HAMMER, w, {});
+  p.lanceurDe(w)?.cancel(); p.takeLightBlade(STORM_HAMMER, w, {});
 }
 
 
 export function eteindre(p, w) {
-  p.caster?.cancel(); if (p.fists) p.exitFists(); if (p.lightBlade) p.breakLightBlade(false); if (p.chain) p.endChain();
+  for (const c of p.lanceurs()) c.cancel(); if (p.fists) p.exitFists(); if (p.lightBlade) p.breakLightBlade(false); if (p.chain) p.endChain();
   if (p.waterWave) { p.waterWave.remove(); p.waterWave = null; } const st = w?.stormState; if (st?.hammer) { st.hammer.remove(); st.hammer = null; }
 }
 
@@ -65221,7 +65234,7 @@ export class Grimoire {
   }
   choisit(g) { if (g === this.geste) return; this.geste = g; this.g.bruits?.joue('maison/page', null, { v: 0.8 }); this.dessine(); }
   coud(id) {
-    const { it, g } = this; if (it.pages[this.geste] === id || !this.connus().some((w) => w.id === id)) return; if (g.player.equipment.melee === it) eteindre(g.player, it);
+    const { it, g } = this; if (it.pages[this.geste] === id || !this.connus().some((w) => w.id === id)) return; if (g.player.tient(it)) eteindre(g.player, it);
     if (coudre(it, this.geste, id)) { g.bruits?.joue('grimoire/cousu', null); g.player.onEquipmentChanged(); this.dessine(); this.el.querySelector(`[data-g="${this.geste}"]`)?.classList.add('neuf'); }
   }
   keys(I) {
@@ -65262,7 +65275,7 @@ export function livreTenu(point) {
   return {
     update(g, p, dt) {
       const w = p.shownWeapon, at = point(p, 0.55); L ??= GESTES.map((k) => { const s = signe(k, paletteOf(voix(w, k))); g.scene.add(s); return s; }); t += dt;
-      const trace = p.caster?.drawing && !p.caster.fired ? (p.caster.pathLen() < 25 ? 'hold' : p.caster.straightness() < 0.88 ? 'spiral' : 'line') : null; 
+      const C = p.lanceurDe(w), trace = C?.drawing && !C.fired ? (C.pathLen() < 25 ? 'hold' : C.straightness() < 0.88 ? 'spiral' : 'line') : null; 
       L.forEach((s, i) => {
         s.visible = !!at; if (!at) return; teinte(s, paletteOf(voix(w, GESTES[i]))); const a = t * 1.1 + i * Math.PI * 2 / 3, k = GESTES[i] === trace ? 1.5 : 1;
         s.position.set(at.x + Math.cos(a) * 0.5, at.y + 0.5 + cran(Math.sin(t * 2.2 + i * 2) * 0.07, 16), at.z + Math.sin(a) * 0.2); s.scale.set(11 * PX * k * 0.75, 9 * PX * k * 0.75, 1);
@@ -66682,6 +66695,7 @@ import { ironKit } from './ironKit.js';
 import { loadCleared } from './data/difficulty.js';
 import { deuxTemps, peutR } from './degaine.js';
 import { parade } from './duo.js';
+import { deuxSceptres } from './mains.js';
 
 const SOURIS = { clicG: 'Clic gauche', clicD: 'Clic droit', double: 'Double-clic' };
 
@@ -66719,7 +66733,8 @@ const EN_JEU = [
   { id: 'artefact', ou: ['#gamebar .arti-slot', '#gamebar'], dit: '{artefact1} Sers-toi de ton artéfact.', si: (g) => g.quests?.slotsOpen && g.quests.s.slots.some(Boolean) },
   { id: 'bonus', ou: ['#purse .bonus.todo'], dit: 'Un bonus à choisir. {inventaire}, puis {clicG} sur ton arme.', si: (g, p) => Object.values(p.equipment).some((o) => o?.bonusSlots?.some((s) => s.chosen === null)) },
   { id: 'dos', ou: ['#gamebar .gb-ranged'], dit: '{clicD} prend l\'arme dans ton dos. {clicG} reprend l\'autre.', si: (g, p) => !g.inLobby && deuxTemps(p) && g.time > 5, note: (p) => p.main, fait: (p, n) => p.main !== n },
-  { id: 'mains', ou: ['#gamebar .gb-rech.la'], dit: '{recharger} échange tes deux armes.<br>{clicD} pare, juste avant le coup.', si: (g, p) => !g.inLobby && !deuxTemps(p) && peutR(p) && g.time > 5, note: (p) => p.equipment.melee?.uid, fait: (p, n) => p.equipment.melee?.uid !== n },
+  { id: 'sceptres', ou: ['#spellbar2'], dit: '{clicG} : les sorts de ta main droite.<br>{clicD} : ceux de ta main gauche.', si: (g, p) => !g.inLobby && deuxSceptres(p.equipment) && g.time > 5, note: () => 0, fait: (p) => p.caster2?.drawing && p.caster2.holdT > 0.2 },
+  { id: 'mains', ou: ['#gamebar .gb-rech.la'], dit: '{recharger} échange tes deux armes.<br>{clicD} pare, juste avant le coup.', si: (g, p) => !g.inLobby && !deuxTemps(p) && peutR(p) && !!parade(p) && g.time > 5, note: (p) => p.equipment.melee?.uid, fait: (p, n) => p.equipment.melee?.uid !== n },
   { id: 'blocage', ou: ['#gamebar .gb-ranged'], dit: 'Garde {clicD} : tu bloques une partie des coups.<br>Juste avant le coup : tu pares, et tu ripostes.', si: (g, p) => !g.inLobby && parade(p)?.blockPct > 0 && g.time > 5, note: () => 0, fait: (p) => p.guarding && p.guardT > 0.4 },
   { id: 'carte', sans: true, ou: ['#gamebar'], dit: '{surcarte} montre ou cache la carte. {carte} l\'ouvre en grand.', si: (g) => !g.inLobby && !g.levelDef.tutorial && g.time > 12 },
 ];
@@ -70789,7 +70804,7 @@ export class Interiors {
 
 import { spriteURL } from './sprites.js';
 import { slotOf, WEAPONS } from './data/weapons.js';
-import { estArme, deux, lame, uneMain, secondeMain } from './mains.js';
+import { estArme, deux, lame, uneMain, secondeMain, sceptre } from './mains.js';
 import { peutR, deuxTemps } from './degaine.js';
 import { AMMO } from './data/items.js';
 import { BONUSES } from './data/bonuses.js';
@@ -71000,7 +71015,7 @@ export class InventoryUI {
     plus('.inv-besace h3', 'Ce que tu ramasses pour la vie en ville. Cela ne prend pas de place dans le sac.', 'inv-besace', 'Besace');
     plus('.inv-setnav h3', 'Tes réglages restent enregistrés dans ce navigateur, pour toutes les sauvegardes.', '', 'Paramètres');
     bull(q('#bagdrop'), 'Glisse un objet ici : il tombe à tes pieds.', 'Jeter au sol');
-    for (const [s, d, html, titre] of [['.ds-melee small', false, 'Frapper, ou lancer un sort.', 'Clic gauche'], ['.ds-ranged small', true, 'Tirer. Avec une deuxième arme : parer au bon moment. Avec une arme de mêlée à deux mains : bloquer, ou parer au bon moment.', 'Clic droit']]) { const e = q(s); if (e) { e.className = 'clic'; e.innerHTML = `<img src="${sourisURL(d)}" alt="${titre}">`; bull(e, html, titre); } }
+    for (const [s, d, html, titre] of [['.ds-melee small', false, 'Frapper, ou lancer un sort.', 'Clic gauche'], ['.ds-ranged small', true, 'Tirer. Avec une deuxième lame : parer au bon moment. Avec un deuxième sceptre : lancer ses sorts. Avec une arme de mêlée à deux mains : bloquer, ou parer au bon moment.', 'Clic droit']]) { const e = q(s); if (e) { e.className = 'clic'; e.innerHTML = `<img src="${sourisURL(d)}" alt="${titre}">`; bull(e, html, titre); } }
   }
 
   get player() { return this.game.player; }
@@ -71178,7 +71193,7 @@ export class InventoryUI {
   itemDetails(item, pinned, pied) {
     const E = this.player.equipment, porte = this.isEquipped(item), autre = porte ? null : E[slotOf(item)] ?? null, deuxMains = this.places(item).length > 1; 
     if (this.longue(pinned)) return longueObjet(item, this.player, { autre, pied: pinned ? '' : pied }) + (autre ? cartePorte(autre, this.player) : '');
-    const mains = (d, g) => `${d ? `<button class="act" data-action="equip" data-main="droite" ${bulle('La prendre dans ta main droite.')}>Droite</button>` : ''}${g ? `<button class="act" data-action="equip" data-main="gauche" ${bulle(lame(item) && lame(E.melee) ? 'La prendre dans ta main gauche : tu frappes des deux, et tu pares au clic droit.' : `La prendre dans ta main gauche. ${this.binds.labelOf('recharger')} échange tes deux mains.`)}>Gauche</button>` : ''}`;
+    const mains = (d, g) => `${d ? `<button class="act" data-action="equip" data-main="droite" ${bulle(sceptre(item) ? 'Le prendre dans ta main droite : ses sorts partent au clic gauche.' : 'La prendre dans ta main droite.')}>Droite</button>` : ''}${g ? `<button class="act" data-action="equip" data-main="gauche" ${bulle(lame(item) ? lame(E.melee) ? 'La prendre dans ta main gauche : tu frappes des deux, et tu pares au clic droit.' : 'La prendre dans ta main gauche : elle ne sert qu\'à parer, au clic droit.' : sceptre(E.melee) ? 'Le prendre dans ta main gauche : ses sorts partent au clic droit.' : `Le prendre dans ta main gauche. ${this.binds.labelOf('recharger')} échange tes deux mains.`)}>Gauche</button>` : ''}`;
     const actes = !pinned ? '' : `<div class="dacts">${porte ? `<button class="act out" data-action="unequip">Retirer</button>${E.gauche && E.melee ? mains(item === E.gauche, item === E.melee) : ''}`
       : `<button class="act out" data-action="drop" ${bulle('Le pose au sol, à tes pieds.')}>Jeter</button>${deuxMains ? mains(true, true) : '<button class="act" data-action="equip">Équiper</button>'}`}${item.pages ? `<button class="act" data-action="composer" ${bulle('Choisir ses trois sorts.')}>Composer</button>` : ''}</div>`;
     return carteObjet(item, this.player, { autre, epingle: pinned, suite: pinned ? bonusHTML(item, this.game, this.lockMsg) + actes : '', pied: pinned ? '' : pied }) + (autre ? cartePorte(autre, this.player) : '');
@@ -79360,7 +79375,9 @@ import { Meteor, Stretch, airQuake, quakeSpellInfo } from './quakeMagic.js';
 import { grabTree, WoodGuardian, Brambles, natureSpellInfo } from './natureMagic.js';
 import { throwStones, castSandShield, castQuicksand, castSandBlast, sandNearby, RockMass, Burrow, toggleSandForm, sandSpellInfo } from './sandMagic.js';
 import { STORM_HAMMER } from './data/weapons.js';
-import { voix } from './grimoire.js';
+import { voix, reel } from './grimoire.js';
+import { deuxSceptres } from './mains.js';
+import { pointe } from './duo.js';
 import { amorcer, saisir, marteauEnMain } from './grimoireAmorces.js';
 import { madGlyph, MAD_COLORS } from './heldFx.js';
 
@@ -80114,40 +80131,56 @@ export const STAFF_POKE = { name: 'Coup de sceptre', type: 'thrust', range: 2.4,
   swingTime: 0.16, hitAt: 0.45, cooldown: 0.4, hitstop: 0.03, shake: 0.08, moveSlow: 0.6 };
 
 
+
+const EMPORTE = new Set(['chainStrike', 'laps', 'tsunami', 'burrow', 'lightDash', 'flameDash', 'skyDive', 'timeHold']), PRISE = new Set(['grabSword', 'treeGrab']);
+const emporte = (p) => !!(p.alpha || p.chain || p.lapRun || p.timeDash || p.tsunami || p.burrow || p.plunge || p.leap || p.dive);
+
+
 export class SpellCaster {
-  constructor(player) {
-    this.p = player; this.game = player.game;
+  constructor(player, main = 'melee') {
+    this.p = player; this.game = player.game; this.main = main; 
     this.drawing = false; this.queue = [];
     
-    this.cd = new Proxy({}, { set: (t, k, v) => { if (!this.ticking) this.pay(k, v, t[k] ?? 0); t[k] = this.rendu === k ? 0.25 : v; this.rendu = null; return true; } }); 
+    this.cd = new Proxy(player.recharges ??= {}, { set: (t, k, v) => { if (!this.ticking) this.pay(k, v, t[k] ?? 0); t[k] = this.rendu === k ? 0.25 : v; this.rendu = null; return true; } }); 
     this.ampleur = 1; 
     this.paid = {};
     
     
-    this.canvas = document.getElementById('spelltrail') ?? Object.assign(document.createElement('canvas'), { id: 'spelltrail' });
+    const cv = main === 'gauche' ? 'spelltrail2' : 'spelltrail'; this.canvas = document.getElementById(cv) ?? Object.assign(document.createElement('canvas'), { id: cv });
     if (!this.canvas.parentNode) document.body.appendChild(this.canvas);
     this.ctx = this.canvas.getContext('2d');
     this.fade = null;
     this.trail = { visible: false }; 
   }
 
+  get arme() { return this.p.equipment[this.main]; }
+  get double() { return deuxSceptres(this.p.equipment); }
+  get poings() { const F = this.p.fists; return F && reel(F.w) === this.arme ? F : null; } 
+  
+  attend(kind, corps = EMPORTE.has(kind)) {
+    if (!this.double || !(corps && emporte(this.p) || PRISE.has(kind) && this.p.lightBlade)) return false;
+    if (!(this.refusT > this.game.time)) { this.refusT = this.game.time + 0.9; this.game.effects.floater('Un instant', this.p.pos, '#9a96a0'); this.game.bruits?.joue('magie/rate', null, { v: 0.6 }); } return true;
+  }
+  
+  recharge(dt) { if (this.p.rechFait) return; this.p.rechFait = true; const vite = this.game.maitrise.sortVite(); this.ticking = true; for (const k in this.cd) this.cd[k] -= dt * vite; this.ticking = false; }
+
   ready(id) {
     if ((this.cd[id] ?? 0) > 0) return false;
     if (this.echoing || this.libre) return true; 
     const p = this.p, cost = this.costOf(id); if (p.mana >= cost) return true;
-    const B = staffBonuses(p.equipment.melee); 
+    const B = staffBonuses(this.arme); 
     return (B.has('dernierRecours') && p.hp <= p.stats.maxHp * SB.dernierRecours.hp) || (B.has('sangPourSang') && p.hp > cost - p.mana + 1);
   }
   
   spellOf(id) {
-    const w = this.p.equipment.melee, m = /:(hold|spiral|line)(.*)$/.exec(id), base = m && w?.spells?.[m[1]]; if (!base) return null;
+    const w = this.arme, m = /:(hold|spiral|line)(.*)$/.exec(id), base = m && w?.spells?.[m[1]]; if (!base) return null;
     const sub = m[2] === 'F' ? base.fist : m[2] === 'N' ? base.black ?? base.sand : m[2] === 'H' ? base.hammer : null;
     return sub ? { ...base, ...sub } : base;
   }
   
-  costOf(id, k = this.ampleur) { const w = this.p.equipment.melee, s = this.spellOf(id), un = Math.min(manaCost(s, w), this.p.maxMana); return k > 1 ? Math.max(un, manaCost(s, w, k)) : un; }
+  costOf(id, k = this.ampleur) { const w = this.arme, s = this.spellOf(id), un = Math.min(manaCost(s, w), this.p.maxMana); return k > 1 ? Math.max(un, manaCost(s, w, k)) : un; }
   
-  bourse() { const p = this.p, B = staffBonuses(p.equipment.melee); return B.has('dernierRecours') && p.hp <= p.stats.maxHp * SB.dernierRecours.hp ? Infinity : p.mana + (B.has('sangPourSang') ? Math.max(0, p.hp - 1) : 0); }
+  bourse() { const p = this.p, B = staffBonuses(this.arme); return B.has('dernierRecours') && p.hp <= p.stats.maxHp * SB.dernierRecours.hp ? Infinity : p.mana + (B.has('sangPourSang') ? Math.max(0, p.hp - 1) : 0); }
   
   
   taille(spell, id, d, force = 0) {
@@ -80164,7 +80197,7 @@ export class SpellCaster {
   }
   
   boit(dt) {
-    const p = this.p, w = p.equipment.melee, B = staffBonuses(w), n = manaJet(w) * dt; if (this.libre || this.bourse() === Infinity) return true;
+    const p = this.p, w = this.arme, B = staffBonuses(w), n = manaJet(w) * dt; if (this.libre || this.bourse() === Infinity) return true;
     if (this.sec) { if (p.mana < Math.min(15, p.maxMana / 2)) { this.noMana(); return false; } this.sec = false; }
     if (p.mana >= n) { p.mana -= n; return true; }
     if (B.has('sangPourSang') && p.hp > n + 1) { p.hp -= n - p.mana; p.mana = 0; return true; }
@@ -80227,7 +80260,7 @@ export class SpellCaster {
   }
   
   veil(n) {
-    const p = this.p, w = p.equipment.melee; if (w?.kind !== 'magic' || !staffBonuses(w).has('voileMana')) return n;
+    const p = this.p, w = this.arme; if (w?.kind !== 'magic' || !staffBonuses(w).has('voileMana')) return n;
     const a = Math.min(p.mana, n * SB.voileMana.pct); if (a <= 0) return n;
     p.mana -= a; this.game.bruits?.joue('magie/bouclier', null, { v: 0.8, r: 1.15 }); this.game.effects.sparks(p.pos.clone().setY(p.pos.y + 0.9), 0x6fb0ff, 12); this.game.effects.shockwave(p.pos.clone(), 0.9, 0x6fb0ff);
     return n - a;
@@ -80241,7 +80274,7 @@ export class SpellCaster {
     const sp = this.spellOf(id), nom = sp?.cooldown ?? 0, p = this.p, now = performance.now();
     if (this.echoing) return;
     if (nom > 0 && v >= nom * 0.9 && v > prev + 0.2) {
-      const g = this.game, w = p.equipment.melee, B = staffBonuses(w), fl = (t, c) => g.effects.floater(t, p.pos, c);
+      const g = this.game, w = this.arme, B = staffBonuses(w), fl = (t, c) => g.effects.floater(t, p.pos, c);
       let cost = this.libre ? 0 : this.costOf(id);
       if (B.has('dernierRecours') && p.hp <= p.stats.maxHp * SB.dernierRecours.hp) cost = 0;
       if (B.has('fluxInstable')) { const F = SB.fluxInstable, r = F.min + Math.random() * (F.max - F.min); cost *= r; this.flux = { r, t: g.time + F.time }; fl(`Flux ×${r.toFixed(1)}`, r >= 1 ? '#ffb35a' : '#9a96a0'); }
@@ -80253,12 +80286,12 @@ export class SpellCaster {
     }
     else if (this.paid[id] && v < nom * 0.9 && now - this.paid[id].t < 4) { p.mana = Math.min(p.maxMana, p.mana + this.paid[id].c); this.paid[id] = null; }
   }
-  key(w, gesture) { w = voix(w, gesture); return (w.cle ?? w.id) + ':' + gesture + (w.sandForm && gesture === 'hold' ? 'N' : ''); } 
+  key(w, gesture) { w = voix(w, gesture); return (w.cle ?? w.id) + (reel(w).uid ?? '') + ':' + gesture + (w.sandForm && gesture === 'hold' ? 'N' : ''); } 
 
   
   variant(w, type) {
     w = voix(w, type); const base = w.spells[type], p = this.p;
-    const fist = !!(p.fists && base.fist); 
+    const fist = !!(this.poings && base.fist); 
     const black = !fist && (w.flameMode === 'noir' || w.sandForm) && !!(base.black ?? base.sand); 
     const st = !fist && !black && base.hammer && w.storm ? stormState(w) : null, sansMode = w.livre && w.livre.pages.hold !== 'sceptre_foudre'; 
     const hammerM = !!st && (sansMode ? type === 'line' && !!st.hammer : st.mode === 'marteau'); 
@@ -80269,7 +80302,7 @@ export class SpellCaster {
 
   
   slots(w) {
-    const p = this.p, h = w.spells.hold, V = voix(w, 'hold'), fist = !!(p.fists && h.fist), sand = !!(V.sandForm && h.sand);
+    const p = this.p, h = w.spells.hold, V = voix(w, 'hold'), fist = !!(this.poings && h.fist), sand = !!(V.sandForm && h.sand);
     const alt = V.flameMode === 'noir' ? 'N' : h.kind === 'stormMode' && stormState(w).mode === 'marteau' ? 'H' : ''; 
     const out = [{ gesture: 'hold', name: (fist ? h.fist : sand ? h.sand : h).name, kind: h.kind, mode: fist ? 'F' : sand ? 'N' : alt, id: fist ? this.key(w, 'holdF') : this.key(w, 'hold') }];
     for (const type of ['spiral', 'line']) { const v = this.variant(w, type); out.push({ gesture: type, name: v.spell.name, kind: v.spell.kind, mode: v.mode, id: v.id }); }
@@ -80280,7 +80313,7 @@ export class SpellCaster {
   
   update(dt, input, w) {
     const g = this.game, S = w.spells;
-    const vite = g.maitrise.sortVite(); this.ticking = true; for (const k in this.cd) this.cd[k] -= dt * vite; this.ticking = false;
+    this.recharge(dt); const D = this.main === 'gauche', bas = D ? input.mouse.right : input.mouse.left, avant = D ? this.p.prevRight : this.p.prevLeft; 
     this.runEcho(w, dt);
     
     for (const q of this.queue) { q.t -= dt; if (q.w !== w) q.done = true; else if (q.t <= 0) { q.done = true; this.fireBall(w, q.to); } } 
@@ -80290,11 +80323,11 @@ export class SpellCaster {
     if (w.sandWand && input.pressedOnce?.('KeyF')) toggleSandForm(g, this.p, w); 
     if (this.p.burrow) { if (this.drawing) this.cancel(); return true; }     
     const scr = { x: input.mouse.ndc.x * innerWidth / 2, y: input.mouse.ndc.y * innerHeight / 2 };
-    if (input.mouse.left && !this.drawing && !this.p.prevLeft) { 
+    if (bas && !this.drawing && !avant) { 
       this.drawing = true; this.holdT = 0; this.fired = false; this.modeSwitched = false;
       this.screen = [scr]; this.world = [g.aim.clone()]; this.stamps = [performance.now()]; this.noStretch = false;
     }
-    if (this.drawing && input.mouse.left) {
+    if (this.drawing && bas) {
       this.holdT += dt;
       const last = this.screen[this.screen.length - 1];
       if (!this.fired && Math.hypot(scr.x - last.x, scr.y - last.y) > 4) { this.screen.push(scr); this.world.push(g.aim.clone()); this.stamps.push(performance.now()); }
@@ -80311,7 +80344,7 @@ export class SpellCaster {
       this.drawTrail(w, dt);
       return true;
     }
-    if (this.drawing && !input.mouse.left) { 
+    if (this.drawing && !bas) { 
       this.drawing = false;
       if (!this.fired) {
         if (this.pathLen() < 25 && this.holdT < (w.spells.hold.holdTime ?? 0.25)) this.poke(w); 
@@ -80373,10 +80406,11 @@ export class SpellCaster {
   
   poke(w) {
     const p = this.p, g = this.game;
-    if (p.fists) return p.startBarrage(w); 
+    if (p.fists) return p.startBarrage(this.poings ? w : p.fists.w); 
+    const c = { ...STAFF_POKE, ...(w.poke ?? {}) };
+    if (this.main === 'gauche') { if (!(this.pokeT > g.time) && pointe(p, w, { ...w, ...c, poke: true, damage: Math.round(w.damage * c.dmgPct) })) this.pokeT = g.time + c.cooldown; return; } 
     if (p.attackCd > 0 || p.swingT >= 0) return;
     p.aimFacing = Math.atan2(g.aim.x - p.pos.x, g.aim.z - p.pos.z);
-    const c = { ...STAFF_POKE, ...(w.poke ?? {}) };
     p.startSwing(w, { ...w, ...c, poke: true, damage: Math.round(w.damage * c.dmgPct) });
   }
 
@@ -80396,7 +80430,8 @@ export class SpellCaster {
   drawTrail(w, dt) {
     const c = this.canvas, x = this.ctx, W = innerWidth, H = innerHeight;
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-    x.clearRect(0, 0, W, H); this.apercu(w); const gros = this.vue ? 1 + this.vue.part * 0.9 : 1; 
+    this.apercu(w); const vide = !this.fade && !(this.drawing && !this.fired && this.screen.length > 1); if (vide && this.vide) return; this.vide = vide; 
+    x.clearRect(0, 0, W, H); const gros = this.vue ? 1 + this.vue.part * 0.9 : 1; 
     const stroke = (pts, color, alpha, width) => {
       if (pts.length < 2) return;
       x.save();
@@ -80430,8 +80465,8 @@ export class SpellCaster {
       x.beginPath(); x.arc(W / 2 + p.x, H / 2 - p.y, 5, 0, Math.PI * 2); x.fill(); x.restore();
     }
     if (this.vue?.cout) { 
-      const q = this.screen[this.screen.length - 1], t = String(this.vue.cout), h = Math.round(20 + this.vue.part * 8), X = Math.round(W / 2 + q.x + 20), Y = Math.round(H / 2 - q.y + 16);
-      x.save(); x.font = `${h}px 'KenMini', monospace`; x.textBaseline = 'middle'; const l = Math.ceil(x.measureText(t).width);
+      const q = this.screen[this.screen.length - 1], t = String(this.vue.cout), h = Math.round(20 + this.vue.part * 8), Y = Math.round(H / 2 - q.y + 16);
+      x.save(); x.font = `${h}px 'KenMini', monospace`; x.textBaseline = 'middle'; const l = Math.ceil(x.measureText(t).width), X = Math.round(W / 2 + q.x + (this.main === 'gauche' ? -50 - l : 20)); 
       x.fillStyle = 'rgba(12,9,18,0.86)'; x.fillRect(X, Y, l + 30, h + 8); x.fillStyle = '#4a3a22'; x.fillRect(X, Y + h + 8, l + 30, 2);
       const gx = X + 8, gy = Y + Math.round(h / 2) - 1; x.fillStyle = '#5aa8ff'; x.fillRect(gx + 4, gy - 2, 2, 4); x.fillRect(gx + 2, gy + 2, 6, 3); x.fillRect(gx, gy + 5, 10, 5); x.fillRect(gx + 2, gy + 10, 6, 2); x.fillStyle = '#d6ecff'; x.fillRect(gx + 2, gy + 5, 2, 3);
       x.fillStyle = this.vue.rouge ? '#ff8a8a' : '#ffd36b'; x.fillText(t, X + 23, Y + h / 2 + 2); x.restore();
@@ -80446,7 +80481,7 @@ export class SpellCaster {
 
   
   hold(w) {
-    w = voix(w, 'hold'); const c = w.spells.hold;
+    w = voix(w, 'hold'); const c = w.spells.hold; if (this.attend(c.kind)) { this.fired = true; return; }
     this.cd[this.key(w, 'hold')] = c.cooldown;
     if (c.kind === 'madRay') return this.madRay(w, c);
     if (c.kind === 'stones') { 
@@ -80514,10 +80549,10 @@ export class SpellCaster {
       return;
     }
     if (c.kind === 'flameBurst') { if (flameBurst(this.game, this.p, w, c) === 'aura') this.cd[this.key(w, 'hold')] = c.aura.cooldown; return; }
-    if (c.kind === 'mirror') { this.p.mirrorT = c.grace ?? 0.12; this.p.mirrorCfg = c; return; } 
+    if (c.kind === 'mirror') { this.p.mirrorT = c.grace ?? 0.12; this.p.mirrorCfg = c; this.p.mirrorDe = w; return; } 
     if (c.kind === 'timeHold') { 
       const p = this.p, g = this.game;
-      if (!p.fists) { p.teleportTo(g.aim, c.range); return; }
+      if (!this.poings) { p.teleportTo(g.aim, c.range); return; }
       const id = this.key(w, 'holdF');
       this.cd[this.key(w, 'hold')] = 1;
       if (!this.ready(id)) { g.effects.floater(`${c.fist.name} : ${this.wait(id)}`, p.pos, '#9a96a0'); return; }
@@ -80595,6 +80630,7 @@ export class SpellCaster {
     }
     if (!shape.type) { if (this.pathLen() > 40) g.bruits?.joue('magie/rate', null); if (this.pathLen() > 40) g.effects.floater('Dessin non reconnu', p.pos, '#9a96a0'); return; }
     w = voix(w, shape.type); let { spell, id, fist, black, hammerM } = this.variant(w, shape.type);
+    if (this.ready(id) && this.attend(spell.kind, EMPORTE.has(spell.kind) || fist || hammerM && shape.type === 'spiral')) return;
     const T = this.taille(spell, id, this.mesure(shape.type), force); this.ampleur = T.k; spell = agrandi(spell, T.k); 
     if (w.livre && this.ready(id)) amorcer(g, p, w, spell, this.world); 
     if (spell.kind === 'hammerThrow') { 
@@ -80721,7 +80757,7 @@ export class SpellCaster {
           if (h.charges) g.effects.floater(`×${mult.toFixed(1).replace('.', ',')} (${h.charges} charge${h.charges > 1 ? 's' : ''})`, h.pos.clone(), '#8fd4ff', true);
           h.fly(null, spell.speed, w.damage * spell.dmgPct * mult, spell.name, () => {
             h.remove(); st.hammer = null;
-            this.cancel();
+            this.cancel(); if (this.double && p.lightBlade) return; 
             p.takeLightBlade(STORM_HAMMER, w, {});
           }, p);
         }
@@ -80739,7 +80775,7 @@ export class SpellCaster {
     }
   }
 
-  cancel() { if (this.stretch) { this.stretch.dissolve(); this.stretch = null; } this.p.waterWave?.recall(); this.drawing = false; this.fade = null; this.queue = []; this.ctx?.clearRect(0, 0, this.canvas.width, this.canvas.height); }
+  cancel() { if (this.stretch) { this.stretch.dissolve(); this.stretch = null; } if (this.arme?.waterWave || !this.double) this.p.waterWave?.recall(); this.drawing = false; this.fade = null; this.queue = []; this.ctx?.clearRect(0, 0, this.canvas.width, this.canvas.height); }
   lache() { const q = this.queue; this.cancel(); this.queue = q; } 
 }
 import './toiles.js'; 
@@ -81420,7 +81456,7 @@ class Game {
     if (B.has('ameVorace') && w.soulCollect) mult *= BONUSES.ameVorace.dmgMult; 
     if (B.has('enchainement')) mult *= 1 + p.chainStacks * BONUSES.enchainement.perHit;
     mult *= this.styles.mult(p, w, B) * this.gear.strikeMult(p, w, B, targets.length > 0 && !opts.ghost); 
-    const staff = w.kind === 'magic' && p === this.player ? p.caster : null; 
+    const staff = w.kind === 'magic' && p === this.player ? p.lanceurDe(w) : null; 
     if (staff) mult *= staff.spellMult(w, B);
 
     if (p === this.player && !opts.ghost) this.geste?.('coup', w, p.attackDir, baseDamage * mult); 
@@ -81580,7 +81616,7 @@ class Game {
   showBars(on) { 
     if (!this.cineBars) {
       const st = document.createElement('style');
-      st.textContent = '.cine-bars{position:fixed;inset:0;pointer-events:none;z-index:38}.cine-bars::before,.cine-bars::after{content:"";position:absolute;left:0;right:0;height:0;background:#000;transition:height .45s ease}.cine-bars::before{top:0}.cine-bars::after{bottom:0}.cine-bars.on::before,.cine-bars.on::after{height:9vh}body.cine :is(#hud,#gamebar,#spellbar,#suitbox,#rank,#loot,#lvlfx,#lvltext,#prompt,#message,#bossbar){opacity:0!important;transition:opacity .4s}body:has(.cine-bars.on) :is(#hud,#gamebar,#spellbar,#suitbox,#rank,#loot){opacity:0!important;transition:opacity .4s}'; 
+      st.textContent = '.cine-bars{position:fixed;inset:0;pointer-events:none;z-index:38}.cine-bars::before,.cine-bars::after{content:"";position:absolute;left:0;right:0;height:0;background:#000;transition:height .45s ease}.cine-bars::before{top:0}.cine-bars::after{bottom:0}.cine-bars.on::before,.cine-bars.on::after{height:9vh}body.cine :is(#hud,#gamebar,#spellbar,#spellbar2,#suitbox,#rank,#loot,#lvlfx,#lvltext,#prompt,#message,#bossbar){opacity:0!important;transition:opacity .4s}body:has(.cine-bars.on) :is(#hud,#gamebar,#spellbar,#spellbar2,#suitbox,#rank,#loot){opacity:0!important;transition:opacity .4s}'; 
       document.head.append(st);
       this.cineBars = Object.assign(document.createElement('div'), { className: 'cine-bars' }); document.body.append(this.cineBars);
     }
@@ -81600,12 +81636,12 @@ class Game {
     n = this.player.guardHit(n, source); 
     if (n <= 0 || this.player.invuln > 0 || !this.player.alive) return; 
     if (source && this.player.steady) { n *= 1 - this.player.steady; this.effects.sparks(this.player.pos.clone().setY(this.player.pos.y + 0.7), 0xd8ccb4, 6); } 
-    n = this.player.caster?.veil(n) ?? n; 
+    for (const c of this.player.lanceurs()) n = c.veil(n); 
     n = this.gear.incoming(this.styles.incoming(n, source), source); 
     if (n <= 0) return;
     const d = this.player.takeDamage(n);
     if (!d) return;
-    this.style.coups++; this.maitrise.blesse(); this.gear.wasHit(d, source); if (this.player.caster) this.player.caster.conc = 0; 
+    this.style.coups++; this.maitrise.blesse(); this.gear.wasHit(d, source); for (const c of this.player.lanceurs()) c.conc = 0; 
     this.effects.floater(String(d), this.player.pos, '#ff5a4a');
     this.effects.screenFlash(); this.bruits.joue(this.player.alive && d < this.player.stats.maxHp * 0.22 ? 'heros/blesse' : 'heros/blesse_gros', null, { ecart: 0.12 });
     this.shake = Math.max(this.shake, 0.3);
@@ -82704,6 +82740,10 @@ export const estArme = (it) => ['melee', 'ranged', 'magic'].includes(it?.kind);
 export const deux = (it) => estArme(it) && (it.hands ?? WEAPONS[it.id]?.hands) === 2;
 export const lame = (it) => it?.kind === 'melee' && !deux(it); 
 export const uneMain = (it) => ['melee', 'magic'].includes(it?.kind) && !deux(it); 
+export const sceptre = (it) => it?.kind === 'magic';
+export const deuxSceptres = (eq) => sceptre(eq?.melee) && sceptre(eq?.gauche); 
+export const sceptres = (eq) => (deuxSceptres(eq) ? [eq.melee, eq.gauche] : sceptre(eq?.melee) ? [eq.melee] : []); 
+export const porte = (p, k) => sceptres(p.equipment).find((w) => w[k]) ?? null; 
 export const peutEchanger = (eq) => uneMain(eq.melee) && uneMain(eq.gauche); 
 export const secondeMain = (eq) => eq.gauche ?? eq.ranged ?? null; 
 
@@ -97225,6 +97265,7 @@ export class MysticGrove {
 
 
 import * as THREE from 'three';
+import { porte } from './mains.js';
 import { pousse } from './physics.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -97325,7 +97366,7 @@ function dropFromTree(p) { p.onTree = null; p.climb = null; p.grounded = false; 
 
 
 export function updateNature(g, p, dt) {
-  const w = p.equipment?.melee, c = w?.forest;
+  const w = porte(p, 'forest'), c = w?.forest;
   for (const tr of [...trees(g)]) { 
     tr.t += dt;
     if (tr.t < 1.4) { const k = tr.t / 1.4; tr.mesh.scale.setScalar(Math.max(0.01, 1 - Math.pow(1 - k, 3)) * (1 + Math.sin(k * Math.PI) * 0.06)); }
@@ -97382,8 +97423,8 @@ export function grabTree(g, p, w) {
 
 
 const LOG_SCALE = 0.62; 
-function throwTree(p) {
-  const g = p.game, w = p.equipment.melee, c = TREE_WEAPON.throw;
+function throwTree(p, w = p.equipment.melee) {
+  const g = p.game, c = TREE_WEAPON.throw;
   const dx = g.aim.x - p.pos.x, dz = g.aim.z - p.pos.z, d = Math.hypot(dx, dz) || 1, fx = dx / d, fz = dz / d;
   p.aimFacing = p.attackDir = Math.atan2(dx, dz); p.castT = 0.3;
   g.effects.floater('Lancer !', p.pos.clone().setY(p.pos.y + 0.9), '#8fd46a', true); g.bruits?.joue('armes/air_masse', p.pos); g.bruits?.joue('magie/feuillage', p.pos);
@@ -106139,7 +106180,7 @@ export class Derniere {
     const el = this.text = document.createElement('div'); el.id = 'bossline';
     const st = document.createElement('style');
     st.textContent = `#bossline{position:fixed;left:8vw;right:8vw;bottom:calc(9vh + 26px);z-index:39;pointer-events:none;text-align:center;font:26px/1.45 'KenSquare','Segoe UI',sans-serif;color:#ffe9a8;opacity:0;transition:opacity .35s;text-shadow:2px 0 #140c04,-2px 0 #140c04,0 2px #140c04,0 -2px #140c04,2px 2px #140c04,-2px -2px #140c04,0 0 18px rgba(255,180,40,.55)}
-      body.cine #hud,body.cine #gamebar,body.cine #lvlfx,body.cine #lvltext,body.cine #spellbar,body.cine #suitbox,body.cine #loot,body.cine #rank,body.cine #prompt,body.cine #message,body.cine #bossbar{opacity:0!important;transition:opacity .4s}`;
+      body.cine #hud,body.cine #gamebar,body.cine #lvlfx,body.cine #lvltext,body.cine :is(#spellbar,#spellbar2),body.cine #suitbox,body.cine #loot,body.cine #rank,body.cine #prompt,body.cine #message,body.cine #bossbar{opacity:0!important;transition:opacity .4s}`;
     document.head.append(st); document.body.append(el);
     const f = this.flash = document.createElement('div'); f.style.cssText = 'position:fixed;inset:0;z-index:37;pointer-events:none;background:#fff0b8;opacity:0;'; document.body.append(f); this.flashK = 0;
   }
@@ -109875,7 +109916,7 @@ import { FireCone, FlamePatch } from './fireMagic.js';
 import { DragonDash } from './pixelDragon.js';
 import { CURSE_CRIMSON } from './pixelCurse.js';
 import * as son from './bruitsJeu.js'; 
-import { place, accorde, crosse } from './mains.js'; 
+import { place, accorde, crosse, sceptre, sceptres, deuxSceptres, porte } from './mains.js'; 
 import * as duo from './duo.js'; 
 import { DUO } from './data/duo.js';
 import { DEGAINE } from './data/mains.js';
@@ -110215,7 +110256,7 @@ export class Player {
   }
   
   eteint(dt) {
-    this.cancelDraw(); this.laser.visible = false; if (this.caster?.drawing || this.caster?.fade) this.caster.cancel();
+    this.cancelDraw(); this.laser.visible = false; for (const c of this.lanceurs()) if (c.drawing || c.fade) c.cancel();
     if (this.mirrorFx) this.updateMirror(dt); if (this.fists) this.exitFists(); if (this.goldArmor) this.updateFists(dt); if (this.bellSprites) this.updateBells(dt);
   }
 
@@ -110335,7 +110376,7 @@ export class Player {
     this.pivot.updateWorldMatrix(true, false);
     const inv = this.pivot.getWorldQuaternion(new THREE.Quaternion()).invert();
     m.quaternion.copy(inv).multiply(cam.quaternion); 
-    const off = new THREE.Vector3(0.62, 0.5 + lift, 0.08); 
+    const off = new THREE.Vector3(0.62 * (this.coteDroit ?? 1), 0.5 + lift, 0.08); 
     m.position.copy(off.applyQuaternion(inv));
     if (this.slamAt) { 
       this.slamAt = false;
@@ -110388,11 +110429,18 @@ export class Player {
   
   
   
+  
+  croise() {
+    const E = this.equipment; [E.melee, E.gauche] = [E.gauche, E.melee]; [this.caster, this.caster2] = [this.caster2, this.caster];
+    if (this.caster) this.caster.main = 'melee'; if (this.caster2) this.caster2.main = 'gauche';
+  }
+  lanceurs() { return [this.caster, this.caster2].filter(Boolean); }
+  lanceurDe(w) { return this.lanceurs().find((c) => c.arme && c.arme.uid === w?.uid) ?? this.caster; } 
   equip(item, main = null, force = false) {
     const E = this.equipment, idx = this.inventory.indexOf(item), deja = Object.keys(E).find((k) => E[k] === item); this.refus = null;
     if (deja) { 
       if (!E.gauche || !E.melee || (main === 'gauche' ? deja !== 'melee' : deja !== 'gauche')) return false;
-      [E.melee, E.gauche] = [E.gauche, E.melee]; this.onEquipmentChanged(); return true;
+      this.croise(); this.onEquipmentChanged(); return true;
     }
     const { slot, partent } = place(E, item, main); if (!(slot in E)) return false;
     if (!force && partent.length > 1 && this.bagUsed() - (idx >= 0 ? 1 : 0) + partent.length > this.bagMax()) { this.refus = 'Pas assez de place dans ton sac pour ranger tes deux armes.'; return false; }
@@ -110427,14 +110475,14 @@ export class Player {
     const g = this.game, input = g.input;
     const mm = MANA.base + sourceBonus('max') + MANA.perLevel * (g.progress?.level ?? 0); if (mm > this.maxMana) this.mana += mm - this.maxMana; this.maxMana = mm;
     const still = this.manaAt && Math.abs(this.pos.x - this.manaAt.x) + Math.abs(this.pos.z - this.manaAt.z) < 0.002; (this.manaAt ??= this.pos.clone()).copy(this.pos); 
-    const chan = still && this.equipment.melee?.kind === 'magic' && activeBonuses(this.equipment.melee).has('canalisation') ? BONUSES.canalisation.mult : 1; 
+    const chan = still && sceptres(this.equipment).some((w) => activeBonuses(w).has('canalisation')) ? BONUSES.canalisation.mult : 1; 
     if (this.alive) this.mana = Math.min(this.maxMana, this.mana + (MANA.regen + sourceBonus('regen')) * chan * g.maitrise.mana() * dt);
     if (this.manaFlash > 0) this.manaFlash -= dt;
     
     const el = (this.lightBlade?.item ?? this.swingWeapon ?? this.equipment.melee)?.element;
-    const lightOn = () => this.equipment.melee?.yellowBolt && !this.lightBlade ? LIGHT_SHADES 
-      : this.equipment.melee?.violet && !this.lightBlade ? VIOLET_SHADES 
-      : (el === 'electrique' || (this.equipment.melee?.element === 'electrique' && !this.lightBlade)) ? BLUE_SHADES 
+    const lightOn = () => porte(this, 'yellowBolt') && !this.lightBlade ? LIGHT_SHADES 
+      : porte(this, 'violet') && !this.lightBlade ? VIOLET_SHADES 
+      : (el === 'electrique' || (sceptres(this.equipment).some((w) => w.element === 'electrique') || this.equipment.melee?.element === 'electrique') && !this.lightBlade) ? BLUE_SHADES 
       : (this.lightBlade || this.equipment.melee?.element === 'lumiere' || this.swingWeapon?.element === 'lumiere') ? LIGHT_SHADES : null;
     g.effects.palette = lightOn();
     const n0 = g.effects.items.length;
@@ -110444,6 +110492,7 @@ export class Player {
       g.effects.palette = null;
     }
     this.holdUpright(dt);      
+    if (this.shown2 || this.heldFx2) { const G = duo.cote(this); Player.prototype.holdUpright.call(G, dt); updateHeldFx(g, G, dt); } 
     updateHeldFx(g, this, dt); 
     updateQuake(g, this, dt);  
     updateNature(g, this, dt); 
@@ -110453,7 +110502,7 @@ export class Player {
   updateInner(dt) {
     const g = this.game, input = g.input, NU = this.nuee?.porte ? this.nuee : null, W = !NU && g.ailes?.g === g ? g.ailes : null; 
     this.attackCd -= dt; this.invuln -= dt; this.rollCd -= dt;
-    if (input.coupe) { input.coupe = false; this.cancelDraw(); if (this.caster?.drawing) this.caster.lache(); } 
+    if (input.coupe) { input.coupe = false; this.cancelDraw(); for (const c of this.lanceurs()) if (c.drawing) c.lache(); } 
     if (this.held) { if (!this.tenu) { this.tenu = true; this.lacheCoups(); } return this.held.holdPlayer(dt); } 
     this.tenu = false; if (this.attackCd > 9 && !(this.leap || this.plunge || this.dive || this.alpha || this.timeDash || this.chain || this.lapRun || this.tsunami)) this.attackCd = 0; 
     if (this.fall) return this.updateFall(dt); 
@@ -110622,10 +110671,16 @@ export class Player {
       
       const leftPressed = input.mouse.left && !this.prevLeft;
       const scepter = this.equipment.melee?.kind === 'magic' ? this.equipment.melee : null;
-      if ((!scepter || this.lightBlade) && (this.caster?.drawing || this.caster?.fade || this.caster?.queue.length)) this.caster.cancel(); 
+      const second = deuxSceptres(this.equipment) ? this.equipment.gauche : null, lameG = !!second && !!this.lightBlade && reel(this.lightBlade.scepter) === second; this.rechFait = false; 
+      for (const [c, libre] of [[this.caster, scepter && !(this.lightBlade && !lameG)], [this.caster2, second && !lameG]]) if (c && !libre && (c.drawing || c.fade || c.queue.length)) c.cancel(); 
+      if (!scepter && sceptre(this.equipment.gauche)) this.caster2?.recharge(dt); 
+      if (second && !this.stowed) { 
+        if (lameG) this.updateLightBlade(dt, input, true);
+        else { const c = this.castT; this.castT = 0; if (g.suit?.inSpace(this)) g.level.vide = this.pos.y; (this.caster2 ??= new SpellCaster(this, 'gauche')).update(dt, input, second); g.level.vide = undefined; if (this.castT > 0) this.castT2 = this.castT; this.castT = c; } 
+      }
       if (this.stowed) { 
-        if (this.caster?.drawing || this.caster?.fade) this.caster.cancel();
-      } else if (this.lightBlade) { 
+        for (const c of this.lanceurs()) if (c.drawing || c.fade) c.cancel();
+      } else if (this.lightBlade && !lameG) { 
         this.updateLightBlade(dt, input);
       } else if (scepter) { 
         const I = degaine.lamePrete(this) ? input : Object.create(input, { mouse: { value: { ...input.mouse, left: false } } }); 
@@ -110672,7 +110727,7 @@ export class Player {
     if (this.timeDash) this.updateTimeDash(dt);
     if (this.chain) this.updateChain(dt);
     if (g.suit?.inSpace(this)) g.level.vide = this.pos.y; 
-    if (this.equipment.melee?.storm) updateStorm(g, this, this.equipment.melee, dt); 
+    for (const w of sceptres(this.equipment)) if (w.storm) updateStorm(g, this, w, dt, w === this.equipment.gauche ? duo.cote(this) : this); 
     updateWater(g, this, dt); g.level.vide = undefined; 
     this.updateFists(dt);
     this.updateMirror(dt);
@@ -110683,7 +110738,7 @@ export class Player {
     }
 
     
-    this.showRangedT -= dt; this.castT = (this.castT ?? 0) - dt; 
+    this.showRangedT -= dt; this.castT = (this.castT ?? 0) - dt; this.castT2 = (this.castT2 ?? 0) - dt; 
     const { melee, ranged } = this.equipment;
     if (this.swingT >= 0 || this.plunge || this.leap) this.showWeapon(this.swingWeapon);
     else this.showWeapon((!this.lightBlade && !this.fists && degaine.montree(this)) || (this.drawT >= 0 || this.showRangedT > 0 || this.reloadT >= 0 || this.scoping ? ranged : (this.lightBlade?.item ?? this.fists?.item ?? melee ?? ranged)));
@@ -111300,7 +111355,7 @@ export class Player {
     if (this.goldArmor) { this.goldArmor.update(dt, this); if (this.goldArmor.dead) this.goldArmor = null; } 
     const F = this.fists;
     if (!F) return;
-    if (this.equipment.melee !== reel(F.w)) return this.exitFists(); 
+    if (!this.tient(F.w)) return this.exitFists(); 
     const g = this.game;
     keepColor(this.group); keepColor(this.sprite.mesh); 
   }
@@ -111454,7 +111509,7 @@ export class Player {
   }
   updateChain(dt) {
     const C = this.chain, g = this.game;
-    if (this.equipment.melee !== reel(C.w) || !this.alive) return this.endChain();
+    if (!this.tient(C.w) || !this.alive) return this.endChain();
     if (C.phase === 'slam') { 
       if (this.swingT >= 0) return;
       C.phase = 'next'; C.t = C.cfg.pause;
@@ -111503,18 +111558,19 @@ export class Player {
     this.chain = null; this.attackCd = 0.3;
   }
 
-  updateLightBlade(dt, input) {
-    const L = this.lightBlade, steps = L.item.combo;
-    if (this.equipment.melee !== reel(L.scepter)) return this.breakLightBlade(false); 
-    if (L.waitRelease && !input.mouse.left) L.waitRelease = false; 
+  tient(w) { w = reel(w); return !!w && (w === this.equipment.melee || w === this.equipment.gauche && deuxSceptres(this.equipment)); } 
+  updateLightBlade(dt, input, droit = false) { 
+    const L = this.lightBlade, steps = L.item.combo, clic = droit ? input.mouse.right : input.mouse.left, avant = droit ? this.prevRight : this.prevLeft;
+    if (!this.tient(L.scepter)) return this.breakLightBlade(false); 
+    if (L.waitRelease && !clic) L.waitRelease = false; 
     const busy = this.swingT >= 0 || this.leap || this.plunge || this.alpha || this.dive || this.pendingThen;
     
     if (L.wasBusy && !busy) L.pauseT = L.item.clickPause ?? 0;
     L.wasBusy = busy;
     
-    if (L.item.bufferClicks && !L.waitRelease && input.mouse.left && !this.prevLeft) L.queued = true;
+    if (L.item.bufferClicks && !L.waitRelease && clic && !avant) L.queued = true;
     if (L.pauseT > 0) { L.pauseT -= dt; return; }
-    if (!busy && !L.waitRelease && (input.mouse.left || L.queued) && this.attackCd <= 0 && L.idx < steps.length) {
+    if (!busy && !L.waitRelease && (clic || L.queued) && this.attackCd <= 0 && L.idx < steps.length) {
       const step = { ...L.item, ...steps[L.idx], comboIndex: L.idx };
       L.idx++; L.queued = false;
       return this.startSwing(L.item, step);
@@ -111523,12 +111579,12 @@ export class Player {
     
     if (!busy && L.idx >= steps.length) {
       if (!L.item.holdAfterCombo) return this.breakLightBlade(true);
-      if (!L.waitRelease && (L.queued || (input.mouse.left && !this.prevLeft))) { L.queued = false; this.breakLightBlade(true); }
+      if (!L.waitRelease && (L.queued || (clic && !avant))) { L.queued = false; this.breakLightBlade(true); }
     }
   }
 
   breakLightBlade(done) {
-    const g = this.game, item = this.lightBlade?.item;
+    const g = this.game, item = this.lightBlade?.item, de = this.lightBlade?.scepter;
     this.pendingThen = null;
     if (!item?.silentEnd) {
       g.effects.floater(item?.breakMsg ?? (done ? "L'épée se brise" : "L'épée se dissipe"), this.pos.clone().setY(this.pos.y + 0.6), '#ffe9a8');
@@ -111536,12 +111592,12 @@ export class Player {
     }
     this.lightBlade = null;
     this.releaseImpaled();
-    if (done && item?.onEnd) item.onEnd(this); 
+    if (done && item?.onEnd) item.onEnd(this, de); 
   }
 
   
   onLightBladeKill() {
-    const w = this.lightBlade?.scepter ?? (this.equipment.melee?.lightSwords ? this.equipment.melee : null);
+    const w = this.lightBlade?.scepter ?? porte(this, 'lightSwords');
     if (!w) return;
     const L = w.lightSwords; w.swordStock ??= [];
     if (w.swordStock.length >= L.max - L.base) return;
@@ -112164,7 +112220,7 @@ export class MainsPleines {
   danger() { const p = this.g.player.pos; return this.g.enemies.some((e) => !e.dead && !e.removed && !e.parked && !e.guide && e.alerted && !e.def?.passive && Math.hypot(e.pos.x - p.x, e.pos.z - p.z) < 16); }
   update(dt) {
     const g = this.g; if (!this.file.length || g.state !== 'playing') return; this.file = this.file.filter((id) => g.quests.has(id) && ou(g, id).z === 'reserve'); const p = g.player;
-    if (g.cine || g.camFocus || g.finale || !p.alive || p.bete || p.held || p.swingT >= 0 || p.castT > 0 || this.danger()) { this.t = Math.max(this.t, 0.6); return; }
+    if (g.cine || g.camFocus || g.finale || !p.alive || p.bete || p.held || p.swingT >= 0 || p.castT > 0 || p.castT2 > 0 || this.danger()) { this.t = Math.max(this.t, 0.6); return; }
     if ((this.t -= dt) <= 0 && this.file.length) this.ouvre(this.file.shift());
   }
   ouvre(id) { this.id = id; this.g.openPanel({ open: () => this.montre(), keys: (I) => this.touches(I) }); }
@@ -112491,7 +112547,7 @@ export class EnemyShot {
     
     let mx = rx - dx, mz = rz - dz; const ml = Math.hypot(mx, mz);
     if (ml < 1e-3) { mx = nx; mz = nz; } else { mx /= ml; mz /= ml; }
-    const w = p.equipment.melee;
+    const w = p.mirrorDe ?? p.equipment.melee;
     this.reflect({ x: rx, z: rz }, c, { weapon: w?.id, weaponName: w?.name, method: 'Miroir' });
     this.pos.x = at.x; this.pos.z = at.z; 
     if (p.mirrorFx) p.mirrorFx.hit(at); else g.spells.push(new MirrorFlash(g, at, mx, mz)); 
@@ -112804,6 +112860,7 @@ export function crater(g, pos, radius) {
 
 
 import * as THREE from 'three';
+import { porte } from './mains.js';
 import { GPU } from './toiles.js';
 import { tramer } from './trame.js';
 
@@ -112873,7 +112930,7 @@ function dust(g, at, n, spread = 0.6, color = 0x8a7458) {
 
 
 export function updateQuake(g, p, dt) {
-  const w = p.equipment?.melee, c = w?.tremor;
+  const w = porte(p, 'tremor'), c = w?.tremor;
   if (!c || !p.alive || g.inside) { p.quakeLast = null; return; } 
   const last = p.quakeLast ?? (p.quakeLast = p.pos.clone());
   const dx = p.pos.x - last.x, dz = p.pos.z - last.z, d = Math.hypot(dx, dz);
@@ -114752,7 +114809,7 @@ class Affut {
     if (!this.ouvre) { this.ouvre = true; g.bruits?.charge('famchat'); g.bruits?.charge('chatlune'); } this.k += dt; const S = this.s; let anim = 'idle', vu = true, sink = 0; const d = hypot(P.x - this.p.x, P.z - this.p.z), peur = nerveux(g);
     if (this.etat === 'assis') {
       if (peur) this.fuit(); else if (d < AFFUT.COURSE) {
-        const bruit = p.swingT >= 0 || p.drawT >= 0 || p.castT > 0 || p.attackCd > 0, vite = p.rolling || p.sprinting || !p.grounded && v > 1; if (this.k > 0.5 && (bruit || vite)) { this.dit(bruit ? 'Trop de bruit' : 'Trop vite'); this.fuit(); } else if (!p.crouching && d < AFFUT.DEBOUT && v > 0.4) { this.dit('Baisse-toi'); this.fuit(); }
+        const bruit = p.swingT >= 0 || p.drawT >= 0 || p.castT > 0 || p.castT2 > 0 || p.attackCd > 0, vite = p.rolling || p.sprinting || !p.grounded && v > 1; if (this.k > 0.5 && (bruit || vite)) { this.dit(bruit ? 'Trop de bruit' : 'Trop vite'); this.fuit(); } else if (!p.crouching && d < AFFUT.DEBOUT && v > 0.4) { this.dit('Baisse-toi'); this.fuit(); }
         else if (p.crouching && d < AFFUT.DEBOUT) {
           this.m = max(0, this.m + (v > 0.4 ? AFFUT.presse[min(2, this.n)] * min(2, v / 2) : -0.75) * dt); if (this.m > 0.55) anim = 'windup'; if (this.m >= 1) { this.dit('Doucement'); this.fuit(); }
           else if (d < AFFUT.PRES && v < 0.4) { this.calme += dt; if (this.calme > AFFUT.PATIENCE) { this.n++; this.calme = 0; this.etat = this.n >= AFFUT.fois ? 'descend' : 'cligne'; this.k = 0; this.bruit('chatlune/cligne', this.p, { v: 1 }); } } else this.calme = 0;
@@ -117366,7 +117423,7 @@ const HAUTEURS = ['gy', 'ground', 'y0', 'cy', 'base'];
 const SOLS = ['uA', 'uB', 'uM', 'uRip']; 
 const LISTES = ['spells', 'projectiles', 'waves', 'stuckArrows', 'specters', 'lightSwords', 'sandPiles', 'trees']; 
 const MODULES = ['moves', 'quiver', 'range', 'gear', 'styles'];
-const HEROS = ['dashFrom', 'dive', 'timeDash', 'chain', 'alpha', 'caster', 'waterWave', 'tsunami', 'burrow', 'lapRun', 'vortex', 'thrown', 'soleil', 'quakeLast', 'manaAt', 'zv', 'goldArmor', 'bulwark', 'heldFx', 'climb', 'stormChain', 'pin'];
+const HEROS = ['dashFrom', 'dive', 'timeDash', 'chain', 'alpha', 'caster', 'caster2', 'waterWave', 'tsunami', 'burrow', 'lapRun', 'vortex', 'thrown', 'soleil', 'quakeLast', 'manaAt', 'zv', 'goldArmor', 'bulwark', 'heldFx', 'heldFx2', 'climb', 'stormChain', 'pin'];
 const TMP = new THREE.Vector3();
 
 export class Roule {
@@ -125848,14 +125905,15 @@ export function crackle(g, at, colors = null) {
 
 
 export function stormState(w) { return (w.stormState ??= { mode: 'sceptre', hammer: null, passiveT: 1 }); }
-export function updateStorm(g, p, w, dt) {
+export function updateStorm(g, p, w, dt, main = p) { 
   const st = stormState(w), P = w.storm;
   
-  const inHand = p.shownWeapon === w || p.lightBlade?.item?.stormHammer;
-  if (inHand && p.weaponModel && p.group.visible && p.pivot.visible) {
+  if (p.lightBlade?.item?.stormHammer) main = p; 
+  const inHand = main.shownWeapon === w || p.lightBlade?.item?.stormHammer;
+  if (inHand && main.weaponModel && p.group.visible && main.pivot.visible) {
     const n = (Math.random() < dt * 22 ? 1 : 0) + (Math.random() < dt * 8 ? 1 : 0);
-    for (let i = 0; i < n; i++) crackle(g, weaponPoint(p, Math.random() < 0.75 ? 0.8 + Math.random() * 0.2 : 0.35 + Math.random() * 0.45));
-    if (Math.random() < dt * 3) g.spells.push(miniArc(g, weaponPoint(p, 0.95).setY(weaponPoint(p, 0.95).y - 0.3), 0.25));
+    for (let i = 0; i < n; i++) crackle(g, weaponPoint(main, Math.random() < 0.75 ? 0.8 + Math.random() * 0.2 : 0.35 + Math.random() * 0.45));
+    if (Math.random() < dt * 3) g.spells.push(miniArc(g, weaponPoint(main, 0.95).setY(weaponPoint(main, 0.95).y - 0.3), 0.25));
   }
   if (st.hammer?.dead) st.hammer = null;
   if (g.timeStop?.frozen || !p.alive) return;
@@ -130876,7 +130934,7 @@ border:calc(var(--p)*11) solid transparent;border-image:var(--k-panel) calc(var(
 #towncap.on{opacity:1}
 #towncap .dlg-text{flex:1;margin:0;min-height:2.7em;font:calc(var(--p)*4 + 9px)/1.35 'KenMini',monospace;text-shadow:0 2px 0 #08070b}
 #towncap .tc-pied{display:flex;justify-content:space-between;align-items:center}
-#towncap .tt-pas{margin:0} body:has(#towncap) :is(#gamebar,#spellbar){visibility:hidden}`;
+#towncap .tt-pas{margin:0} body:has(#towncap) :is(#gamebar,#spellbar,#spellbar2){visibility:hidden}`;
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 let styled = false; 
@@ -135196,6 +135254,7 @@ export function voltSpellInfo(s, d) {
 
 
 import * as THREE from 'three';
+import { porte } from './mains.js';
 import { tramer } from './trame.js';
 import { WAVE_PIXEL_FS, NOISE, seaUniforms, SPRAY, foamBall, puffs, Rain } from './pixelTsunami.js';
 import { motes } from './pixelBlackHole.js';
@@ -135340,8 +135399,8 @@ export class OrbitWave {
 
 
 export function updateWater(g, p, dt) {
-  const w = p.equipment.melee;
-  if (!w?.waterWave) { if (p.waterWave) { p.waterWave.remove(); p.waterWave = null; } return; }
+  const w = porte(p, 'waterWave');
+  if (!w) { if (p.waterWave) { p.waterWave.remove(); p.waterWave = null; } return; }
   if (!p.waterWave || p.waterWave.w !== w) { p.waterWave?.remove(); p.waterWave = new OrbitWave(g, p, w); }
   if (!g.timeStop?.frozen) p.waterWave.update(dt);
 }
@@ -137959,7 +138018,7 @@ export class ZeusEntree {
 
   
   texte() { if (this.el) return; const el = this.el = Object.assign(document.createElement('div'), { id: 'zeusline' }), st = document.createElement('style'); st.textContent = `#zeusline{position:fixed;left:7vw;right:7vw;bottom:calc(9vh + 24px);z-index:39;pointer-events:none;text-align:center;font:30px/1.4 'KenSquare','Segoe UI',sans-serif;color:#ffe9a8;opacity:0;transition:opacity .2s;text-shadow:2px 0 #0a0818,-2px 0 #0a0818,0 2px #0a0818,0 -2px #0a0818,2px 2px #0a0818,-2px -2px #0a0818,2px -2px #0a0818,-2px 2px #0a0818,0 4px #0a0818}#zeusline.gros{font-size:52px;color:#fff6d0}
-      body.cine #hud,body.cine #gamebar,body.cine #lvlfx,body.cine #lvltext,body.cine #spellbar,body.cine #loot,body.cine #rank,body.cine #prompt,body.cine #message,body.cine #bossbar{opacity:0!important;transition:opacity .4s}`; document.head.append(st); document.body.append(el); }
+      body.cine #hud,body.cine #gamebar,body.cine #lvlfx,body.cine #lvltext,body.cine :is(#spellbar,#spellbar2),body.cine #loot,body.cine #rank,body.cine #prompt,body.cine #message,body.cine #bossbar{opacity:0!important;transition:opacity .4s}`; document.head.append(st); document.body.append(el); }
   dit(s, gros) { this.ligne = s; this.lu = 0; this.el.classList.toggle('gros', !!gros); this.el.textContent = ''; this.el.style.opacity = '1'; this.gros = gros; }
   tait() { this.ligne = ''; this.lu = 0; if (this.el) this.el.style.opacity = '0'; }
   tape(dt) { const s = this.ligne; if (!s || this.lu >= s.length) { if (s && this.el.textContent !== s) this.el.textContent = s; return; } const n = Math.min(s.length, this.lu + dt * (this.gros ? 34 : 26)); if (Math.floor(n / 3) !== Math.floor(this.lu / 3) && /[a-zA-Zàéèêçù]/.test(s[Math.floor(n) - 1] ?? '')) { if (this.rig.taille > 2) this.pal.score.coup('voix', 1.3); else this.son('voix', this.gros ? 1.7 : 1); } this.lu = n; this.el.textContent = s.slice(0, Math.floor(n)); }
@@ -146369,7 +146428,7 @@ const q0 = (i) => Math.round(i * 7);
 #dialogpanel { --edge: 1px 0 0 #08070b, -1px 0 0 #08070b, 0 1px 0 #08070b, 0 -1px 0 #08070b, 0 2px 0 #08070b; position: fixed; left: 50%; bottom: calc(var(--p) * 5); z-index: 30; transform: translateX(-50%); box-sizing: border-box; width: min(calc(var(--p) * 376), 98vw); display: flex; gap: calc(var(--p) * 7); padding: calc(var(--p) * 2) calc(var(--p) * 3);
   border: calc(var(--p) * 11) solid transparent; border-image: var(--k-panel) calc(var(--pn) * 13) fill / calc(var(--p) * 13) / 0 repeat; color: #f2d58a; font: 16px/1.3 'KenMini', monospace; -webkit-font-smoothing: none; image-rendering: pixelated; filter: drop-shadow(0 6px 0 #0008); pointer-events: auto; }
 #dialogpanel.hidden { display: none; } #dialogpanel :is(em, kbd) { font-weight: normal; font-style: normal; }
-body:has(#dialogpanel:not(.hidden)) :is(#gamebar, #spellbar) { visibility: hidden; }
+body:has(#dialogpanel:not(.hidden)) :is(#gamebar, #spellbar, #spellbar2) { visibility: hidden; }
 .dlg-cadre { flex: none; align-self: flex-start; box-sizing: border-box; width: calc(var(--p) * 46); height: calc(var(--p) * 52); display: grid; place-items: end center; border: calc(var(--p) * 4) solid transparent; border-image: var(--k-slot) calc(var(--pn) * 4) fill / calc(var(--p) * 4) / 0 stretch; }
 .dlg-portrait { display: block; image-rendering: pixelated; }
 .dlg-corps { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: calc(var(--p) * 3); }
@@ -146562,7 +146621,7 @@ button.ky { cursor: help; color: #ffe9b0; outline: none; } button.ky:hover, butt
 @keyframes mm-glow { 50% { filter: drop-shadow(0 0 16px #ff8a3c99); } }
 @keyframes mm-nudge { 50% { transform: translateX(3px); } }
  
-body:has(#start:not(.hidden)) #hud, body:has(#start:not(.hidden)) #loot, body:has(#start:not(.hidden)) #gamebar, body:has(#start:not(.hidden)) #spellbar, body:has(#start:not(.hidden)) #rank, body:has(#start:not(.hidden)) #prompt { visibility: hidden; }
+body:has(#start:not(.hidden)) #hud, body:has(#start:not(.hidden)) #loot, body:has(#start:not(.hidden)) #gamebar, body:has(#start:not(.hidden)) :is(#spellbar, #spellbar2), body:has(#start:not(.hidden)) #rank, body:has(#start:not(.hidden)) #prompt { visibility: hidden; }
 body:has(#pause:not(.hidden)) #cineskip { visibility: hidden; }  
  
 @font-face { font-family: 'KenMini'; src: url(assets/fonts/kenney/exposant_mini.ttf) format('truetype'); unicode-range: U+B2; font-display: block; }  
@@ -146750,7 +146809,7 @@ canvas { display: block; cursor: crosshair; }
 #flash.on { opacity: 1; transition: none; }
 
 #floaters { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
-#spelltrail { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }  
+:is(#spelltrail, #spelltrail2) { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }  
 .floater { position: absolute; transform: translate(-50%, -50%); font-weight: 800; font-size: 18px;
   text-shadow: 0 2px 3px #000, 0 0 2px #000; white-space: nowrap; }
 .floater.big { font-size: 28px; }
@@ -146915,15 +146974,15 @@ body.tuto #prompt { bottom: calc(var(--s) * 52 + var(--tuto-h, 82px) + 30px); }
 #gamebar { position: fixed; left: 50%; bottom: 6px; width: calc(var(--s) * var(--w)); height: calc(var(--s) * 52); transform: translateX(-50%); z-index: 5; pointer-events: none;
   font-family: 'KenHigh', 'KenMini', monospace; color: #f4ead2; -webkit-font-smoothing: none; user-select: none; }
 #gamebar > canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; filter: drop-shadow(0 3px 5px #000a); }
-:is(#gamebar, #spellbar) img { image-rendering: pixelated; object-fit: contain; }
+:is(#gamebar, #spellbar, #spellbar2) img { image-rendering: pixelated; object-fit: contain; }
 #gamebar b, #gamebar small { font-weight: normal; text-shadow: 1px 0 0 #08070b, -1px 0 0 #08070b, 0 1px 0 #08070b, 0 -1px 0 #08070b, 0 2px 0 #08070b; }
 #gamebar .gb-hp { position: absolute; left: calc(var(--s) * 6); top: calc(var(--s) * 8); width: calc(var(--s) * 33); height: calc(var(--s) * 33); display: flex; flex-direction: column; align-items: center; justify-content: center; }
 #gamebar .gb-hp b { font-size: calc(var(--s) * 11); line-height: 1; } #gamebar .gb-hp small { font-size: calc(var(--s) * 5.4); line-height: 1; color: #ffc8b8; }
 #gamebar .gb-hp.low b { color: #ffd0c4; animation: gblow .7s steps(3) infinite alternate; }
 #gamebar .gb-lv { position: absolute; left: 0; right: 0; top: calc(var(--s) * 41.5); height: calc(var(--s) * 8); display: grid; place-items: center; font-size: calc(var(--s) * 8); line-height: 1; color: #fff; text-shadow: 1px 0 0 #08070b, -1px 0 0 #08070b, 0 1px 0 #08070b, 0 -1px 0 #08070b, 1px 2px 0 #08070b, -1px 2px 0 #08070b; }
 @keyframes gblow { to { color: #ff4a3a; transform: scale(1.12); } }
-:is(#gamebar, #spellbar) .gb-slot { position: absolute; left: calc(var(--s) * var(--x)); top: calc(var(--s) * 19); width: calc(var(--s) * 22); height: calc(var(--s) * 22); display: grid; place-items: center; }
-:is(#gamebar, #spellbar) .gb-slot > img { grid-area: 1 / 1; width: calc(var(--s) * 16); height: calc(var(--s) * 16); }
+:is(#gamebar, #spellbar, #spellbar2) .gb-slot { position: absolute; left: calc(var(--s) * var(--x)); top: calc(var(--s) * 19); width: calc(var(--s) * 22); height: calc(var(--s) * 22); display: grid; place-items: center; }
+:is(#gamebar, #spellbar, #spellbar2) .gb-slot > img { grid-area: 1 / 1; width: calc(var(--s) * 16); height: calc(var(--s) * 16); }
 #gamebar .gb-melee::before, #gamebar .gb-ranged::before { content: ''; position: absolute; left: calc(var(--s) * 3); right: calc(var(--s) * 3); bottom: calc(var(--s) * 2); height: var(--s); background: var(--rar, transparent); }
  
 #gamebar .gb-rech { position: absolute; display: none; left: calc(var(--s) * var(--x)); top: calc(var(--s) * 2); width: calc(var(--s) * 21); height: calc(var(--s) * 15); z-index: 0; } #gamebar .gb-rech.la { display: block; }
@@ -146932,15 +146991,15 @@ body.tuto #prompt { bottom: calc(var(--s) * 52 + var(--tuto-h, 82px) + 30px); }
 #gamebar .gb-rech .gb-key { top: calc(var(--s) * 12.5); } #gamebar .gb-slot.echange > img { animation: gbechange .22s steps(5); } @keyframes gbechange { 0% { transform: translateY(calc(var(--s) * -9)) scale(.5); opacity: .4; } 70% { transform: translateY(calc(var(--s) * 1)) scale(1.12); opacity: 1; } 100% { transform: none; } }
 #gamebar .gb-ammo > img { width: calc(var(--s) * 13); height: calc(var(--s) * 13); margin: 0 calc(var(--s) * 3) calc(var(--s) * 2) 0; }
 #gamebar .gb-slot.range > img { filter: brightness(.6) saturate(.7); transform: scale(.78); }
-#gamebar .gb-slot.off > img { filter: grayscale(.9) brightness(.5); } #spellbar .gb-slot.off > img { filter: grayscale(.45) brightness(.7); }
+#gamebar .gb-slot.off > img { filter: grayscale(.9) brightness(.5); } :is(#spellbar, #spellbar2) .gb-slot.off > img { filter: grayscale(.45) brightness(.7); }
 #gamebar .gb-potion.drunk > img { animation: gbdrink .45s steps(6); }
 @keyframes gbdrink { 30% { transform: rotate(-28deg) scale(1.25); } 100% { transform: none; } }
-:is(#gamebar, #spellbar) .gb-veil { position: absolute; inset: calc(var(--s) * 2); background: conic-gradient(rgba(8, 6, 14, .74) var(--cd, 0deg), transparent 0); }
+:is(#gamebar, #spellbar, #spellbar2) .gb-veil { position: absolute; inset: calc(var(--s) * 2); background: conic-gradient(rgba(8, 6, 14, .74) var(--cd, 0deg), transparent 0); }
 #gamebar .gb-n { position: absolute; right: calc(var(--s) * 3); bottom: calc(var(--s) * 1.6); font-size: calc(var(--s) * 8.5); line-height: 1; } #gamebar .gb-ranged .gb-n { color: #ffd66a; } #gamebar .gb-slot.none .gb-n { color: #ff7a6a; }
-:is(#gamebar, #spellbar) .gb-slot em { position: absolute; inset: 0; display: grid; place-items: center; font: calc(var(--s) * 9)/1 'KenHigh', monospace; text-shadow: 2px 2px 0 #08070b, -1px -1px 0 #08070b; }
-:is(#gamebar, #spellbar) .gb-key, #gamebar .arti-key { position: absolute; left: 50%; top: calc(var(--s) * -4.5); transform: translateX(-50%); min-width: calc(var(--s) * 6); max-width: calc(var(--s) * 23); padding: calc(var(--s) * .6) calc(var(--s) * 1.4) calc(var(--s) * .2);
+:is(#gamebar, #spellbar, #spellbar2) .gb-slot em { position: absolute; inset: 0; display: grid; place-items: center; font: calc(var(--s) * 9)/1 'KenHigh', monospace; text-shadow: 2px 2px 0 #08070b, -1px -1px 0 #08070b; }
+:is(#gamebar, #spellbar, #spellbar2) .gb-key, #gamebar .arti-key { position: absolute; left: 50%; top: calc(var(--s) * -4.5); transform: translateX(-50%); min-width: calc(var(--s) * 6); max-width: calc(var(--s) * 23); padding: calc(var(--s) * .6) calc(var(--s) * 1.4) calc(var(--s) * .2);
   box-sizing: border-box; background: #e8d9b0; border: 0; border-bottom: var(--s) solid #8a7a50; box-shadow: 0 0 0 var(--s) #08070b; color: #1a1420; font: calc(var(--s) * 5.4)/1 'KenHigh', monospace; text-align: center; white-space: nowrap; overflow: hidden; z-index: 1; }
-:is(#gamebar, #spellbar) .gb-key:empty { display: none; } :is(#gamebar, #spellbar) .gb-key img { display: block; width: calc(var(--s) * 9); height: calc(var(--s) * 7); margin: calc(var(--s) * -.4) calc(var(--s) * -.6) 0; }
+:is(#gamebar, #spellbar, #spellbar2) .gb-key:empty { display: none; } :is(#gamebar, #spellbar, #spellbar2) .gb-key img { display: block; width: calc(var(--s) * 9); height: calc(var(--s) * 7); margin: calc(var(--s) * -.4) calc(var(--s) * -.6) 0; }
 #gamebar #artibar .arti-slot { position: absolute; left: calc(var(--s) * var(--xa)); top: calc(var(--s) * 19); width: calc(var(--s) * 22); height: calc(var(--s) * 22); background: none; border: 0; box-shadow: none; }
 #gamebar #artibar .arti-slot:nth-child(2) { left: calc(var(--s) * var(--xb)); } #gamebar #artibar .arti-slot:nth-child(3) { left: calc(var(--s) * var(--xc)); }
 #gamebar #artibar .arti-slot::after { inset: calc(var(--s) * 2); }
@@ -146965,9 +147024,12 @@ body.tuto #prompt { bottom: calc(var(--s) * 52 + var(--tuto-h, 82px) + 30px); }
 #purse .bonus.got { animation: bonusgot .35s steps(5); } @keyframes bonusgot { 30% { transform: scale(1.3); filter: brightness(2); } }
 
  
-#spellbar { position: fixed; left: 14px; top: 42%; transform: translateY(-50%); z-index: 5; pointer-events: none; display: flex; flex-direction: column; gap: calc(var(--s) * 4); font-family: 'KenHigh', monospace; color: #f4ead2; }
-#spellbar .gb-slot { position: relative; left: auto; top: auto; background: var(--frame) 0 0 / 100% 100%; image-rendering: pixelated; filter: drop-shadow(0 2px 3px #000a); }
+:is(#spellbar, #spellbar2) { position: fixed; left: 14px; top: 42%; transform: translateY(-50%); z-index: 5; pointer-events: none; display: flex; flex-direction: column; gap: calc(var(--s) * 4); font-family: 'KenHigh', monospace; color: #f4ead2; }
+:is(#spellbar, #spellbar2) .gb-slot { position: relative; left: auto; top: auto; background: var(--frame) 0 0 / 100% 100%; image-rendering: pixelated; filter: drop-shadow(0 2px 3px #000a); }
 #spellbar .gb-key { left: calc(100% + var(--s) * 2.5); top: 50%; transform: translateY(-50%); }
+ 
+#spellbar2 { left: auto; right: 14px; } #spellbar2 .gb-key { left: auto; right: calc(100% + var(--s) * 2.5); top: 50%; transform: translateY(-50%); }
+:is(#spellbar, #spellbar2) .sb-clic { display: none; position: absolute; left: 50%; bottom: calc(100% + var(--s) * 4); width: calc(var(--s) * 10); height: calc(var(--s) * 12); margin-left: calc(var(--s) * -5); image-rendering: pixelated; filter: drop-shadow(0 2px 3px #000a); } :is(#spellbar, #spellbar2).deux .sb-clic { display: block; }
 
  
 #purse { display: flex; gap: 8px; }
@@ -146983,7 +147045,7 @@ body.tuto #prompt { bottom: calc(var(--s) * 52 + var(--tuto-h, 82px) + 30px); }
 #gamebar .gb-mp { position: absolute; right: calc(var(--s) * 6); top: calc(var(--s) * 8); width: calc(var(--s) * 33); height: calc(var(--s) * 33); display: flex; flex-direction: column; align-items: center; justify-content: center; }
 #gamebar .gb-mp b { font-size: calc(var(--s) * 11); line-height: 1; } #gamebar .gb-mp small { font-size: calc(var(--s) * 5.4); line-height: 1; color: #b8d4ff; }
 #gamebar .gb-mp.low b { color: #ff9a9a; animation: gblow .25s steps(2) infinite alternate; }
-#spellbar .gb-n { color: #8fc4ff; } #spellbar .gb-slot.poor .gb-n { color: #ff8a8a; }
+:is(#spellbar, #spellbar2) .gb-n { color: #8fc4ff; } :is(#spellbar, #spellbar2) .gb-slot.poor .gb-n { color: #ff8a8a; }
  
 #counters.town { position: fixed; top: 14px; right: 16px; flex-direction: row-reverse; text-align: right; }
 #dayclock { flex: none; width: 80px; height: 80px; image-rendering: pixelated; filter: drop-shadow(0 3px 0 #08070b99); }
