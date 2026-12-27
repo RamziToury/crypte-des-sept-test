@@ -30048,7 +30048,7 @@ import { rarityOf } from './data/rarities.js';
 import { slotOf } from './data/weapons.js';
 import { pico } from './data/icones.js';
 import { iconHTML, badgeHTML, ammoIconHTML, countActiveBonuses } from './inventory.js';
-import { nombres, traits, lignes } from './fiche.js';
+import { nombres, traits, lignes, ligneLongue, sansDoublon } from './fiche.js';
 import { bulle, aide } from './bulle.js';
 import { ironKit } from './ironKit.js';
 import { make, pen, noise } from './gameBar.js';
@@ -30064,10 +30064,11 @@ const TON = { mal: 'non', bien: 'oui' }, TEINTE = { don: '#d3b0ff', cristal: '#9
 const lu = (o) => Number(String(o.t).replace(',', '.').replace('−', '-'));
 export function texteObjet(it, p, pied = '', long = false) {
   const r = it.rarity ? rarityOf(it) : null, tete = [r ? `<span style="color:${r.color}">${r.name}</span>` : '', it.level ? `niveau ${it.level}` : ''].filter(Boolean).join(' · ');
-  if (long) return `<div class="bo-long">${lignes(it, p).map(([k, v]) => `<p><b>${k}</b> ${v}</p>`).join('')}</div>`;
   const porte = p.equipment[slotOf(it)], ref = porte && porte !== it ? Object.fromEntries(nombres(porte, p).map((o) => [o.id, o])) : {};
   const nb = nombres(it, p).map((o) => { const e = ref[o.id] && o.sens ? Math.round((lu(o) - lu(ref[o.id])) * 10) / 10 : 0; return `<span>${o.i}<b>${o.t}</b>${o.u}${e ? `<span class="${e * o.sens > 0 ? 'oui' : 'non'}">${e > 0 ? '+' : '−'}${String(Math.abs(e)).replace('.', ',')}</span>` : ''}</span>`; });
-  return `${tete ? `<small>${tete}</small>` : ''}${nb.length ? `<div class="bo-nbs">${nb.join('')}</div>` : ''}${traits(it, p).map((o) => `<div class="bo-li ${TON[o.c] ?? ''}"${TEINTE[o.c] ? ` style="color:${TEINTE[o.c]}"` : ''}>${o.i}${o.n}</div>`).join('')}${pied ? `<small>${pied}</small>` : ''}`;
+  const haut = `${tete ? `<small>${tete}</small>` : ''}${nb.length ? `<div class="bo-nbs">${nb.join('')}</div>` : ''}`;
+  if (long) return `${haut}<div class="bo-long">${sansDoublon(lignes(it, p), it).map(ligneLongue).join('')}</div>`; 
+  return `${haut}${traits(it, p).map((o) => `<div class="bo-li ${TON[o.c] ?? ''}"${TEINTE[o.c] ? ` style="color:${TEINTE[o.c]}"` : ''}>${o.i}${o.n}</div>`).join('')}${pied ? `<small>${pied}</small>` : ''}`;
 }
 export const nomObjet = (it) => it.baseName ?? it.name;
 
@@ -54112,26 +54113,29 @@ export function ammoIconHTML(id, count) {
   return `<img src="${spriteURL(a.sprite ?? 'weapon_arrow')}" alt="" draggable="false"><span class="count">${count}</span>`;
 }
 
+
+const compte = (i, n) => `<span class="f-cpt${n >= 5 ? ' plein' : ''}">${i[0] === '<' ? i : pico(i)}<b>${n}</b><small>/5</small></span>`;
+
 const virgules = (x) => (typeof x === 'string' ? x.replace(/(\d)\.(\d)/g, '$1,$2') : x); 
 export function lignes(item, player) {
   const lines = [], court = (i, n, c = '') => ({ i, n, c });
   const sk = player.game.skills;
   if (item.kind === 'armor') { 
     const m = MATERIAL[item.material], r = rarityOf(item);
-    const c = ARMOR_CLASSES[item.armorClass], worn = armorClassCount(player.equipment)[item.armorClass] ?? 0;
+    const c = ARMOR_CLASSES[item.armorClass], sur = { ...player.equipment, [item.slot]: item }, worn = armorClassCount(sur)[item.armorClass] ?? 0; 
     lines.push(['Rareté', `<span style="color:${r.color}">${r.name}</span>`]);
     lines.push(['Classe', `<span style="color:${c.color}">Armure ${c.name.toLowerCase()}</span>`]);
     lines.push(['Protection', `+${item.mods.armor} armure`]);
     const sp = item.mods.moveSpeed ?? 0;
     lines.push(['Vitesse', sp ? `<span class="${sp > 0 ? 'req-ok' : 'req-ko'}">${sp > 0 ? '+' : ''}${sp.toFixed(2)} vitesse de déplacement</span>` : 'Normale']);
-    lines.push(['Set de classe', `<span class="${worn >= 5 ? 'req-ok' : ''}">(${worn}/5 portées) ${c.set.desc}</span>`]);
-    const mw = armorMaterialCount(player.equipment)[item.material] ?? 0;
-    lines.push([`Set ${m.label.toLowerCase()}`, `<span class="${mw >= 5 ? 'req-ok' : ''}">(${mw}/5 portées) ${m.set.desc}</span>`]);
+    lines.push([`Set ${c.adj.ms}`, `${compte(CLASSE_ICONE[item.armorClass], worn)} <span class="${worn >= 5 ? 'req-ok' : ''}">${c.set.desc}</span>`]);
+    const mw = armorMaterialCount(sur)[item.material] ?? 0;
+    lines.push([`Set ${m.label.toLowerCase()}`, `${compte(lingot(item.material), mw)} <span class="${mw >= 5 ? 'req-ok' : ''}">${m.set.desc}</span>`]);
     if (m.desc) lines.push(['Matériau', m.desc, court(m.extra?.maxHp ? 'coeur' : 'epee', m.desc, 'bien')]);
     for (const s of item.bonusSlots ?? []) { 
       const k = s.chosen === null ? '' : s.options[s.chosen], T = k.startsWith('th:') ? THEMES[k.slice(3)] : null; if (!T) continue;
       const n = gearOf({ ...player.equipment, [item.slot]: item }).counts[k.slice(3)] ?? 0;
-      lines.push([`${T.icon} ${T.name}`, `<small>(${n}/5 avec cette pièce)</small> <span class="${n >= 3 ? 'req-ok' : ''}">3 : ${T.t3}</span> <span class="${n >= 5 ? 'req-ok' : ''}">5 : ${T.t5}</span>`, { i: T.icon, n: `${T.name} ${n}/5`, c: n >= 3 ? 'don' : 'attend', d: `3 pièces : ${T.t3}<br>5 pièces : ${T.t5}` }]);
+      lines.push([T.name, `${compte(T.icon, n)} <span class="${n >= 3 ? 'req-ok' : ''}">3 : ${T.t3}</span> <span class="${n >= 5 ? 'req-ok' : ''}">5 : ${T.t5}</span>`, { i: T.icon, n: `${T.name} ${n}/5`, c: n >= 3 ? 'don' : 'attend', d: `3 pièces : ${T.t3}<br>5 pièces : ${T.t5}` }]);
     }
     const tot = player.stats.armor;
     lines.push(['Armure totale', `${Math.round(tot)} → −${Math.round(armorReduction(tot) * 100)} % de dégâts subis`]);
@@ -54436,11 +54440,13 @@ export function cartePorte(item, player) {
   return carte({ ...icone(item), tete: '<p class="f-mot">Porté</p>', cls: 'f-porte', nbs: nombres(item, player).map((o) => nbHTML(o)).join(''), milieu: dons ? `<div class="f-dons">${dons}</div>` : '' });
 }
 
-export function carteLongue(tete, L) {
-  return carte({ ...tete, cls: `f-longue${L.length > 8 ? ' deux' : ''}`, milieu: `<div class="f-tout">${L.map(([k, v]) => `<p><b>${k}</b> ${v}</p>`).join('')}</div>` });
+export const ligneLongue = ([k, v, m]) => `<p>${m && !/px-i|<img/.test(k + (v ?? '')) ? `${m.i[0] === '<' ? m.i : pico(m.i)} ` : ''}<b>${k}</b> ${v}</p>`;
+export function carteLongue(tete, L, nbs = '') {
+  return carte({ ...tete, nbs, cls: `f-longue${L.length > 8 ? ' deux' : ''}`, milieu: `<div class="f-tout">${L.map(ligneLongue).join('')}</div>` });
 }
-const sansDoublon = (L) => { const c = L.some(([k]) => k === 'Combo'); return L.filter(([k]) => !['Catégorie', 'Maniement', ...(c ? ['Enchaînement', 'Dégâts'] : [])].includes(k)); }; 
-export const longueObjet = (item, player) => carteLongue({ ...icone(item), sous: [item.rarity ? rarityOf(item).name : '', sousTitre(item) || SLOT_LABELS[slotOf(item)] || ''].filter(Boolean).join(' · ') }, sansDoublon(lignes(item, player)));
+
+export const sansDoublon = (L, item = null) => { const c = L.some(([k]) => k === 'Combo'); return L.filter(([k]) => !['Catégorie', 'Maniement', ...(c ? ['Enchaînement', 'Dégâts'] : []), ...(item?.kind === 'armor' ? ['Rareté', 'Classe', 'Protection', 'Vitesse'] : [])].includes(k)); };
+export const longueObjet = (item, player) => carteLongue({ ...icone(item), sous: [item.rarity ? rarityOf(item).name : '', sousTitre(item) || SLOT_LABELS[slotOf(item)] || ''].filter(Boolean).join(' · ') }, sansDoublon(lignes(item, player), item), nombres(item, player).map((o) => nbHTML(o)).join(''));
 
 
 
@@ -70681,9 +70687,9 @@ export class InventoryUI {
     const armes = Object.values(WEAPONS).filter((w) => w.ammo === id || w.ammoTypes?.includes(id)).map((w) => w.name).join(', '), tete = { icone: ammoIconHTML(id, '').replace(/<span.*/, ''), rar: a.color ?? '', nom: a.name, sous: dans ? p.quiverName() : '' };
     const L = [['Quantité', `${n} / ${ammoMax(id)}`], ['Armes', armes || '—'], ...(a.desc ? [['Effet', a.desc]] : []), ['Récupérable', a.noRecover || a.tracer ? 'Non' : 'Oui']];
     if (dans && wornBag(QUIVER_OF[id])) { const t = wornBag(QUIVER_OF[id]); L.push([QUIVERS[QUIVER_OF[id]].types[t].name, bagSay(t, bagRank(t))]); }
-    if (this.maj) return carteLongue(tete, L);
     const nb = [{ i: `<img class="f-ico" src="${spriteURL(a.sprite ?? 'weapon_arrow')}" alt="">`, t: n, u: `/${ammoMax(id)}`, d: `Pour : ${armes || 'aucune arme'}.`, titre: a.name, etat: n >= ammoMax(id) ? 'bien' : '' },
       { i: pico(a.noRecover || a.tracer ? 'non' : 'boucle'), t: '', u: a.noRecover || a.tracer ? 'usage unique' : 'se ramasse', d: a.noRecover || a.tracer ? 'Un tir, une munition de moins.' : 'Ramasse-la par terre après le tir.', titre: '', etat: '' }];
+    if (this.maj) return carteLongue(tete, L, nb.map((o) => nbHTML(o)).join(''));
     const li = (a.desc ? `<div class="f-li large"><span>${a.desc}</span></div>` : '') + (ok ? '' : ligneHTML({ i: pico('alerte'), n: gun ? 'Pas pour ton arme' : 'Aucune arme à distance', c: 'mal' }));
     let suite = '';
     if (pinned && dans && p.quiverTypes().length > 1) suite += `<div class="quiver">${p.quiverTypes().map((k) => `<button class="qtype${p.ammoSlot === k ? ' on' : ''}" data-action="ammo-equip" data-id="${k}" ${p.ammo[k] > 0 ? '' : 'disabled'} ${bulle(p.ammo[k] > 0 ? AMMO[k].desc ?? 'Simple : elle se ramasse.' : '<span class="non">Tu n\'en as plus.</span>', AMMO[k].name)}>${ammoIconHTML(k, p.ammo[k] ?? 0)}</button>`).join('')}</div>`;
@@ -70708,7 +70714,7 @@ export class InventoryUI {
     else if (gear === 'glove') { cle('outil', 'outil suivant'); cle('fenetre', S.ferme ? 'ouvrir' : 'fermer', 'La fenêtre des outils.'); }
     const own = gear === 'glove' ? TOOLS.filter(([id]) => S.has.has(id)) : [], tete = { icone: `<img src="${gearIcon(ailes ? 'ailes' : gear).image.toDataURL()}" alt="">`, nom: W.name, sous: on ? '<span class="req-ok">Porté</span>' : 'Retiré' };
     if (own.length) L.push(['Outils', own.map(([id, n]) => (id === S.tool ? `<span class="req-ok">${n}</span>` : n)).join(', ')]);
-    if (this.maj) return carteLongue(tete, L);
+    if (this.maj) return carteLongue(tete, L, nb.map((o) => nbHTML(o)).join(''));
     const outils = own.length ? `<div class="quiver">${own.map(([id, n]) => `<button class="qtype${id === S.tool ? ' on' : ''}" ${pinned && on ? `data-tool="${id}"` : 'disabled'} ${bulle(id === S.tool ? '<span class="oui">Affiché</span>' : 'Clic : l\'afficher', n)}><img src="${gearIcon(id).image.toDataURL()}" alt="${n}"></button>`).join('')}</div>` : '';
     const actes = !pinned ? '' : `<div class="dacts">${gear === 'glove' && on ? `<button class="act out" data-tool="fenetre">${S.ferme ? 'Ouvrir' : 'Fermer'} la fenêtre</button>` : ''}`
       + (ailes && S?.owned('jets') ? '<button class="act out" data-action="gear-on">Mettre les fusées</button>' : '') + (gear === 'jets' && !ailes && A.eu ? '<button class="act out" data-action="ailes-on">Mettre les ailes</button>' : '')
@@ -145385,6 +145391,12 @@ const q0 = (i) => Math.round(i * 7);
  
 #inventory .fiche.f-longue { width: 520px; } #inventory .fiche.f-longue.deux { width: min(940px, calc(100vw - 24px)); } #inventory .f-longue.deux .f-tout { columns: 2; column-gap: 26px; }
 #inventory .f-tout { margin-top: 10px; padding-top: 8px; border-top: 2px solid #8a5f22; } #inventory .f-tout p { margin: 0 0 7px; line-height: 1.35; break-inside: avoid; } #inventory .f-tout b { color: #d9ab5c; } #inventory .f-tout small { font-size: 16px; color: var(--dim); }
+ 
+.f-cpt { --sty: 24px; display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; padding: 0 6px 0 4px; vertical-align: -5px; white-space: nowrap; background: #0b090f; box-shadow: inset 0 0 0 2px #2a2433; }
+.f-cpt .sty { flex: none; margin: 0; } .f-cpt img.f-ico { width: 24px; height: 24px; flex: none; object-fit: contain; image-rendering: pixelated; }
+.f-cpt b, #inventory .f-tout .f-cpt b, #bulle .bo-long .f-cpt b { font: 24px/1 'KenHigh', monospace; color: #f4ead2; } .f-cpt small, #inventory .f-tout .f-cpt small { margin-left: -2px; font: 16px/1 'KenHigh', monospace; color: #b8a78c; }
+#inventory .f-tout .f-cpt.plein b, #bulle .bo-long .f-cpt.plein b, .f-cpt.plein b { color: #a8e08a; }
+#inventory .f-longue .f-nbs { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); } #inventory .f-tout p > .sty { --sty: 22px; margin: 0 2px 0 0; vertical-align: -4px; }
  
 #inventory .f-pied { display: flex; justify-content: space-between; gap: 14px; margin: 10px 0 0; padding-top: 7px; color: var(--dim); border-top: 2px solid #2a2433; } #inventory .f-pied img { height: 22px; margin: -4px 2px -5px 0; image-rendering: pixelated; }
 #inventory .fiche.mot { width: auto; max-width: 420px; } #inventory .fiche .hint { margin: 0; padding: 4px 6px; color: #ffc49a; }
