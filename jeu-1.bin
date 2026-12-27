@@ -31891,7 +31891,7 @@ const FAIT = {
   pause: ['explorer', 'pause', 'Pause', 'Ferme aussi une fenêtre. Pendant une scène, garde-la enfoncée pour passer.'],
   valider: ['explorer', 'oui', 'Valider', 'Dans les menus et les fenêtres.'],
   frapper: ['combat', 'epee', 'Frapper', 'Garde le bouton enfoncé pour enchaîner les coups.'],
-  tirer: ['combat', 'tirTendu', 'Tirer', 'Garde le bouton enfoncé pour viser, relâche pour tirer. Sans arme à distance : parer, ou lancer les sorts d\'un deuxième sceptre.'],
+  tirer: ['combat', 'tirTendu', 'Tirer', 'Garde le bouton enfoncé pour viser, relâche pour tirer. Sans arme à distance : parer, ou lancer les sorts d\'un sceptre tenu à gauche.'],
   viser: ['combat', 'cible', 'Viser', 'Un ennemi sous le curseur s\'entoure de rouge : ton tir va sur lui.'],
 };
 const FIXES = { Escape: 'pause', Enter: 'valider' };
@@ -50627,7 +50627,7 @@ import { DUO, MANTE } from './data/duo.js';
 import { WEAPONS } from './data/weapons.js';
 import { BONUSES } from './data/bonuses.js';
 import { activeBonuses } from './items.js';
-import { lame, sceptre, deuxSceptres } from './mains.js';
+import { lame, sceptre } from './mains.js';
 import { reel } from './grimoire.js';
 import { buildWeaponModel } from './weaponModels.js';
 import * as son from './bruitsJeu.js';
@@ -50719,7 +50719,7 @@ export function saute(p) {
 
 
 export function parade(p) { 
-  const { melee, gauche, ranged } = p.equipment; if (!lame(gauche)) return ranged ? null : melee?.parry ?? null; const D = DUO.parade, R = gauche.parry; if (!R) return D;
+  const { melee, gauche, ranged } = p.equipment; if (!lame(gauche)) return gauche || ranged ? null : melee?.parry ?? null; const D = DUO.parade, R = gauche.parry; if (!R) return D;
   return { ...R, window: Math.max(D.window, R.window), blockPct: D.blockPct, pressCooldown: Math.min(D.pressCooldown, R.pressCooldown), critMult: Math.max(D.critMult, R.critMult), moveSlow: Math.max(D.moveSlow, R.moveSlow ?? 0) };
 }
 export function riposteSeule(p, parry) { 
@@ -50741,8 +50741,13 @@ function montre(p, w) {
   if (p.shown2 === w) return; p.shown2 = w; if (p.model2) { p.pivot2.remove(p.model2); p.model2.traverse((o) => { if (o.isMesh && !o.userData.gemme) o.geometry.dispose(); }); }
   p.model2 = w ? buildWeaponModel(w) : null; if (p.model2) p.pivot2.add(p.model2); p.pivot2.rotation.set(0, 0.9, 0);
 }
+
+function aGauche(p) {
+  const { melee: D, gauche: L } = p.equipment, B = p.lightBlade; if (!L) return null; if (!B || !sceptre(L) || reel(B.scepter) !== L) return L;
+  return lame(D) && p.shownWeapon !== B.item ? B.item : D;
+}
 export function anime(p, dt) { 
-  const E = p.equipment, L = E.gauche ?? null; montre(p, L && p.lightBlade && deuxSceptres(E) && reel(p.lightBlade.scepter) === L ? E.melee : L); if (!L) { p.second = null; return; } const P = p.pivot2, S = p.second; let y = 0.9, x = 0, z = 0, vite = 12, net = false;
+  const L = p.equipment.gauche ?? null; montre(p, aGauche(p)); if (!L) { p.second = null; return; } const P = p.pivot2, S = p.second; let y = 0.9, x = 0, z = 0, vite = 12, net = false;
   if (S && (p.rolling || p.stowed || !p.alive)) p.second = null;
   else if (S?.bras != null) { y = 0.18; x = S.bras; z = S.z; net = true; if (p.swingStep?.type !== 'accroche' || p.swingT < 0) p.second = null; }
   else if (S) {
@@ -50770,7 +50775,7 @@ export const cote = (p) => (p.vueGauche ??= Object.create(p, {
   shownWeapon: { get: () => p.shown2 }, weaponModel: { get: () => p.model2 }, pivot: { get: () => p.pivot2 }, castT: { get: () => p.castT2 ?? 0 }, heldFx: { get: () => p.heldFx2, set: (v) => { p.heldFx2 = v; } },
   coteDroit: { value: -1 }, prevCastT: { value: 0, writable: true }, slamT: { value: null, writable: true }, slammed: { value: false, writable: true }, slamAt: { value: false, writable: true },
 }));
-export function visible(p) { if (p.pivot2) p.pivot2.visible = p.pivot.visible && !!p.model2 && !(p.lightBlade && !deuxSceptres(p.equipment)) && !p.fists && !p.game.mine?.coup; }
+export function visible(p) { if (p.pivot2) p.pivot2.visible = p.pivot.visible && !!p.model2 && !(p.lightBlade && !sceptre(p.equipment.gauche)) && !p.fists && !p.game.mine?.coup; }
 
 
 
@@ -54611,7 +54616,7 @@ export function lignes(item, player) {
   for (const id of sertisDe(item)) lines.push([`${pico(SERTIS[id].icone)} ${SERTIS[id].nom}`, `<small>(${CRISTAUX[id].name})</small> ${SERTIS[id].desc}`, court(SERTIS[id].icone, SERTIS[id].nom, 'cristal')]); 
   if (item.hands) lines.push(['Maniement', item.hands !== 2 ? 'Une main' : item.kind === 'ranged' ? 'Deux mains. Une arme à une main peut aller avec : celle des deux qui ne sert pas est rangée, il faut un instant pour en changer.' : 'Deux mains : seule. De très gros coups, et tu peux bloquer.', item.kind === 'ranged' && item.hands === 2 ? court('echange', 'Dans le dos') : undefined]);
   if (lame(item)) lines.push(['Deuxième main', `Clic gauche : tes deux armes frappent l'une après l'autre. Clic droit, juste avant le coup : celle de gauche le pare et le renvoie. Elle ne bloque pas. Avec un sceptre à droite, elle ne fait que parer.${item.id === 'dague' ? ` ${MANTE.note}` : ''}`, court('jumelles', 'Deuxième main')]); 
-  if (item.kind === 'magic') lines.push(['Dans la main gauche', 'Avec un autre sceptre à droite : clic droit au lieu du clic gauche, ses sorts à lui, ses recharges à lui, le même mana. Avec une lame à droite, il attend : R échange tes deux mains.', court('sceptreLourd', 'Un par main')]);
+  if (item.kind === 'magic') lines.push(['Dans la main gauche', 'Clic droit au lieu du clic gauche : les mêmes gestes, pendant que ta main droite frappe ou lance les siens. Deux sceptres partagent ton mana, chacun garde ses recharges.', court('sceptreLourd', 'Un par main')]);
   if (item.req) {
     const r = sk.requirements(item);
     if (r.list.length) lines.push(['Prérequis', r.list.map((q) => `<span class="${q.ok ? 'req-ok' : 'req-ko'}">${SKILLS[q.id].name} ${q.need}`
@@ -63147,7 +63152,7 @@ import { LevelUp } from './levelUp.js';
 import { pico } from './data/icones.js';
 import { spellIcon, gestureIcon } from './spellIcons.js';
 import { peutR, deuxTemps, montree } from './degaine.js';
-import { sceptres, deuxSceptres } from './mains.js';
+import { sceptres } from './mains.js';
 import { sourisURL } from './fiche.js';
 
 const H = 52, SLOT = 22, SLOT_Y = 19, STEP = 23, EDGE = 43; 
@@ -63419,8 +63424,8 @@ export class GameBar {
 
   render(p, dt) {
     const hp = Math.max(0, p.hp), k = Math.min(1, hp / p.stats.maxHp), { melee, ranged: gun, gauche } = p.equipment, S = this.slots, binds = this.g.input.binds;
-    const droite = melee?.spells ? (p.caster ??= new SpellCaster(p)).slots(melee) : null, deux = deuxSceptres(p.equipment), spells = deux ? [...droite, ...(p.caster2 ??= new SpellCaster(p, 'gauche')).slots(gauche)] : droite, colonnes = deux ? 2 : droite ? 1 : 0;
-    if (colonnes !== this.staff) { this.staff = colonnes; this.sides.forEach((d, i) => { d.style.display = i < colonnes ? '' : 'none'; d.classList.toggle('deux', deux); }); }
+    const droite = melee?.spells ? (p.caster ??= new SpellCaster(p)).slots(melee) : null, autre = gauche?.spells ? (p.caster2 ??= new SpellCaster(p, 'gauche')).slots(gauche) : null, spells = [droite, autre].flatMap((L, k) => (L ?? []).map((o, j) => [o, k * 3 + j])), colonnes = (droite ? 1 : 0) + (autre ? 2 : 0); 
+    if (colonnes !== this.staff) { this.staff = colonnes; this.sides.forEach((d, i) => { d.style.display = colonnes & (i + 1) ? '' : 'none'; d.classList.toggle('deux', colonnes > 1); }); }
     this.lag = k < this.lag ? Math.max(k, this.lag - dt * 0.5) : k;
     this.t += dt;
     if (this.t >= this.next) {
@@ -63435,11 +63440,11 @@ export class GameBar {
     const rl = !!gun && p.reloadT >= 0 && p.reloadGun === gun;
     veil(S.ranged, rl ? 1 - p.reloadT / p.reloadTimeOf(gun) : 0);
     veil(S.potion, p.potions && this.cdMax ? this.cd / this.cdMax : 0);
-    spells?.forEach((o, i) => { 
+    spells.forEach(([o, i]) => { 
       const z = this.peak[o.id] ??= { last: 0, max: 1 }; if (o.cd > z.last) z.max = o.cd; z.last = o.cd;
       veil(S[`s${i}`], o.cd / z.max);
     });
-    const key = [Math.ceil(hp), p.stats.maxHp, gun?.uid, melee?.uid, gauche?.uid, gun?.mag, gun?.ammo, gun && p.ammo[gun.ammo], p.ammoSlot, rl, p.potions, binds.labelOf('potion'), spells?.map((o) => `${o.kind}${o.mode}${Math.ceil(o.cd)}${o.mana}${o.poor}`), Math.floor(p.mana ?? 0), p.maxMana, p.manaFlash > 0, deuxTemps(p) && montree(p)?.uid].join('|');
+    const key = [Math.ceil(hp), p.stats.maxHp, gun?.uid, melee?.uid, gauche?.uid, gun?.mag, gun?.ammo, gun && p.ammo[gun.ammo], p.ammoSlot, rl, p.potions, binds.labelOf('potion'), spells.map(([o]) => `${o.kind}${o.mode}${Math.ceil(o.cd)}${o.mana}${o.poor}`), Math.floor(p.mana ?? 0), p.maxMana, p.manaFlash > 0, deuxTemps(p) && montree(p)?.uid].join('|');
     if (key === this.key) return;
     this.key = key;
     const [b, small] = this.hpEl.children; b.textContent = Math.ceil(hp); small.textContent = `/ ${Math.round(p.stats.maxHp)}`;
@@ -63454,7 +63459,7 @@ export class GameBar {
     const a = gun?.ammo && AMMO[gun.ammo], n = a && p.loadedAmmo(gun) ? p.ammo[gun.ammo] ?? 0 : 0; 
     put(S.ammo, a ? (a.sprite ? spriteURL(a.sprite) : barIcon('arrow')) : '', a ? n : '', a && !n ? ' none off' : '');
     put(S.potion, barIcon('potion'), p.potions, p.potions ? '' : ' none off'); S.potion.key.textContent = binds.labelOf('potion');
-    spells?.forEach((o, i) => {
+    spells.forEach(([o, i]) => {
       const s = S[`s${i}`], t = Math.ceil(o.cd); put(s, spellIcon(o.w ?? (i > 2 ? gauche : melee), o.kind, o.mode), o.mana || o.jet || '', o.cd > 0 || o.poor ? ' off' : ''); s.el.classList.toggle('poor', !!o.poor);
       s.big.textContent = t || ''; if (!s.key.firstChild) s.key.innerHTML = `<img src="${gestureIcon(o.gesture)}" alt="">`;
     });
@@ -66695,7 +66700,7 @@ import { ironKit } from './ironKit.js';
 import { loadCleared } from './data/difficulty.js';
 import { deuxTemps, peutR } from './degaine.js';
 import { parade } from './duo.js';
-import { deuxSceptres } from './mains.js';
+import { deuxSceptres, sceptre } from './mains.js';
 
 const SOURIS = { clicG: 'Clic gauche', clicD: 'Clic droit', double: 'Double-clic' };
 
@@ -66733,6 +66738,7 @@ const EN_JEU = [
   { id: 'artefact', ou: ['#gamebar .arti-slot', '#gamebar'], dit: '{artefact1} Sers-toi de ton artéfact.', si: (g) => g.quests?.slotsOpen && g.quests.s.slots.some(Boolean) },
   { id: 'bonus', ou: ['#purse .bonus.todo'], dit: 'Un bonus à choisir. {inventaire}, puis {clicG} sur ton arme.', si: (g, p) => Object.values(p.equipment).some((o) => o?.bonusSlots?.some((s) => s.chosen === null)) },
   { id: 'dos', ou: ['#gamebar .gb-ranged'], dit: '{clicD} prend l\'arme dans ton dos. {clicG} reprend l\'autre.', si: (g, p) => !g.inLobby && deuxTemps(p) && g.time > 5, note: (p) => p.main, fait: (p, n) => p.main !== n },
+  { id: 'sceptreGauche', ou: ['#spellbar2'], dit: 'Garde {clicD} enfoncé, dessine un de ces signes, relâche : le sort part.<br>{clicG} : ta lame.', si: (g, p) => !g.inLobby && sceptre(p.equipment.gauche) && !sceptre(p.equipment.melee) && g.time > 5, note: () => 0, fait: (p) => p.caster2?.drawing && p.caster2.holdT > 0.2 },
   { id: 'sceptres', ou: ['#spellbar2'], dit: '{clicG} : les sorts de ta main droite.<br>{clicD} : ceux de ta main gauche.', si: (g, p) => !g.inLobby && deuxSceptres(p.equipment) && g.time > 5, note: () => 0, fait: (p) => p.caster2?.drawing && p.caster2.holdT > 0.2 },
   { id: 'mains', ou: ['#gamebar .gb-rech.la'], dit: '{recharger} échange tes deux armes.<br>{clicD} pare, juste avant le coup.', si: (g, p) => !g.inLobby && !deuxTemps(p) && peutR(p) && !!parade(p) && g.time > 5, note: (p) => p.equipment.melee?.uid, fait: (p, n) => p.equipment.melee?.uid !== n },
   { id: 'blocage', ou: ['#gamebar .gb-ranged'], dit: 'Garde {clicD} : tu bloques une partie des coups.<br>Juste avant le coup : tu pares, et tu ripostes.', si: (g, p) => !g.inLobby && parade(p)?.blockPct > 0 && g.time > 5, note: () => 0, fait: (p) => p.guarding && p.guardT > 0.4 },
@@ -71015,7 +71021,7 @@ export class InventoryUI {
     plus('.inv-besace h3', 'Ce que tu ramasses pour la vie en ville. Cela ne prend pas de place dans le sac.', 'inv-besace', 'Besace');
     plus('.inv-setnav h3', 'Tes réglages restent enregistrés dans ce navigateur, pour toutes les sauvegardes.', '', 'Paramètres');
     bull(q('#bagdrop'), 'Glisse un objet ici : il tombe à tes pieds.', 'Jeter au sol');
-    for (const [s, d, html, titre] of [['.ds-melee small', false, 'Frapper, ou lancer un sort.', 'Clic gauche'], ['.ds-ranged small', true, 'Tirer. Avec une deuxième lame : parer au bon moment. Avec un deuxième sceptre : lancer ses sorts. Avec une arme de mêlée à deux mains : bloquer, ou parer au bon moment.', 'Clic droit']]) { const e = q(s); if (e) { e.className = 'clic'; e.innerHTML = `<img src="${sourisURL(d)}" alt="${titre}">`; bull(e, html, titre); } }
+    for (const [s, d, html, titre] of [['.ds-melee small', false, 'Frapper, ou lancer un sort.', 'Clic gauche'], ['.ds-ranged small', true, 'Tirer. Avec une deuxième lame : parer au bon moment. Avec un sceptre : lancer ses sorts. Avec une arme de mêlée à deux mains : bloquer, ou parer au bon moment.', 'Clic droit']]) { const e = q(s); if (e) { e.className = 'clic'; e.innerHTML = `<img src="${sourisURL(d)}" alt="${titre}">`; bull(e, html, titre); } }
   }
 
   get player() { return this.game.player; }
@@ -71193,7 +71199,7 @@ export class InventoryUI {
   itemDetails(item, pinned, pied) {
     const E = this.player.equipment, porte = this.isEquipped(item), autre = porte ? null : E[slotOf(item)] ?? null, deuxMains = this.places(item).length > 1; 
     if (this.longue(pinned)) return longueObjet(item, this.player, { autre, pied: pinned ? '' : pied }) + (autre ? cartePorte(autre, this.player) : '');
-    const mains = (d, g) => `${d ? `<button class="act" data-action="equip" data-main="droite" ${bulle(sceptre(item) ? 'Le prendre dans ta main droite : ses sorts partent au clic gauche.' : 'La prendre dans ta main droite.')}>Droite</button>` : ''}${g ? `<button class="act" data-action="equip" data-main="gauche" ${bulle(lame(item) ? lame(E.melee) ? 'La prendre dans ta main gauche : tu frappes des deux, et tu pares au clic droit.' : 'La prendre dans ta main gauche : elle ne sert qu\'à parer, au clic droit.' : sceptre(E.melee) ? 'Le prendre dans ta main gauche : ses sorts partent au clic droit.' : `Le prendre dans ta main gauche. ${this.binds.labelOf('recharger')} échange tes deux mains.`)}>Gauche</button>` : ''}`;
+    const mains = (d, g) => `${d ? `<button class="act" data-action="equip" data-main="droite" ${bulle(sceptre(item) ? 'Le prendre dans ta main droite : ses sorts partent au clic gauche.' : 'La prendre dans ta main droite.')}>Droite</button>` : ''}${g ? `<button class="act" data-action="equip" data-main="gauche" ${bulle(lame(item) ? lame(E.melee) ? 'La prendre dans ta main gauche : tu frappes des deux, et tu pares au clic droit.' : 'La prendre dans ta main gauche : elle ne sert qu\'à parer, au clic droit.' : 'Le prendre dans ta main gauche : ses sorts partent au clic droit.')}>Gauche</button>` : ''}`;
     const actes = !pinned ? '' : `<div class="dacts">${porte ? `<button class="act out" data-action="unequip">Retirer</button>${E.gauche && E.melee ? mains(item === E.gauche, item === E.melee) : ''}`
       : `<button class="act out" data-action="drop" ${bulle('Le pose au sol, à tes pieds.')}>Jeter</button>${deuxMains ? mains(true, true) : '<button class="act" data-action="equip">Équiper</button>'}`}${item.pages ? `<button class="act" data-action="composer" ${bulle('Choisir ses trois sorts.')}>Composer</button>` : ''}</div>`;
     return carteObjet(item, this.player, { autre, epingle: pinned, suite: pinned ? bonusHTML(item, this.game, this.lockMsg) + actes : '', pied: pinned ? '' : pied }) + (autre ? cartePorte(autre, this.player) : '');
@@ -79376,7 +79382,7 @@ import { grabTree, WoodGuardian, Brambles, natureSpellInfo } from './natureMagic
 import { throwStones, castSandShield, castQuicksand, castSandBlast, sandNearby, RockMass, Burrow, toggleSandForm, sandSpellInfo } from './sandMagic.js';
 import { STORM_HAMMER } from './data/weapons.js';
 import { voix, reel } from './grimoire.js';
-import { deuxSceptres } from './mains.js';
+import { sceptre } from './mains.js';
 import { pointe } from './duo.js';
 import { amorcer, saisir, marteauEnMain } from './grimoireAmorces.js';
 import { madGlyph, MAD_COLORS } from './heldFx.js';
@@ -80133,7 +80139,8 @@ export const STAFF_POKE = { name: 'Coup de sceptre', type: 'thrust', range: 2.4,
 
 
 const EMPORTE = new Set(['chainStrike', 'laps', 'tsunami', 'burrow', 'lightDash', 'flameDash', 'skyDive', 'timeHold']), PRISE = new Set(['grabSword', 'treeGrab']);
-const emporte = (p) => !!(p.alpha || p.chain || p.lapRun || p.timeDash || p.tsunami || p.burrow || p.plunge || p.leap || p.dive);
+export const enSort = (p) => !!(p.alpha || p.chain || p.lapRun || p.timeDash || p.tsunami || p.burrow); 
+const emporte = (p) => !!(enSort(p) || p.plunge || p.leap || p.dive);
 
 
 export class SpellCaster {
@@ -80154,7 +80161,7 @@ export class SpellCaster {
   }
 
   get arme() { return this.p.equipment[this.main]; }
-  get double() { return deuxSceptres(this.p.equipment); }
+  get double() { return sceptre(this.p.equipment.gauche); } 
   get poings() { const F = this.p.fists; return F && reel(F.w) === this.arme ? F : null; } 
   
   attend(kind, corps = EMPORTE.has(kind)) {
@@ -82741,8 +82748,9 @@ export const deux = (it) => estArme(it) && (it.hands ?? WEAPONS[it.id]?.hands) =
 export const lame = (it) => it?.kind === 'melee' && !deux(it); 
 export const uneMain = (it) => ['melee', 'magic'].includes(it?.kind) && !deux(it); 
 export const sceptre = (it) => it?.kind === 'magic';
-export const deuxSceptres = (eq) => sceptre(eq?.melee) && sceptre(eq?.gauche); 
-export const sceptres = (eq) => (deuxSceptres(eq) ? [eq.melee, eq.gauche] : sceptre(eq?.melee) ? [eq.melee] : []); 
+
+export const deuxSceptres = (eq) => sceptre(eq?.melee) && sceptre(eq?.gauche);
+export const sceptres = (eq) => [eq?.melee, eq?.gauche].filter(sceptre);
 export const porte = (p, k) => sceptres(p.equipment).find((w) => w[k]) ?? null; 
 export const peutEchanger = (eq) => uneMain(eq.melee) && uneMain(eq.gauche); 
 export const secondeMain = (eq) => eq.gauche ?? eq.ranged ?? null; 
@@ -84090,7 +84098,7 @@ export class Maitrise {
     if (this.elanT > 0) b('elan', `${pico('course')} Élan +${Math.round(FX.esquiveElan(this.n('agilite')) * 100)} %`, this.elanT / AGILE.temps);
     if (this.serie > 0 && this.n('uneMain') > 1 && e.melee && g.skills.masteryId(e.melee) === 'uneMain') b('serie', `${pico('deuxcoups')} ${this.serie < DUEL.max ? `${this.serie}/${DUEL.max}` : 'Écho'}`, this.serieT / DUEL.garde);
     if (e.ranged && this.n('distance') > 1 && (this.suite > 0 || this.parfaitPret)) b(this.parfaitPret ? 'serie' : 'crouch', `${pico('cible')} ${this.parfaitPret ? 'Tir parfait' : `${this.suite}/${FX.tirTous(this.n('distance')) - 1}`}`);
-    if (e.melee?.kind === 'magic' && this.n('magie') > 1 && this.sorts > 0) { const N = FX.sortTous(this.n('magie')) - 1; b('chain', `${pico('sceptreLourd')} ${this.sorts >= N ? 'Écho prêt' : `${this.sorts}/${N}`}`); }
+    if ([e.melee, e.gauche].some((w) => w?.kind === 'magic') && this.n('magie') > 1 && this.sorts > 0) { const N = FX.sortTous(this.n('magie')) - 1; b('chain', `${pico('sceptreLourd')} ${this.sorts >= N ? 'Écho prêt' : `${this.sorts}/${N}`}`); }
     return out;
   }
 }
@@ -109902,7 +109910,7 @@ import { Pikes, brace, pierced, landed, tide } from './piquier.js';
 import { JUMP_SPEED, SPRINT_MULT, ROLL, CROUCH, BAG_SIZE, NOISE } from './config.js';
 import { SKILL_GAIN, SKILL_FX } from './data/skills.js';
 import { SpriteActor, SPRITES, makeBlob } from './sprites.js';
-import { SpellCaster } from './magic.js';
+import { SpellCaster, enSort } from './magic.js';
 import { randomBladeId, makeBellSprite, TornadoFx, lightningOn } from './lightMagic.js';
 import { LIGHT_SHADES } from './effects.js';
 const BLUE_SHADES = [0x8fd4ff, 0x5ab0ff, 0x3a8cff, 0xc8ecff, 0x6fc0ff];
@@ -109916,7 +109924,7 @@ import { FireCone, FlamePatch } from './fireMagic.js';
 import { DragonDash } from './pixelDragon.js';
 import { CURSE_CRIMSON } from './pixelCurse.js';
 import * as son from './bruitsJeu.js'; 
-import { place, accorde, crosse, sceptre, sceptres, deuxSceptres, porte } from './mains.js'; 
+import { place, accorde, crosse, lame, sceptre, sceptres, porte } from './mains.js'; 
 import * as duo from './duo.js'; 
 import { DUO } from './data/duo.js';
 import { DEGAINE } from './data/mains.js';
@@ -110480,9 +110488,10 @@ export class Player {
     if (this.manaFlash > 0) this.manaFlash -= dt;
     
     const el = (this.lightBlade?.item ?? this.swingWeapon ?? this.equipment.melee)?.element;
-    const lightOn = () => porte(this, 'yellowBolt') && !this.lightBlade ? LIGHT_SHADES 
-      : porte(this, 'violet') && !this.lightBlade ? VIOLET_SHADES 
-      : (el === 'electrique' || (sceptres(this.equipment).some((w) => w.element === 'electrique') || this.equipment.melee?.element === 'electrique') && !this.lightBlade) ? BLUE_SHADES 
+    const S = lame(this.equipment.melee) && !(this.caster2?.drawing || this.castT2 > 0) ? [] : sceptres(this.equipment), a = (k) => S.some((w) => w[k]); 
+    const lightOn = () => a('yellowBolt') && !this.lightBlade ? LIGHT_SHADES 
+      : a('violet') && !this.lightBlade ? VIOLET_SHADES 
+      : (el === 'electrique' || (S.some((w) => w.element === 'electrique') || this.equipment.melee?.element === 'electrique') && !this.lightBlade) ? BLUE_SHADES 
       : (this.lightBlade || this.equipment.melee?.element === 'lumiere' || this.swingWeapon?.element === 'lumiere') ? LIGHT_SHADES : null;
     g.effects.palette = lightOn();
     const n0 = g.effects.items.length;
@@ -110671,9 +110680,9 @@ export class Player {
       
       const leftPressed = input.mouse.left && !this.prevLeft;
       const scepter = this.equipment.melee?.kind === 'magic' ? this.equipment.melee : null;
-      const second = deuxSceptres(this.equipment) ? this.equipment.gauche : null, lameG = !!second && !!this.lightBlade && reel(this.lightBlade.scepter) === second; this.rechFait = false; 
+      const second = sceptre(this.equipment.gauche) ? this.equipment.gauche : null, lameG = !!second && !!this.lightBlade && reel(this.lightBlade.scepter) === second; this.rechFait = false; 
       for (const [c, libre] of [[this.caster, scepter && !(this.lightBlade && !lameG)], [this.caster2, second && !lameG]]) if (c && !libre && (c.drawing || c.fade || c.queue.length)) c.cancel(); 
-      if (!scepter && sceptre(this.equipment.gauche)) this.caster2?.recharge(dt); 
+      if (!scepter && second) this.caster2?.recharge(dt); 
       if (second && !this.stowed) { 
         if (lameG) this.updateLightBlade(dt, input, true);
         else { const c = this.castT; this.castT = 0; if (g.suit?.inSpace(this)) g.level.vide = this.pos.y; (this.caster2 ??= new SpellCaster(this, 'gauche')).update(dt, input, second); g.level.vide = undefined; if (this.castT > 0) this.castT2 = this.castT; this.castT = c; } 
@@ -110687,7 +110696,7 @@ export class Player {
         if (g.suit?.inSpace(this)) g.level.vide = this.pos.y; (this.caster ??= new SpellCaster(this)).update(dt, I, scepter); g.level.vide = undefined; 
       } else if (leftPressed && g.shadowMark && this.swingT < 0 && !this.plunge && !this.leap) {
         this.shadowStep(g.shadowMark); g.shadowMark = null;
-      } else if (this.attackCd <= 0 && this.drawT < 0 && !this.guarding && input.mouse.left && degaine.lamePrete(this)) this.attack('melee');
+      } else if (this.attackCd <= 0 && this.drawT < 0 && !this.guarding && input.mouse.left && degaine.lamePrete(this) && !(second && enSort(this))) this.attack('melee'); 
     }
 
     this.prevLeft = input.mouse.left; this.prevRight = input.mouse.right;
@@ -110741,7 +110750,7 @@ export class Player {
     this.showRangedT -= dt; this.castT = (this.castT ?? 0) - dt; this.castT2 = (this.castT2 ?? 0) - dt; 
     const { melee, ranged } = this.equipment;
     if (this.swingT >= 0 || this.plunge || this.leap) this.showWeapon(this.swingWeapon);
-    else this.showWeapon((!this.lightBlade && !this.fists && degaine.montree(this)) || (this.drawT >= 0 || this.showRangedT > 0 || this.reloadT >= 0 || this.scoping ? ranged : (this.lightBlade?.item ?? this.fists?.item ?? melee ?? ranged)));
+    else this.showWeapon((!this.lightBlade && !this.fists && degaine.montree(this)) || (this.drawT >= 0 || this.showRangedT > 0 || this.reloadT >= 0 || this.scoping ? ranged : ((lame(melee) && this.equipment.gauche && this.tient(this.lightBlade?.scepter) ? null : this.lightBlade?.item) ?? this.fists?.item ?? melee ?? ranged))); 
 
     if (this.weaponModel) this.weaponModel.visible = !this.thrown; 
     
@@ -111558,7 +111567,7 @@ export class Player {
     this.chain = null; this.attackCd = 0.3;
   }
 
-  tient(w) { w = reel(w); return !!w && (w === this.equipment.melee || w === this.equipment.gauche && deuxSceptres(this.equipment)); } 
+  tient(w) { w = reel(w); return !!w && (w === this.equipment.melee || w === this.equipment.gauche); } 
   updateLightBlade(dt, input, droit = false) { 
     const L = this.lightBlade, steps = L.item.combo, clic = droit ? input.mouse.right : input.mouse.left, avant = droit ? this.prevRight : this.prevLeft;
     if (!this.tient(L.scepter)) return this.breakLightBlade(false); 
@@ -125908,7 +125917,7 @@ export function stormState(w) { return (w.stormState ??= { mode: 'sceptre', hamm
 export function updateStorm(g, p, w, dt, main = p) { 
   const st = stormState(w), P = w.storm;
   
-  if (p.lightBlade?.item?.stormHammer) main = p; 
+  if (p.lightBlade?.item?.stormHammer && p.shown2 !== p.lightBlade.item) main = p; 
   const inHand = main.shownWeapon === w || p.lightBlade?.item?.stormHammer;
   if (inHand && main.weaponModel && p.group.visible && main.pivot.visible) {
     const n = (Math.random() < dt * 22 ? 1 : 0) + (Math.random() < dt * 8 ? 1 : 0);
@@ -126407,7 +126416,7 @@ export class Styles {
     if (e.raised) return; const g = this.g, p = this.p, BN = this.all(), at = e.pos.clone(), { d, w } = this.last ?? { d: 10, w: p.equipment.melee }, max = e.def.hp;
     const heal = (pct, c) => { const h = p.heal(p.stats.maxHp * pct); if (h >= 1) this.say(`+${Math.round(h)}`, p.pos, c); };
     if (BN.has('soifSang') && e.bleed) { heal(B.soifSang.heal, '#ff6a5a'); g.gear.bolt(up(at), up(p.pos, 0.7), 0xc22a24); }
-    if (BN.has('source') && e.soakT > 0) { heal(B.source.heal, '#5ab8f0'); if (p.maxMana) p.mana = Math.min(p.maxMana, p.mana + Math.round(B.source.mana * (p.equipment.melee?.kind === 'magic' ? soif(p.equipment.melee) : 1))); g.quiver.puff(at, 'bulles', 7, 1, 0.8); }
+    if (BN.has('source') && e.soakT > 0) { heal(B.source.heal, '#5ab8f0'); if (p.maxMana) p.mana = Math.min(p.maxMana, p.mana + Math.round(B.source.mana * (([w]) => (w ? soif(w) : 1))([p.equipment.melee, p.equipment.gauche].filter((w) => w?.kind === 'magic')))); g.quiver.puff(at, 'bulles', 7, 1, 0.8); }
     if (BN.has('deflagration') && e.burn) this.later(0.09, () => { const C = B.deflagration; this.ground(ring('feu', 13), at, C.radius); g.bruits?.joue('magie/feu_explose', at, { v: 0.9 }); g.quiver.puff(at, 'feu', 14, C.radius * 0.9); g.shake = Math.max(g.shake, 0.22); for (const o of this.near(at, C.radius)) { this.hurt(o, Math.min(60, max * C.pct), w, 'Déflagration', { el: 'feu', kd: this.away(o, at), force: 7, big: true }); if (!o.dead) o.applyStatus({ type: 'burn', duration: 3, dps: 8 }); } });
     if (BN.has('eclatsGivre') && (e.frost || e.iceBlock || e.sty?.ice > g.time)) this.later(0.05, () => { const C = B.eclatsGivre; this.spike(at, 'glace', 1.5); g.bruits?.joue('magie/glace_casse', at); this.ground(ring('glace', 17), at, C.radius); g.effects.sparks(up(at), 0xbfe8ff, 18); for (const o of this.near(at, C.radius)) { this.hurt(o, d * C.pct, w, 'Éclats de givre', { kd: this.away(o, at), force: 5, big: true }); if (!o.dead) chill(g, o, B.engelure); } });
     if (BN.has('effroi')) { const C = B.effroi, l = this.near(at, C.radius, e).filter((o) => this.stun(o, C.time)); if (l.length) { this.ground(ring('tenebres', 7), at, C.radius, 0.55); g.bruits?.joue('magie/maudit', at, { v: 1.1, r: 0.85 }); for (const o of l) this.pop(art('oeil', 'tenebres', EYE), o.pos, 0.75, 0.48, C.time, { y: 1.55, cy: 0.5, follow: o }); } }
