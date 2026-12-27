@@ -37522,6 +37522,35 @@ export function markGrade(level, floor, diff, rank, styles = {}) {
 export const styleGrades = (level, floor, g = loadGrades()) => g['s:' + level + '-' + floor] ?? null;
 
 export const bestGrade = (level, floor, g = loadGrades()) => Object.values(g[level + '-' + floor] ?? {}).sort((a, b) => ORDER.indexOf(b) - ORDER.indexOf(a))[0] ?? null;
+
+
+export const DUO = {
+  
+  part: 0.45, poids: [0.7, 4],
+  ecart: 0.36, ecarts: [0.05, 0.11], 
+  duree: [0.15, 0.34], touche: 0.42,  
+  
+  parade: { window: 0.22, blockPct: 0.6, pressCooldown: 0.5, critMult: 2, moveSlow: 0.55 },
+  renvoi: { speedMult: 1.5, dmgMult: 2 }, 
+};
+
+
+
+const SALTO = { name: 'Salto arrière', type: 'back', salto: true, damage: 20, side: -1, range: 2.2, arc: Math.PI * 1.1, swingTime: 0.34, hitAt: 0.12, cooldown: 0.4, knockback: 0, vreach: 1.6,
+  hitstop: 0.07, shake: 0.16, moveSlow: 0, invuln: true, big: true, comboIndex: 4, dart: { dist: 2.2, from: 0.14, to: 0.85, back: true } };
+const ACCROCHE = { name: 'Accroché', type: 'accroche', duo: true, damage: 8, plus: 0.7, coups: 6, range: 2.2, swingTime: 0.6, cooldown: 0.85, knockback: 0, vreach: 1.6, 
+  hitstop: 0.02, shake: 0.08, moveSlow: 0, steady: 0.5, comboIndex: 3, dart: null, invuln: false, then: SALTO }; 
+export const MANTE = {
+  note: 'Deux dagues : tu bondis, tu restes accroché à l’ennemi, six coups, puis tu repars en salto.',
+  combo: [
+    { name: 'Entailles', damage: 8, side: 1, approach: 3.2, knockback: 2, swingTime: 0.18, hitAt: 0.55, cooldown: 0.24 },
+    { name: 'Ciseaux', damage: 12, side: -1, approach: 0.9, knockback: 2, swingTime: 0.18, hitAt: 0.5, cooldown: 0.27, ensemble: true, hitstop: 0.05, shake: 0.1 }, 
+    { name: 'Bond', type: 'pounce', damage: 12, range: 1.9, arc: Math.PI * 0.9, reach: 3.4, swingTime: 0.28, hitAt: 0.8, cooldown: 0.42, knockback: 0, hitstop: 0.06, shake: 0.18, moveSlow: 0, big: true, vreach: 1.4, ensemble: true,
+      dart: { dist: 2, from: 0, to: 0.8 }, then: ACCROCHE, siTouche: true },
+  ],
+  
+  airAttack: { name: 'Double plongée', type: 'plunge', damage: 40, plus: 3, fallBonus: 6, radius: 1.7, slamSpeed: 21, steer: 3, cooldown: 0.36, knockback: 3, hitstop: 0.09, shake: 0.28, big: true, vreach: 1.3 },
+};
 import { BETES } from './betes.js';
 
 export const ENEMIES = {
@@ -38231,7 +38260,7 @@ export const BOSS = {
 };
 
 const SUIT = 0.6;
-export const armeDe = (p) => Math.max(1, ...[p?.equipment?.melee, p?.equipment?.ranged].map((i) => i?.level ?? 1));
+export const armeDe = (p) => Math.max(1, ...[p?.equipment?.melee, p?.equipment?.gauche, p?.equipment?.ranged].map((i) => i?.level ?? 1));
 export function vieBoss(g, id) {
   const B = BOSS[id], R = g.difficulty, plus = Math.max(1, puissance(armeDe(g.player)) / puissance(B.arme + (R.weaponLevel ?? 0))) ** SUIT;
   return Math.round(B.vie * (R.seule?.hp ?? R.hp ?? 1) * plus / 10) * 10;
@@ -50315,6 +50344,148 @@ export const ATTAQUES = [{
 
 
 
+import * as THREE from 'three';
+import { DUO, MANTE } from './data/duo.js';
+import { WEAPONS } from './data/weapons.js';
+import { BONUSES } from './data/bonuses.js';
+import { activeBonuses } from './items.js';
+import { lame } from './mains.js';
+import { buildWeaponModel } from './weaponModels.js';
+import * as son from './bruitsJeu.js';
+
+const { clamp, lerp } = THREE.MathUtils, vers = (a, b, k) => a + (b - a) * Math.min(1, k), sortieDouce = (k) => 1 - (1 - clamp(k, 0, 1)) ** 3;
+const fois = (s) => s.hitTimes?.length ?? 1, C1 = (w) => (w.combo?.length ? w.combo : [w]), moyenne = (w) => C1(w).reduce((n, s) => n + (s.damage ?? w.damage) * fois(s), 0) / C1(w).length; 
+const temps = (w) => C1(w).reduce((n, s) => n + Math.max(s.cooldown ?? w.cooldown, s.swingTime ?? w.swingTime), 0) / C1(w).length; 
+const droite = (p) => (lame(p.equipment.melee) ? p.equipment.melee : null);
+export const enDuo = (p) => !!p.equipment.gauche && !!droite(p);
+export const dagues = (p) => p.equipment.gauche?.id === 'dague' && p.equipment.melee?.id === 'dague';
+
+
+const plusDe = (w) => Math.max(0, (w.combo?.[0]?.damage ?? 0) - (WEAPONS[w.id]?.combo?.[0]?.damage ?? 0)), CACHE = new WeakMap(); 
+function mante(w) {
+  const n = plusDe(w); let C = CACHE.get(w); if (C?.n === n) return C;
+  const fort = (s) => ({ ...s, damage: Math.round(s.damage + n * (s.plus ?? 1)), ...(s.then ? { then: fort(s.then) } : {}) });
+  C = { n, combo: MANTE.combo.map(fort), airAttack: fort(MANTE.airAttack) }; CACHE.set(w, C); return C;
+}
+export const coups = (p, w) => (w === p.equipment.melee && dagues(p) ? mante(w) : null); 
+
+export function bilan(p) {
+  const w = droite(p), L = p.equipment.gauche; if (!w || !L) return null; const C = mante2(p, w), un = (s) => (s.damage ?? w.damage) * fois(s); let d = 0, t = 0;
+  for (const s of C) { d += un(s) + partDe(w, L, un(s)); t += Math.max(s.cooldown ?? w.cooldown, s.swingTime ?? w.swingTime); for (let n = s.then; n; n = n.then) { d += n.coups ? n.damage * n.coups : un(n) + partDe(w, L, un(n)); t += n.then ? n.swingTime : n.cooldown; } }
+  return { degats: d, temps: t, parSeconde: d / t };
+}
+const mante2 = (p, w) => coups(p, w)?.combo ?? w.combo ?? [w], partDe = (w, L, total) => DUO.part * moyenne(L) / temps(L) * temps(w) * clamp(total / Math.max(1, moyenne(w)), ...DUO.poids);
+
+
+
+function etape(p, w, step) {
+  const L = p.equipment.gauche, n = step.type === 'spin' && step.twirl ? fois(step) : 1, leve = step.type === 'rise' || step.juggle, tour = step.type === 'spin' || step.type === 'plunge';
+  return { ...L, name: step.name ?? L.name, type: step.type === 'thrust' ? 'thrust' : tour ? 'spin' : undefined, combo: step.combo ?? w.combo, comboIndex: step.comboIndex, facon: step.facon, proie: step.proie,
+    damage: Math.max(1, Math.round(partDe(w, L, step.damage * fois(step)) / n)), range: Math.max(L.range, step.radius ?? step.range ?? 0), arc: tour ? Math.PI * 2 : Math.max(step.arc ?? 0, step.type === 'thrust' ? 0 : L.arc),
+    side: -(p.swingSide || 1), vreach: step.vreach ?? (step.facon === 'plongeon' ? 1.8 : undefined), juggle: leve || undefined, knockback: leve ? 0 : Math.min(step.knockback ?? 0, L.knockback) * 0.6, hitstop: step.ensemble ? step.hitstop : 0.02, shake: 0.06, big: !!step.big, crit: step.crit, ambush: step.ambush, cache: step.cache,
+    cuts: L.wound ? 1 : undefined, backstab: step.type === 'pass' ? null : L.backstab, secondaire: true, sprintAttack: null, airAttack: null, then: null, dart: null, lunge: 0, approach: 0 };
+}
+export function lance(p, w, step) { 
+  p.second = null; if (!enDuo(p) || w !== p.equipment.melee || step.duo) return;
+  const g = p.game, st0 = etape(p, w, step), st = g.gear.tuneStep(p.equipment.gauche, st0), [a, b] = DUO.duree;
+  if (step.type === 'pass') { p.second = { st, t: 0, life: step.swingTime, tenue: true }; return; } 
+  if (step.twirl) { p.second = { st, t: 0, life: step.swingTime, tours: step.turns, times: step.hitTimes.map((k) => k * step.swingTime + step.swingTime / step.turns / 2), i: 0 }; return; }
+  const life = clamp(step.swingTime, a, b), touche = step.swingTime * (step.hitTimes?.at(-1) ?? step.hitAt ?? 0.4) + (step.ensemble ? 0 : clamp(step.swingTime * DUO.ecart, ...DUO.ecarts)), depart = Math.max(0, touche - life * DUO.touche);
+  p.second = { st, t: -depart, life, geste: ['rise', 'back'].includes(step.type) ? 'monte' : ['pounce', 'feast'].includes(step.type) ? 'plante' : step.type === 'thrust' ? 'pique' : step.type === 'spin' ? 'tour' : 'coupe', times: [touche - depart], i: 0, x: step.ensemble };
+  if (activeBonuses(st).has('frappeFantome') && Math.random() < BONUSES.frappeFantome.chance) g.queueGhost(st, p.attackDir, BONUSES.frappeFantome.delay + touche); 
+}
+export function plonge(p, w, st, damage) { 
+  if (!enDuo(p) || w !== p.equipment.melee) return; const s = etape(p, w, { ...st, damage, type: 'plunge' }); p.second = { st: s, t: -0.02, life: 0.22, geste: 'plante', times: [0.05], i: 0 };
+}
+export function passage(p, w, e, dir) { 
+  const S = p.second; if (!S?.tenue || e.dead) return; const g = p.game; g.strike(p, S.st, [{ e, kd: { x: Math.sin(dir), z: Math.cos(dir) } }], S.st.damage);
+  g.moves.slash(e.pos, dir, { ...S.st, range: 1.5, arc: Math.PI * 0.8 }, 'flat', w.seen.size % 2 ? -1 : 1);
+}
+export function rebond(p, st, e, kd, damage) { 
+  if (enDuo(p) && !e.dead) { const s = etape(p, p.equipment.melee, { ...st, damage, type: 'plunge' }); p.game.strike(p, s, [{ e, kd }], s.damage); }
+}
+function touche(p, S) {
+  const g = p.game, w = S.st; if (!p.alive) return; const dir = S.vise ?? p.attackDir;
+  if (w.type === 'thrust') { const a = dir + 0.1, l = w.range - 0.3; g.moves.streak(new THREE.Vector3(p.pos.x + Math.sin(a) * (0.35 + l / 2) + Math.cos(dir) * 0.16, p.pos.y + 0.6, p.pos.z + Math.cos(a) * (0.35 + l / 2) - Math.sin(dir) * 0.16), a, l, w.big ? 0.7 : 0.5, w.big ? 0.26 : 0.18, w.crit ? 0xffd36b : 0xffffff); }
+  const T = p.swingHits; g.resolveMelee(p, w, dir); p.swingHits = T; 
+}
+function part(p, S) { 
+  S.parti = true; const g = p.game, w = S.st; son.fend(g, p, p.equipment.gauche, { ...w, swingTime: S.life, big: false });
+  if (S.geste === 'pique') return; const q = p.pos.clone(); q.y += 0.06; g.moves.slash(q, p.attackDir, { ...w, swingTime: S.life }, S.geste === 'monte' ? 'up' : S.geste === 'plante' ? 'down' : 'flat', w.side);
+}
+
+
+export function suite(p, w) { 
+  if (w.siTouche && !(p.swingHits > 0)) return null; const s = w.then; if (s?.type !== 'accroche') return s;
+  const g = p.game, d = (e) => Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) - e.radius; let e = w.aimE; if (!e || e.dead || d(e) > 1.6) e = g.enemies.filter((o) => !o.dead && !o.intangible && d(o) < 1.6 && Math.abs(o.pos.y - p.pos.y) < 1.6).sort((a, b) => d(a) - d(b))[0];
+  return e ? { ...s, proie: e, hitAt: 0.08, hitTimes: Array.from({ length: s.coups }, (_, i) => (i + 0.5) / s.coups) } : s.then; 
+}
+export function accroche(p, w, t, dt) { 
+  const g = p.game, e = w.proie, n = w.coups, k = t * n, i = Math.min(n - 1, Math.floor(k)), u = k % 1, bras = (on) => (on ? (u < 0.5 ? lerp(-1.3, 0.75, (u * 2) ** 2) : lerp(0.75, -0.2, u * 2 - 1)) : lerp(-0.2, -1.3, u));
+  p.chopPitch = bras(i % 2 === 0); p.pivot.rotation.y = -0.18; p.pivot.position.z = i % 2 ? 0.05 : 0.4; p.second = { bras: bras(i % 2 === 1), z: i % 2 ? 0.4 : 0.05 };
+  if (!e || e.dead || e.fall || Math.abs(e.pos.y - p.pos.y) > 2.4) { p.swingT = 1; return; }
+  const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, d = Math.hypot(dx, dz), loin = d - e.radius - 0.65; if (loin > 3) { p.swingT = 1; return; }
+  p.attackDir = p.aimFacing = Math.atan2(dx, dz); if (!g.moves.heavy(e)) { if (e.state !== 'stun') e.t = 0; e.state = 'stun'; e.stunT = Math.max(e.stunT ?? 0, 0.2); e.kb.set(0, 0, 0); }
+  if (loin > 0.05) g.moves.push(p, p.attackDir, Math.min(loin, 11 * dt), { ...w, safe: true }); p.sprite.sy = 0.94 + 0.08 * Math.abs(Math.sin(k * Math.PI));
+}
+export function pique(p, w) { 
+  const g = p.game, i = p.hitIdx - 1, L = p.equipment.gauche, e = w.proie; if (!e || e.dead || !L) return; const gauche = i % 2 === 1, A = gauche ? L : p.equipment.melee, d = gauche ? mante(L).combo[2].then.damage : w.damage;
+  const st = { ...w, ...(gauche ? { ...A, name: w.name, type: w.type, comboIndex: w.comboIndex, knockback: 0, hitstop: w.hitstop, shake: w.shake, then: null } : {}), damage: d, combo: p.equipment.melee.combo, backstab: null }, kd = { x: Math.sin(p.attackDir), z: Math.cos(p.attackDir) };
+  g.strike(p, st, [{ e, kd }], d); son.fend(g, p, A, { swingTime: 0.1, damage: 0 }); g.moves.blood(e, 2);
+  g.moves.slash(p.pos, p.attackDir, { ...st, range: 1.5, arc: Math.PI * 0.6, swingTime: 0.12 }, 'down', gauche ? -1 : 1);
+}
+export function saute(p) { 
+  const g = p.game; if (g.moves.medium(p) === 'sol' && !(p.whirlStuck > 0 || p.quickStuck > 0)) { p.vy = 3.6 * Math.sqrt(g.level.gravity ?? 1); p.grounded = false; } g.bruits?.joue('heros/saut', null, { v: 0.8, r: 1.15 });
+}
+
+
+export function parade(p) { 
+  const { melee, gauche, ranged } = p.equipment; if (!gauche) return ranged ? null : melee?.parry ?? null; const D = DUO.parade, R = gauche.parry; if (!R) return D;
+  return { ...R, window: Math.max(D.window, R.window), blockPct: Math.max(D.blockPct, R.blockPct), pressCooldown: Math.min(D.pressCooldown, R.pressCooldown), critMult: Math.max(D.critMult, R.critMult), moveSlow: Math.max(D.moveSlow, R.moveSlow ?? 0) };
+}
+export function riposteSeule(p, parry) { 
+  const L = p.equipment.gauche, s = L.parry?.step ?? L.combo?.[0] ?? {}, st = { ...L, ...s, name: 'Riposte', facon: 'riposte', damage: Math.round((s.damage ?? L.damage) * parry.critMult), crit: true, big: true, dart: null, then: null, approach: 0, lunge: 0, hitTimes: null };
+  p.attackDir = p.aimFacing; p.swingSide = 1; p.second = { st: { ...st, side: -1 }, t: 0, life: 0.2, geste: st.type === 'thrust' ? 'pique' : 'coupe', times: [0.08], i: 0, vise: p.aimFacing }; p.attackCd = Math.max(p.attackCd, 0.2);
+}
+export function renvoie(p, tir) { 
+  if (p.renvoiA !== p.game.time) return false; const o = tir.owner?.pos, v = tir.vel, l = Math.hypot(v.x, v.z) || 1; let dx = -v.x / l, dz = -v.z / l; if (o && !tir.owner.dead) { const x = o.x - p.pos.x, z = o.z - p.pos.z, d = Math.hypot(x, z); if (d > 0.1) { dx = x / d; dz = z / d; } }
+  tir.reflect({ x: dx, z: dz }, DUO.renvoi, { weapon: p.equipment.gauche?.id ?? 'epee', weaponName: p.equipment.gauche?.baseName ?? 'Épée', method: 'Renvoi' }); return true;
+}
+
+
+export function monte(p) { p.pivot2 = new THREE.Group(); p.pivot2.position.set(0.12, 0.5, 0); p.pivot2.rotation.y = 0.9; p.group.add(p.pivot2); }
+function montre(p, w) {
+  if (p.shown2 === w) return; p.shown2 = w; if (p.model2) { p.pivot2.remove(p.model2); p.model2.traverse((o) => { if (o.isMesh && !o.userData.gemme) o.geometry.dispose(); }); }
+  p.model2 = w ? buildWeaponModel(w) : null; if (p.model2) p.pivot2.add(p.model2); p.pivot2.rotation.set(0, 0.9, 0);
+}
+export function anime(p, dt) { 
+  const L = p.equipment.gauche ?? null; montre(p, L); if (!L) { p.second = null; return; } const P = p.pivot2, S = p.second; let y = 0.9, x = 0, z = 0, vite = 12, net = false;
+  if (S && (p.rolling || p.stowed || !p.alive)) p.second = null;
+  else if (S?.bras != null) { y = 0.18; x = S.bras; z = S.z; net = true; if (p.swingStep?.type !== 'accroche' || p.swingT < 0) p.second = null; }
+  else if (S) {
+    S.t += dt; const t = clamp(S.t / S.life, 0, 1);
+    if (S.t >= 0) {
+      net = true; if (!S.parti && !S.tenue && !S.tours) part(p, S);
+      if (S.tenue) y = 1.45;
+      else if (S.tours) y = Math.PI * 2 * S.tours * t;
+      else if (S.geste === 'tour') y = Math.PI * 2 * (1 - (1 - t) ** 2);
+      else if (S.geste === 'pique') { y = 0.05; z = t < DUO.touche ? -0.35 * t / DUO.touche : -0.35 + 1.25 * sortieDouce((t - DUO.touche) / 0.35); }
+      else if (S.geste === 'monte') { y = 0.12; z = 0.15; x = lerp(Math.PI * 0.32, -Math.PI * 0.7, sortieDouce(t * 1.2)); }
+      else if (S.geste === 'plante') { y = 0.12; x = t < 0.25 ? -Math.PI * 0.5 * t * 4 : lerp(-Math.PI * 0.5, Math.PI * 0.32, sortieDouce((t - 0.25) * 2.4)); z = 0.3 * t; }
+      else { const h = S.st.arc / 2; y = S.st.side * (h - 2 * h * sortieDouce(t)); z = 0.08; }
+      while (S.times && S.i < S.times.length && S.t >= S.times[S.i]) { S.i++; touche(p, S); if (p.second !== S) return; }
+    } else { y = S.geste === 'coupe' ? 0.9 + (S.st.side * S.st.arc / 2 - 0.9) * 0.5 : 0.9; vite = 18; } 
+    if (S.t >= S.life && !(S.times && S.i < S.times.length)) p.second = null;
+  } else if (p.guarding) { y = -1.25; z = 0.42; x = -0.35; vite = 28; } 
+  else if (p.plunge || p.leap) { y = 0.1; x = p.leap || p.plunge.poise > 0 ? -Math.PI / 2 : Math.PI / 2; z = 0.35; vite = 20; }
+  const k = net ? 1 : dt * vite; if (!net && Math.abs(P.rotation.y) > Math.PI * 1.2) P.rotation.y = Math.atan2(Math.sin(P.rotation.y), Math.cos(P.rotation.y));
+  P.rotation.y = vers(P.rotation.y, y, k); P.rotation.x = vers(P.rotation.x, x, net ? 1 : dt * 20); P.position.z = vers(P.position.z, z, net ? 1 : dt * 15);
+}
+export function visible(p) { if (p.pivot2) p.pivot2.visible = p.pivot.visible && !!p.model2 && !p.lightBlade && !p.fists && !p.game.mine?.coup; }
+
+
+
+
 
 
 
@@ -51568,7 +51739,7 @@ export class Enemy {
   
   vuDe(p) {
     const l = this.game.skills.level('discretion'), debout = 1 - SKILL_FX[this.def.boss ? 'discretionBoss' : 'discretion'](l); if (!p.crouching) return debout;
-    return (this.def.boss ? CROUCH.detectMult * debout : SKILL_FX.accroupiVu(l)) * (p.equipment.melee?.crouchStealth ?? 1);
+    return (this.def.boss ? CROUCH.detectMult * debout : SKILL_FX.accroupiVu(l)) * Math.min(p.equipment.melee?.crouchStealth ?? 1, p.equipment.gauche?.crouchStealth ?? 1);
   }
 
   
@@ -54076,6 +54247,8 @@ export function hautSous(mesh, x, z, yMin, yMax) {
 
 import { spriteURL } from './sprites.js';
 import { slotOf, WEAPON_LEVELS, levelDamageBonus, WEAPON_CLASS_NAMES } from './data/weapons.js';
+import { estArme, lame, libre } from './mains.js';
+import { MANTE } from './data/duo.js';
 import { AMMO } from './data/items.js';
 import { BONUSES } from './data/bonuses.js';
 import { THEMES, gearOf } from './data/gear.js';
@@ -54146,6 +54319,7 @@ export function lignes(item, player) {
   }
   for (const id of sertisDe(item)) lines.push([`${pico(SERTIS[id].icone)} ${SERTIS[id].nom}`, `<small>(${CRISTAUX[id].name})</small> ${SERTIS[id].desc}`, court(SERTIS[id].icone, SERTIS[id].nom, 'cristal')]); 
   if (item.hands) lines.push(['Maniement', item.hands === 2 ? 'Deux mains' : 'Une main']);
+  if (lame(item)) lines.push(['Deuxième main', `Clic gauche : tes deux armes frappent l'une après l'autre. Clic droit : celle de gauche pare, et au bon moment renvoie le coup.${item.id === 'dague' ? ` ${MANTE.note}` : ''}`, court('jumelles', 'Deuxième main')]); 
   if (item.req) {
     const r = sk.requirements(item);
     lines.push(['Prérequis', r.list.map((q) => `<span class="${q.ok ? 'req-ok' : 'req-ko'}">${SKILLS[q.id].name} ${q.need}`
@@ -54394,7 +54568,7 @@ export function countActiveBonuses(player) {
 
 const mesure = (it, p) => { const l = nombres(it, p); return l.find((o) => o.id === 'dps') ?? l[0]; };
 export function mieux(item) {
-  const p = window.game?.player, s = slotOf(item), porte = p?.equipment[s]; if (!p || !(s in p.equipment) || porte === item) return false;
+  const p = window.game?.player, s = slotOf(item), porte = p?.equipment[s]; if (!p || !(s in p.equipment) || porte === item || item === p.equipment.gauche || !porte && estArme(item) && !libre(p.equipment, item)) return false; 
   try { const a = mesure(item, p), b = porte && mesure(porte, p); return !!a && (!b || (a.id === b.id && Math.round(a.n) > Math.round(b.n))); } catch { return false; }
 }
 export function badgeHTML(item) {
@@ -62932,7 +63106,7 @@ export class GameBar {
   }
 
   render(p, dt) {
-    const hp = Math.max(0, p.hp), k = Math.min(1, hp / p.stats.maxHp), { melee, ranged: gun } = p.equipment, S = this.slots, binds = this.g.input.binds;
+    const hp = Math.max(0, p.hp), k = Math.min(1, hp / p.stats.maxHp), { melee, ranged: gun, gauche } = p.equipment, S = this.slots, binds = this.g.input.binds;
     const spells = melee?.spells ? (p.caster ??= new SpellCaster(p)).slots(melee) : null;
     if (!!spells !== this.staff) { this.staff = !!spells; this.side.style.display = spells ? '' : 'none'; }
     this.lag = k < this.lag ? Math.max(k, this.lag - dt * 0.5) : k;
@@ -62952,7 +63126,7 @@ export class GameBar {
       const z = this.peak[o.id] ??= { last: 0, max: 1 }; if (o.cd > z.last) z.max = o.cd; z.last = o.cd;
       veil(S[`s${i}`], o.cd / z.max);
     });
-    const key = [Math.ceil(hp), p.stats.maxHp, gun?.uid, melee?.uid, gun?.mag, gun?.ammo, gun && p.ammo[gun.ammo], p.ammoSlot, rl, p.potions, binds.labelOf('potion'), spells?.map((o) => `${o.kind}${o.mode}${Math.ceil(o.cd)}${o.mana}${o.poor}`), Math.floor(p.mana ?? 0), p.maxMana, p.manaFlash > 0].join('|');
+    const key = [Math.ceil(hp), p.stats.maxHp, gun?.uid, melee?.uid, gauche?.uid, gun?.mag, gun?.ammo, gun && p.ammo[gun.ammo], p.ammoSlot, rl, p.potions, binds.labelOf('potion'), spells?.map((o) => `${o.kind}${o.mode}${Math.ceil(o.cd)}${o.mana}${o.poor}`), Math.floor(p.mana ?? 0), p.maxMana, p.manaFlash > 0].join('|');
     if (key === this.key) return;
     this.key = key;
     const [b, small] = this.hpEl.children; b.textContent = Math.ceil(hp); small.textContent = `/ ${Math.round(p.stats.maxHp)}`;
@@ -62960,9 +63134,9 @@ export class GameBar {
     this.mpEl.children[0].textContent = Math.floor(p.mana ?? 0); this.mpEl.children[1].textContent = `/ ${p.maxMana ?? 0}`; this.mpEl.classList.toggle('low', p.manaFlash > 0);
     const put = (s, src, n = '', cls = '') => { if (s.src !== src) { s.src = src; s.img.style.display = src ? '' : 'none'; if (src) s.img.src = src; } s.n.textContent = n; s.el.className = s.el.className.replace(/ (none|off|on)\b/g, '') + cls; };
     const rar = (s, item) => s.el.style.setProperty('--rar', item ? rarityOf(item).color : 'transparent');
-    put(S.melee, melee?.sprite ? spriteURL(melee.sprite) : ''); rar(S.melee, melee);
+    put(S.melee, melee?.sprite ? spriteURL(melee.sprite) : gun ? spriteURL(gun.sprite) : '', '', melee || !gun ? '' : ' off'); rar(S.melee, melee); 
     
-    put(S.ranged, gun ? spriteURL(gun.sprite) : melee?.parry ? barIcon('shield') : '', gun?.magSize ? gun.mag ?? 0 : '', gun?.magSize && !gun.mag ? ' none' : ''); rar(S.ranged, gun);
+    put(S.ranged, gun ? spriteURL(gun.sprite) : gauche?.sprite ? spriteURL(gauche.sprite) : melee?.parry ? barIcon('shield') : '', gun?.magSize ? gun.mag ?? 0 : '', gun?.magSize && !gun.mag ? ' none' : ''); rar(S.ranged, gun ?? gauche);
     const a = gun?.ammo && AMMO[gun.ammo], n = a && p.loadedAmmo(gun) ? p.ammo[gun.ammo] ?? 0 : 0; 
     put(S.ammo, a ? (a.sprite ? spriteURL(a.sprite) : barIcon('arrow')) : '', a ? n : '', a && !n ? ' none off' : '');
     put(S.potion, barIcon('potion'), p.potions, p.potions ? '' : ' none off'); S.potion.key.textContent = binds.labelOf('potion');
@@ -63320,6 +63494,7 @@ import { THEMES as TH, PERKS as PK, GAMBLE, gearOf } from './data/gear.js';
 import { BONUSES as B } from './data/bonuses.js';
 import { activeBonuses, rollArmorTraits, refreshBonusPool, refreshMoves } from './items.js';
 import { MeatPickup } from './interactables.js';
+import { frappeuse } from './mains.js';
 import { removeSave } from './save.js';
 import { pico } from './data/icones.js';
 
@@ -63601,7 +63776,7 @@ export class Gear {
 
   
   onKill(e) {
-    const g = this.g, p = this.p, w = p.equipment.melee, BN = activeBonuses(w), mine = w && g.hitCtx?.weapon === w.id;
+    const g = this.g, p = this.p, w = frappeuse(p.equipment, g.hitCtx), BN = activeBonuses(w), mine = w && g.hitCtx?.weapon === w.id;
     if (e.raised) return; g.familiers?.onKill(e); 
     if (BN.has('lameAffamee') && mine) w.fed = (w.fed ?? 0) + 1;
     if (BN.has('faucheuse') && mine) { this.reap.push(B.faucheuse.time); if (this.reap.length > B.faucheuse.max) this.reap.shift(); else g.effects.floater(`${pico('faux')} Portée +`, up(p.pos, 0.9), '#d8c8ff'); this.reap = this.reap.map(() => B.faucheuse.time); }
@@ -63767,13 +63942,13 @@ export class Gear {
     if (this.tier('orage') >= 5) b('crouch', `${pico('electrique')} Foudre ${Math.round(Math.min(1, this.charge / TH.orage.charge) * 100)} %`);
     else if (this.tier('orage') >= 3) b('crouch', `${pico('electrique')} Éclair ${this.hits}/${TH.orage.every}`);
     if (this.elanReady) b('crouch', `${pico('elan')} Élan prêt : +50 %`);
-    if (this.riposteT > 0 && activeBonuses(p.equipment.melee).has('riposte')) b('chain', `${pico('croisees')} Riposte ×${this.riposteMult}`);
+    const lames = [p.equipment.melee, p.equipment.gauche].filter(Boolean); if (this.riposteT > 0 && lames.some((w) => activeBonuses(w).has('riposte'))) b('chain', `${pico('croisees')} Riposte ×${this.riposteMult}`);
     if (this.reap.length) b('chain', `${pico('faux')} Portée +${this.reap.length * 15} %`);
     if (this.has('coeurPierre') && this.stillT >= PK.coeurPierre.after) b('crouch', `${pico('coeurpierre')} Cœur de pierre`);
     if (this.has('septLieues') && !this.inCombat()) b('crouch', `${pico('botteailee')} Sept lieues`);
     { const F = this.g.familiers, n = F?.nombre() ?? 0; if (n && (this.has('pasMeute') || this.has('lienVie') || this.tier('meneur') >= 3)) b('crouch', `${pico('meneur')} Meute ×${n}`); if (n && F.cureeT > 0) b('frenzy', `${pico('curee')} Curée ${Math.ceil(F.cureeT)} s`); }
     if (this.raised.length) b('crouch', `${pico('tombe')} Relevés ×${this.raised.length}`);
-    const fed = activeBonuses(p.equipment.melee).has('lameAffamee') ? p.equipment.melee.fed ?? 0 : 0;
+    const fed = Math.max(0, ...lames.map((w) => (activeBonuses(w).has('lameAffamee') ? w.fed ?? 0 : 0)));
     if (fed) b('chain', `${pico('crocs')} Lame affamée +${Math.min(50, fed)} %`);
     if (this.gamble) b('chain', `${pico('de')} ${this.gamble.good.name} · ${this.gamble.bad.name}`);
     return [...out, ...this.g.styles.hudParts()];
@@ -64991,7 +65166,7 @@ export class Deroule {
   aFusil() { const p = this.g.player; return [p.equipment.ranged, p.equipment.melee, ...p.inventory].find((it) => it && ARMES_A_FEU.includes(it.id)); }
   
   arme(vite = false) {
-    const g = this.g, p = g.player, a = this.aFusil(); let it = null; if (!a) { it = createItem(WEAPONS[REGLES_GUERRE.arme], { level: max(1, averageLevel(p)), rarity: REGLES_GUERRE.rarete }); if (p.bagUsed() >= p.bagMax() && p.equipment.ranged) { const q = new V3(p.pos.x + 0.8, p.pos.y, p.pos.z + 0.4); g.pickups.push(new WeaponPickup(g, q, it)); } else p.equip(it); } else if (p.equipment.ranged !== a && p.inventory.includes(a)) p.equip(a);
+    const g = this.g, p = g.player, a = this.aFusil(); let it = null; if (!a) { it = createItem(WEAPONS[REGLES_GUERRE.arme], { level: max(1, averageLevel(p)), rarity: REGLES_GUERRE.rarete }); if (p.bagUsed() >= p.bagMax() && p.equipment.ranged) { const q = new V3(p.pos.x + 0.8, p.pos.y, p.pos.z + 0.4); g.pickups.push(new WeaponPickup(g, q, it)); } else p.equip(it, null, true); } else if (p.equipment.ranged !== a && p.inventory.includes(a)) p.equip(a, null, true); 
     this.garnit(it ?? a); if (vite || !it) return it; this.don = { s: new SpriteActor(g.scene, stillSprite(it.sprite, it.spriteScale)), t: 0 }; return it;
   }
   garnit(it) { const p = this.g.player; let n = 0; for (const id of new Set([it?.ammo, ...ARMES_A_FEU.filter((a) => [p.equipment.ranged, ...p.inventory].some((x) => x?.id === a)).map((a) => WEAPONS[a].ammo)])) { if (!id) continue; const v = REGLES_GUERRE.charger[id] ?? 30, o = p.ammo[id] ?? 0; if (o < v && p.addAmmo(id, v - o)) { n += (p.ammo[id] ?? 0) - o; this.g.loot?.ammo?.(id, (p.ammo[id] ?? 0) - o); } } return n; }
@@ -68843,7 +69018,7 @@ export class Hud {
       parts.push(`<div class="buff frenzy">${pico('viande')} Festin ${p.meat}/${c.max} · +${Math.round(p.meat * c.dmgPer * 100)} % dégâts · Force +${p.meatForce()}`
         + `<div class="timer" style="width:${pct.toFixed(1)}%"></div></div>`);
     }
-    if (p.invisibleT > 0) parts.push(`<div class="buff crouch">${pico('fantome')} Invisible ${Math.ceil(p.invisibleT)} s · prochain coup ×${p.equipment.melee?.vanish?.ambushMult ?? 2}</div>`);
+    if (p.invisibleT > 0) parts.push(`<div class="buff crouch">${pico('fantome')} Invisible ${Math.ceil(p.invisibleT)} s · prochain coup ×${(p.equipment.melee?.vanish ?? p.equipment.gauche?.vanish)?.ambushMult ?? 2}</div>`);
     if (p.crouching) parts.push(`<div class="buff crouch">${pico('discretion')} Accroupi : ${this.game.skills.level('discretion') >= ACCROUPI.niveau ? `presque indétectable${this.game.skills.level('discretion') > ACCROUPI.niveau ? ` · surprise +${Math.round((SKILL_FX.surprise(this.game.skills.level('discretion')) - 1) * 100)} %` : ''}` : `discret${p.equipment.melee?.crouchStealth ? ' (dague : encore plus)' : ''}`}</div>`);
     if (p.buffs.ameVeloce > 0) parts.push(`<div class="buff crouch">${pico('aile')} Âme véloce ${Math.ceil(p.buffs.ameVeloce)} s · +25 % vitesse</div>`);
     const fr = p.buffs.frenesie;
@@ -68958,7 +69133,7 @@ import { Crimes } from './crimes.js';
 const V3 = THREE.Vector3, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, vec = (x = 0, y = 0, z = 0) => new V3(x, y, z), doux = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 export const HUITIEME = { noms: ['Le Huitième', 'Toi'], vie: BOSS.huitieme.vie, palier: 0.5 }; 
 
-function vie(g) { const p = g.player, L = [p.equipment?.melee, p.equipment?.ranged, ...(p.inventory ?? [])].map((i) => (i && i.kind !== 'armor' ? i.level ?? 1 : 1)); return Math.round(HUITIEME.vie * (1 + (Math.max(1, ...L) - 1) / 6) * (1 + 0.12 * ((g.difficulty?.id ?? 1) - 1))); }
+function vie(g) { const p = g.player, L = [p.equipment?.melee, p.equipment?.gauche, p.equipment?.ranged, ...(p.inventory ?? [])].map((i) => (i && i.kind !== 'armor' ? i.level ?? 1 : 1)); return Math.round(HUITIEME.vie * (1 + (Math.max(1, ...L) - 1) / 6) * (1 + 0.12 * ((g.difficulty?.id ?? 1) - 1))); }
 const TMP = new V3(), PAS = 2.1, TENUE = 4.2, RECUL = 1.25, TOUT = vec(0, 3, -4); 
 
 export class Huitieme {
@@ -69752,6 +69927,7 @@ import { makeAmmoMesh } from './projectile.js';
 import { AMMO } from './data/items.js';
 import { rarityOf } from './data/rarities.js';
 import { slotOf } from './data/weapons.js';
+import { libre, deux, estArme } from './mains.js';
 import { resSprite } from './resources.js';
 
 const tmp = new THREE.Vector3();
@@ -69826,8 +70002,8 @@ export class WeaponPickup extends GroundItem {
   onIdle(time) { this.sprite.tint(this.rarColor, 0.6 + Math.sin(time * 5 + this.phase) * 0.35); } 
   tryCollect(p) {
     
-    const slot = slotOf(this.item);
-    if (slot in p.equipment && !p.equipment[slot]) {
+    const slot = libre(p.equipment, this.item); 
+    if (slot) {
       p.equip(this.item);
       this.game.loot.item(this.item);
       this.giveAmmoBundle(p);
@@ -69840,7 +70016,7 @@ export class WeaponPickup extends GroundItem {
       if (this.game.time > this.fullT) { this.game.effects.floater('Sac plein', p.pos, '#ff9a7a'); this.fullT = this.game.time + 1.5; }
       return false;
     }
-    this.item.neuf = 1; p.inventory.push(this.item);
+    this.item.neuf = 1; p.inventory.push(this.item); if (!this.jete && !p.equipment[slotOf(this.item)] && !p.equipment.gauche && estArme(this.item)) this.game.hud.showMessage(`<span style="color:${this.rar.color}">${this.item.name}</span><br><small>${deux(this.item) ? 'Il faut tes deux mains' : 'Tes deux mains sont prises'} : dans ton sac · {inventaire}</small>`.replace('{inventaire}', `[${this.game.input.binds.labelOf('inventaire')}]`), 3500);
     this.game.loot.item(this.item);
     this.giveAmmoBundle(p);
     return true;
@@ -70305,6 +70481,7 @@ export class Interiors {
 
 import { spriteURL } from './sprites.js';
 import { slotOf, WEAPONS } from './data/weapons.js';
+import { deux, lame, secondeMain } from './mains.js';
 import { AMMO } from './data/items.js';
 import { BONUSES } from './data/bonuses.js';
 import { THEMES, PERKS, gearOf } from './data/gear.js';
@@ -70435,12 +70612,12 @@ export class InventoryUI {
       el.addEventListener('dragleave', () => el.classList.remove('over'));
       el.addEventListener('drop', (e) => {
         e.preventDefault(); el.classList.remove('over');
-        if (this.canDrop(el.dataset.slot)) this.equip(this.drag.item);
+        if (this.canDrop(el.dataset.slot)) this.equip(this.drag.item ?? this.player.equipment[this.drag.slot], el.dataset.slot === 'ranged' ? 'gauche' : 'droite');
         else if (this.drag?.from === 'bag') this.flash(this.drag.item);
       });
-      el.addEventListener('click', () => this.select(this.player.equipment[el.dataset.slot], el));
-      el.addEventListener('dblclick', () => this.unequip(el.dataset.slot));
-      el.addEventListener('mouseenter', () => this.preview(this.player.equipment[el.dataset.slot], el));
+      el.addEventListener('click', () => this.select(this.dans(el.dataset.slot), el));
+      el.addEventListener('dblclick', () => this.unequip(this.cle(el.dataset.slot)));
+      el.addEventListener('mouseenter', () => this.preview(this.dans(el.dataset.slot), el));
       el.addEventListener('mouseleave', () => this.preview(null));
     }
     
@@ -70474,8 +70651,8 @@ export class InventoryUI {
       }
       const item = this.selected;
       if (btn.dataset.action === 'composer') return this.game.grimoire.depuisSac();
-      if (btn.dataset.action === 'equip') this.equip(item);
-      else if (btn.dataset.action === 'unequip') this.unequip(slotOf(item));
+      if (btn.dataset.action === 'equip') this.equip(item, btn.dataset.main ?? null);
+      else if (btn.dataset.action === 'unequip') this.unequip(Object.keys(this.player.equipment).find((k) => this.player.equipment[k] === item));
       else if (btn.dataset.bslot !== undefined) {
         this.lockMsg = chooseBonus(this.game, item, +btn.dataset.bslot, +btn.dataset.bopt);
         this.render();
@@ -70505,14 +70682,14 @@ export class InventoryUI {
   decore() {
     const q = (s) => this.root.querySelector(s), bull = (el, html, titre = '') => { if (!el) return; el.removeAttribute('title'); el.dataset.bulle = html; if (titre) el.dataset.bulleTitre = titre; };
     const plus = (s, html, id, titre) => q(s)?.insertAdjacentHTML('beforeend', aide(html, id, titre)), S = `<img src="${sourisURL()}" alt=""> `;
-    plus('.inv-bagp h3', `${S}Survol : la fiche<br>${S}Clic : bonus et actions<br>${S}Double-clic ou glisser : équiper, retirer<br><b>Maj</b> : la fiche en toutes lettres`, 'inv-sac', 'Ton sac');
+    plus('.inv-bagp h3', `${S}Survol : la fiche<br>${S}Clic : bonus et actions<br>${S}Double-clic ou glisser : équiper, retirer<br>${S}Glisser une arme à une main sur la case de droite : en tenir deux<br><b>Maj</b> : la fiche en toutes lettres`, 'inv-sac', 'Ton sac');
     plus('.inv-hero h3', 'Chaque niveau donne un point de bonus de plus.<br>Survole un dessin pour savoir ce qu\'il fait.', 'inv-perso', 'Ton personnage');
     plus('.inv-skills h3', 'Elles montent toutes seules, en pratiquant.<br>Survole-les : effet, prochain palier, comment progresser.', 'inv-carac', 'Caractéristiques');
     plus('.inv-arts h3', 'Trois sur toi, un par touche. Dix de plus avec la pochette à reliques d\'Hippolyte.<br>Il garde tous les autres, à l\'abri : va le voir pour en changer.<br>Tes outils sont dans la besace.', 'inv-arts', 'Artéfacts');
     plus('.inv-besace h3', 'Ce que tu ramasses pour la vie en ville. Cela ne prend pas de place dans le sac.', 'inv-besace', 'Besace');
     plus('.inv-setnav h3', 'Tes réglages restent enregistrés dans ce navigateur, pour toutes les sauvegardes.', '', 'Paramètres');
     bull(q('#bagdrop'), 'Glisse un objet ici : il tombe à tes pieds.', 'Jeter au sol');
-    for (const [s, d, html, titre] of [['.ds-melee small', false, 'Frapper, ou lancer un sort.', 'Clic gauche'], ['.ds-ranged small', true, 'Tirer. Sans arme à distance : parer.', 'Clic droit']]) { const e = q(s); if (e) { e.className = 'clic'; e.innerHTML = `<img src="${sourisURL(d)}" alt="${titre}">`; bull(e, html, titre); } }
+    for (const [s, d, html, titre] of [['.ds-melee small', false, 'Frapper, ou lancer un sort.', 'Clic gauche'], ['.ds-ranged small', true, 'Tirer. Avec une deuxième arme : parer, puis riposter.', 'Clic droit']]) { const e = q(s); if (e) { e.className = 'clic'; e.innerHTML = `<img src="${sourisURL(d)}" alt="${titre}">`; bull(e, html, titre); } }
   }
 
   get player() { return this.game.player; }
@@ -70557,7 +70734,7 @@ export class InventoryUI {
       + groups.map((g) => `<h4 class="kgroup">${g}</h4>` + ACTIONS.filter((a) => a.group === g).map((a) =>
         `<div class="krow"><span>${a.label}</span>${keyBtn(a, 0)}${keyBtn(a, 1)}</div>`).join('')).join('')
       + `<h4 class="kgroup">Non modifiables</h4>`
-      + [['Attaque / dessiner un sort', 'Clic gauche'], ['Arc, arme à distance, parade', 'Clic droit'], ['Fermer, annuler', 'Échap'], ["Onglets de l'inventaire", '1  à  5']]
+      + [['Attaque / dessiner un sort', 'Clic gauche'], ['Tirer, ou parer avec la deuxième arme', 'Clic droit'], ['Fermer, annuler', 'Échap'], ["Onglets de l'inventaire", '1  à  5']]
         .map(([k, v]) => `<div class="krow fixed"><span>${k}</span><em>${v}</em><em></em></div>`).join('')
       + `<button class="kreset" data-reset="keys">Touches par défaut</button>`;
   }
@@ -70583,7 +70760,17 @@ export class InventoryUI {
     this.render();
   }
 
-  canDrop(slot) { return this.drag?.from === 'bag' && !!this.drag.item && slotOf(this.drag.item) === slot; }
+  
+  dans(slot) { return slot === 'ranged' ? secondeMain(this.player.equipment) : this.player.equipment[slot]; }
+  cle(slot) { return slot === 'ranged' && this.player.equipment.gauche ? 'gauche' : slot; }
+  
+  prise(slot) { const e = this.player.equipment, w = slot === 'melee' ? e.ranged : slot === 'ranged' ? e.melee : null; return w && deux(w) && !this.dans(slot) ? w : null; }
+  
+  places(item) { const s = slotOf(item); return lame(item) ? ['melee', ...(this.player.equipment.melee && !deux(this.player.equipment.melee) ? ['ranged'] : [])] : [s]; }
+  canDrop(slot) {
+    const D = this.drag, E = this.player.equipment; if (D?.from === 'slot') return !!E.gauche && E.melee?.kind === 'melee' && ['melee', 'ranged'].includes(slot) && ['melee', 'gauche'].includes(D.slot) && this.cle(slot) !== D.slot; 
+    return D?.from === 'bag' && !!D.item && this.places(D.item).includes(slot);
+  }
 
   equipAmmo(id) {
     if (!this.player.setAmmoSlot(id)) { this.tipMessage(`${AMMO[id].name} : pas pour ton arme à distance.`); return; }
@@ -70601,8 +70788,8 @@ export class InventoryUI {
 
   isEquipped(item) { return Object.values(this.player.equipment).includes(item); }
 
-  equip(item) {
-    if (!this.player.equip(item)) return this.flash(item);
+  equip(item, main = null) {
+    if (!this.player.equip(item, main)) return this.player.refus ? this.tipMessage(this.player.refus, this.elementOf(item)) : this.flash(item);
     equipe(this.game, item);
     this.selected = item;
     this.render();
@@ -70658,7 +70845,7 @@ export class InventoryUI {
     if (item.gear) return this.gearEls.find((e) => e.dataset.gear === item.gear);
     if (item.ammoId) return this.player.ammoSlot === item.ammoId ? this.ammoEl : this.root.querySelector(`:is(#bag, #sacbande) [data-ammo="${item.ammoId}"]`);
     const slot = Object.entries(this.player.equipment).find(([, v]) => v === item)?.[0];
-    if (slot) return this.root.querySelector(`.slot[data-slot="${slot}"]`);
+    if (slot) return this.root.querySelector(`.slot[data-slot="${slot === 'gauche' ? 'ranged' : slot}"]`);
     const i = this.player.inventory.indexOf(item);
     return i >= 0 ? this.bagEl.children[i] : null;
   }
@@ -70675,9 +70862,10 @@ export class InventoryUI {
 
   itemDetails(item, pinned, pied) {
     if (this.maj) return longueObjet(item, this.player);
-    const porte = this.isEquipped(item), autre = porte ? null : this.player.equipment[slotOf(item)] ?? null;
-    const actes = !pinned ? '' : `<div class="dacts">${porte ? '<button class="act out" data-action="unequip">Retirer</button>'
-      : `<button class="act out" data-action="drop" ${bulle('Le pose au sol, à tes pieds.')}>Jeter</button><button class="act" data-action="equip">Équiper</button>`}${item.pages ? `<button class="act" data-action="composer" ${bulle('Choisir ses trois sorts.')}>Composer</button>` : ''}</div>`;
+    const E = this.player.equipment, porte = this.isEquipped(item), autre = porte ? null : E[slotOf(item)] ?? null, deuxMains = this.places(item).length > 1; 
+    const mains = (d, g) => `${d ? '<button class="act" data-action="equip" data-main="droite">Main droite</button>' : ''}${g ? '<button class="act" data-action="equip" data-main="gauche">Main gauche</button>' : ''}`;
+    const actes = !pinned ? '' : `<div class="dacts">${porte ? `<button class="act out" data-action="unequip">Retirer</button>${E.gauche && E.melee?.kind === 'melee' ? mains(item === E.gauche, item === E.melee) : ''}`
+      : `<button class="act out" data-action="drop" ${bulle('Le pose au sol, à tes pieds.')}>Jeter</button>${deuxMains ? mains(true, true) : '<button class="act" data-action="equip">Équiper</button>'}`}${item.pages ? `<button class="act" data-action="composer" ${bulle('Choisir ses trois sorts.')}>Composer</button>` : ''}</div>`;
     return carteObjet(item, this.player, { autre, epingle: pinned, suite: pinned ? bonusHTML(item, this.game, this.lockMsg) + actes : '', pied: pinned ? '' : pied }) + (autre ? cartePorte(autre, this.player) : '');
   }
 
@@ -70723,7 +70911,7 @@ export class InventoryUI {
   }
 
   
-  highlight(slot) { for (const el of this.slotEls) el.classList.toggle('target', el.dataset.slot === slot); }
+  highlight(L) { for (const el of this.slotEls) el.classList.toggle('target', !!L?.includes(el.dataset.slot)); }
 
   
   renderSkills() {
@@ -70801,7 +70989,7 @@ export class InventoryUI {
         if (this.game.skills.requirements(item).missing) cell.classList.add('req-missing');
         cell.draggable = true;
         if (item.rarity) cell.style.setProperty('--rar', rarityOf(item).color);
-        cell.addEventListener('dragstart', () => { this.drag = { from: 'bag', item }; this.highlight(slotOf(item)); });
+        cell.addEventListener('dragstart', () => { this.drag = { from: 'bag', item }; this.highlight(this.places(item)); });
         cell.addEventListener('click', (e) => { if (e.detail < 2) return this.select(item, cell); this.selected = null; this.pinned = false; this.hideTip(); this.equip(item); }); 
         if (vise(this, item)) cell.classList.add('broye'); 
         if (item.neuf) cell.classList.add('neuf'); 
@@ -70821,15 +71009,16 @@ export class InventoryUI {
     if (plein) bc.dataset.bulle = '<span class="non">Sac plein.</span> Vends, range ou jette un objet.'; else delete bc.dataset.bulle;
     const at = document.getElementById('armortotal'); if (at) at.innerHTML = this.armure();
     for (const el of this.slotEls) {
-      const slot = el.dataset.slot, item = p.equipment[slot];
-      el.innerHTML = item ? iconHTML(item) + badgeHTML(item) + barre(this, item) : `<img class="ghost" src="${spriteURL(GHOST[slot])}" alt="" draggable="false">`; 
-      if (item) delete el.dataset.bulle; else el.dataset.bulle = `${slot === 'melee' ? 'Arme de mêlée' : slot === 'ranged' ? 'Arme à distance' : ARMOR_SLOTS[slot].name} : rien de porté.`;
+      const slot = el.dataset.slot, item = this.dans(slot), prise = this.prise(slot);
+      el.innerHTML = item ? iconHTML(item) + badgeHTML(item) + barre(this, item) : prise ? iconHTML(prise) : `<img class="ghost" src="${spriteURL(GHOST[slot])}" alt="" draggable="false">`; 
+      if (item) delete el.dataset.bulle; else el.dataset.bulle = prise ? `${prise.name} : il faut tes deux mains.` : slot === 'melee' ? 'Main droite : rien. Une arme de mêlée, un sceptre.' : slot === 'ranged' ? 'Main gauche : rien. Une arme à distance, ou une deuxième arme à une main.' : `${ARMOR_SLOTS[slot].name} : rien de porté.`;
+      el.classList.toggle('prise', !!prise);
       el.classList.toggle('filled', !!item);
       el.classList.toggle('req-missing', !!item && this.game.skills.requirements(item).missing > 0);
       if (item?.rarity) el.style.setProperty('--rar', rarityOf(item).color); else el.style.removeProperty('--rar');
       el.classList.toggle('selected', !!item && item === this.selected);
       el.draggable = !!item;
-      el.ondragstart = item ? () => { this.drag = { from: 'slot', slot }; } : null;
+      el.ondragstart = item ? () => { this.drag = { from: 'slot', slot: this.cle(slot) }; if (p.equipment.gauche && ['melee', 'ranged'].includes(slot)) this.highlight([slot === 'melee' ? 'ranged' : 'melee']); } : null;
     }
     for (const el of this.gearEls) { 
       const S = this.game.suit, k = el.dataset.gear, A = k === 'jets' && this.game.ailes.choisies ? this.game.ailes : null, own = !!A || !!S?.owned(k);
@@ -74341,7 +74530,7 @@ export default {
   
   loadout: { melee: 'epee', ranged: null, bag: [], level: 1, ammo: { fleche: 0 } },
   
-  reward: { weapon: 'dague', level: 2, ammo: { fleche: 12 } },
+  reward: { weapon: 'dague', level: 2, ammo: { kunai: 5 } },
   
   
   
@@ -77405,8 +77594,8 @@ export default {
   weaponLevels: [1, 1],
   
   items: [
-    { weapon: 'arc', level: 1, at: [35, 19] },
-    { ammo: 'fleche', n: 15, at: [34, 21] },
+    { weapon: 'kunai', level: 1, at: [35, 19] }, 
+    { ammo: 'kunai', n: 5, at: [34, 21] },
   ],
   decor: { banners: ['red', 'yellow'], fountain: 'blue' },
   tutorial: [
@@ -77424,9 +77613,9 @@ export default {
       { fait: 'clear', text: 'Le gobelin rougeoie ? Il va frapper.\n{roulade} Roule, puis frappe.' },
       { fait: 'drink', text: '{potion} Blessé ? Bois une potion.' }] },
     { ici: [23, 13, 40, 28], va: 'Prends le pont, puis à gauche.', pas: [
-      { fait: 'ranged', text: 'Marche sur l\'arc, puis sur les flèches.' },
-      { fait: 'shoot', text: '{clicD} Reste appuyé : le tir se charge. Relâche.' },
-      { fait: 'clear', arc: true, text: '{clicD} Tire sur les zombies, de l\'autre côté.' },
+      { fait: 'ranged', text: 'Marche sur le kunaï : il va dans ta main gauche.' },
+      { fait: 'shoot', text: '{clicD} Lance-le. Il se ramasse par terre.' },
+      { fait: 'clear', tir: true, text: '{clicD} Vise les zombies, de l\'autre côté.' },
       { fait: 'inventory', text: '{inventaire} Ouvre ton inventaire.' }] },
     { ici: [0, 13, 22, 26], va: 'Sors par le bas.', pas: [
       { fait: 'crouch', text: '{accroupir} Accroupis-toi : on te voit de moins loin.' },
@@ -80373,6 +80562,7 @@ import { GAINS, killValue } from './data/shop.js';
 import { initSave, flushSave, needsFlush, backup, takeNext } from './save.js';
 import { Suit, garde } from './suit.js';
 import { loadRun, saveRun, clearRun, snapshotPlayer, restorePlayer } from './run.js';
+import { frappeuse } from './mains.js';
 import { prevoit, reveille } from './eveil.js';
 import { Tutorial } from './tutorial.js';
 import { Decor } from './decor.js';
@@ -80524,7 +80714,7 @@ class Game {
     this.inventory = new InventoryUI(this);
     this.artifacts = new ArtifactBar(this); 
     this.bar = new GameBar(this);           
-    if (run.player) restorePlayer(this.player, run.player); 
+    if (run.player) { restorePlayer(this.player, run.player); this.auSac = this.player.ranges; } 
     this.styles = new Styles(this); 
     this.gear = new Gear(this); 
     if (this.inLobby) this.openPortal(); 
@@ -80628,6 +80818,7 @@ class Game {
     if (!this.eveil) this.music?.start();
     if (!this.inLobby && !this.eveil) this.hud.showMessage(`${this.levelDef.name}<br><small>${this.floorName}</small>`, 3000); 
     if (this.levelDef.tutorial) this.tutorial = new Tutorial(this, this.levelDef.tutorial);
+    { const L = this.auSac; if (L?.length) setTimeout(() => { if (this.state === 'playing') this.hud.showMessage(`${L.map((i) => i.baseName ?? i.name).join(', ')} : dans ton sac<br><small>Une arme à deux mains se porte seule · [${this.input.binds.labelOf('inventaire')}]</small>`, 6000); }, 3400); this.auSac = null; } 
     if (meal.floor && !this.inLobby && meal.id && this.player.hp < this.player.stats.maxHp) { const n = Math.round(this.player.heal(Math.round(this.player.stats.maxHp * meal.floor))); if (n > 0) this.effects.floater(`Repas : +${n} vie`, this.player.pos.clone().setY(this.player.pos.y + 1), '#8ae08a', true); } 
     this.town.begin(); 
   }
@@ -80916,7 +81107,7 @@ class Game {
     if (p === this.player && !opts.ghost) this.geste?.('coup', w, p.attackDir, baseDamage * mult); 
     
     const isStep = w.name && w.baseName && !w.name.startsWith(w.baseName);
-    this.hitCtx = { weapon: w.id, weaponName: w.baseName ?? w.name, method: isStep ? w.name : 'Coup', facon: w.facon, lightBlade: !!w.lightBlade, fists: !!w.fistAttack }; 
+    this.hitCtx = { weapon: w.id, uid: w.uid, weaponName: w.baseName ?? w.name, method: isStep ? w.name : 'Coup', facon: w.facon, lightBlade: !!w.lightBlade, fists: !!w.fistAttack }; 
     let dealt = 0;
     this.dmgElement = w.element ?? null; 
     let tue = false; if (w.ambush && targets.length) this.effects.floater('Embuscade !', p.pos.clone().setY(p.pos.y + 0.8), '#b9a8ff', true);
@@ -81202,7 +81393,7 @@ class Game {
 
   
   updateWeakPoints() {
-    const on = !!this.player.equipment.melee?.weakPoint;
+    const on = !!(this.player.equipment.melee?.weakPoint ?? this.player.equipment.gauche?.weakPoint);
     for (const e of this.weaks ?? []) if (e.removed) { this.scene.remove(e.weak.mesh); this.weaks.delete(e); } 
     for (const e of this.enemies) {
       if (!on && !e.weak) continue;
@@ -81427,8 +81618,8 @@ class Game {
     this.dropEnemyAmmo(e);
     this.payKill(e);
     
-    const melee = this.player.equipment.melee;
-    if (melee?.meat && this.hitCtx?.weapon === melee.id) {
+    const melee = this.player.equipment.melee, celle = frappeuse(this.player.equipment, this.hitCtx);
+    if (celle?.meat && this.hitCtx?.weapon === celle.id) {
       const to = this.findLootSpot(e.pos, Math.random() * Math.PI * 2);
       this.pickups.push(new MeatPickup(this, to, { from: e.pos.clone().setY(e.pos.y + 0.5) }));
     }
@@ -82179,6 +82370,56 @@ try {
   if (sansCarte(e)) { ditSansCarte(); throw e; }
   if (!loadRun()) throw e;
   console.error(e); backup(); clearRun(); await flushSave(); location.reload();
+}
+
+
+
+
+
+
+import { slotOf, WEAPONS } from './data/weapons.js';
+
+export const ARMES = ['melee', 'gauche', 'ranged'];
+export const estArme = (it) => ['melee', 'ranged', 'magic'].includes(it?.kind);
+export const deux = (it) => estArme(it) && (it.hands ?? WEAPONS[it.id]?.hands) === 2;
+export const lame = (it) => it?.kind === 'melee' && !deux(it); 
+export const secondeMain = (eq) => eq.gauche ?? eq.ranged ?? null; 
+
+export const frappeuse = (eq, C) => (eq.gauche && C && (C.uid === eq.gauche.uid || C.weapon === eq.gauche.id && C.weapon !== eq.melee?.id) ? eq.gauche : eq.melee); 
+
+
+export function place(eq, it, main = null) {
+  if (!estArme(it)) { const slot = slotOf(it); return { slot, partent: eq[slot] && eq[slot] !== it ? [slot] : [] }; }
+  const ici = (l) => l.filter((k) => eq[k] && eq[k] !== it);
+  if (deux(it)) return { slot: slotOf(it), partent: ici(ARMES) };
+  if (it.kind === 'ranged') return { slot: 'ranged', partent: ici(deux(eq.melee) ? ARMES : ['gauche', 'ranged']) };
+  if (main === 'gauche' && lame(it) && eq.melee && !deux(eq.melee) && eq.melee !== it) return { slot: 'gauche', partent: ici(['gauche', 'ranged']) };
+  return { slot: 'melee', partent: ici(deux(eq.ranged) ? ARMES : ['melee']) };
+}
+
+export function libre(eq, it) {
+  const slot = slotOf(it); if (!estArme(it)) return slot in eq && !eq[slot] ? slot : null;
+  const P = place(eq, it); return P.partent.length ? null : P.slot;
+}
+
+export function accorde(p) {
+  const e = p.equipment, out = [], sort = (k) => { const it = e[k]; if (it) { e[k] = null; p.inventory.push(it); out.push(it); } };
+  if (e.gauche && !lame(e.gauche)) sort('gauche');
+  if (deux(e.melee)) { sort('gauche'); sort('ranged'); } else if (e.gauche && e.ranged) sort('ranged'); else if (deux(e.ranged) && (e.melee || e.gauche)) sort('ranged');
+  if (e.gauche && !e.melee) { e.melee = e.gauche; e.gauche = null; }
+  return out;
+}
+
+
+const CROSSE = new WeakMap();
+export function crosse(gun) {
+  if (!gun) return null; const d = Math.max(6, Math.round((gun.damage ?? 10) * (gun.pellets ?? 1) * 0.3)); let c = CROSSE.get(gun);
+  if (!c || c.damage !== d) {
+    const nom = gun.id === 'kunai' ? 'Coup de kunaï' : gun.model === 'bow' && !gun.magSize ? "Coup d'arc" : 'Coup de crosse';
+    CROSSE.set(gun, c = { id: gun.id, uid: `c${gun.uid}`, kind: 'melee', name: nom, baseName: nom, crosse: true, hands: gun.hands ?? 2, model: gun.model, color: gun.color, sprite: gun.sprite, spriteTurn: gun.spriteTurn, spriteScale: gun.spriteScale, level: gun.level,
+      damage: d, range: 1.7, arc: Math.PI * 0.8, cooldown: 0.55, swingTime: 0.24, hitAt: 0.4, knockback: 15, hitstop: 0.05, shake: 0.12, moveSlow: 0.6, adapt: true, safe: true, noise: 2, bonusSlots: [], combo: null });
+  }
+  return c;
 }
 
 
@@ -88456,6 +88697,7 @@ import { throwCrescent } from './spectre.js';
 import { Batted, Ball, dunk, star } from './batter.js';
 import { maul, pry, pryEcho, nailNear, nailed } from './carpenter.js';
 import { fend, ready, pierce } from './piquier.js';
+import { passage, rebond } from './duo.js';
 import { moveAndCollide, applyGravity, floatGravity } from './physics.js';
 
 export const AIR = {
@@ -88580,7 +88822,7 @@ export class Moves {
   
   gash(p, e, w) {
     const W = w.wound; if (!W || e.ritual || e.dummy || e.iceBlock) return; const n = e.bleed?.wounds && w.open ? w.open : w.cuts;
-    e.openWounds(n, W, Math.max(1, Math.round((p.equipment.melee?.wound ? p.equipment.melee.damage : 12) * W.pct * p.stats.damageMult)), w); this.g.quiver.puff(e.pos.clone().setY(e.pos.y + 0.2), 'sang', 2 + n, 0.5, 0.3);
+    e.openWounds(n, W, Math.max(1, Math.round(([p.equipment.melee, p.equipment.gauche].find((q) => q?.wound && q.id === w.id)?.damage ?? 12) * W.pct * p.stats.damageMult)), w); this.g.quiver.puff(e.pos.clone().setY(e.pos.y + 0.2), 'sang', 2 + n, 0.5, 0.3);
   }
   feast(e, w, ghost) { 
     const b = e.bleed, n = (b?.wounds ?? 0) + (b && b.t > 0 ? 1 : 0); if (!n) return 1; if (ghost) return 1 + n * w.feast;
@@ -88669,7 +88911,7 @@ export class Moves {
       if (e.dead || w.seen.has(e)) continue; const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, d = Math.hypot(dx, dz);
       if (d > w.range + e.radius || !this.reaches(p, w, e)) continue; w.seen.add(e);
       g.strike(p, w, [{ e, kd: { x: Math.sin(dir), z: Math.cos(dir) } }], w.damage);
-      if (w.type === 'bash') { this.shove(p, e, w, dir); continue; }
+      if (w.type === 'pass') passage(p, w, e, dir); if (w.type === 'bash') { this.shove(p, e, w, dir); continue; }
       if (w.type === 'slide') { 
         star(g, e.pos.clone().setY(e.pos.y + 0.3), 1.5); if (!e.dead && this.heavy(e)) w.stopped = true; else this.down(e, w.trip);
         p.comboIdx = 1; p.comboResetT = w.cooldown + p.swingWeapon.comboWindow; continue; 
@@ -88733,7 +88975,7 @@ export class Moves {
     if (bd > 0.55 || p.pos.y - best.pos.y > Math.max(B.up, best.def.barY ?? 0)) return;
     const dmg = st.damage + (st.fallBonus ?? 0) * Math.max(0, st.peakY - p.pos.y), kd = d > 0.05 ? { x: dx / d, z: dz / d } : { x: 0, z: 1 };
     p.plunge = null; p.vy = st.bounce; p.grounded = false; p.attackCd = 0.16; p.sprite.sx = 0.8; p.sprite.sy = 1.25;
-    g.strike(p, st, [{ e: best, kd }], dmg); this.slash(p.pos, p.attackDir, { ...st, range: 1.3 }, 'down');
+    g.strike(p, st, [{ e: best, kd }], dmg); rebond(p, st, best, kd, dmg); this.slash(p.pos, p.attackDir, { ...st, range: 1.3 }, 'down');
   }
 
   
@@ -109309,6 +109551,8 @@ import { FireCone, FlamePatch } from './fireMagic.js';
 import { DragonDash } from './pixelDragon.js';
 import { CURSE_CRIMSON } from './pixelCurse.js';
 import * as son from './bruitsJeu.js'; 
+import { place, accorde, crosse } from './mains.js'; 
+import * as duo from './duo.js'; 
 import { coupDeFeu, estFeu, vide } from './guerre/tirs.js'; 
 
 const anyDown = (input, ...codes) => codes.some((c) => input.down(c));
@@ -109335,10 +109579,12 @@ export class Player {
     this.inventory = (lo.bag ?? []).map(make);
     this.equipment = {
       melee: make(lo.melee),
+      gauche: null, 
       ranged: make(lo.ranged),
       casque: null, plastron: null, jambieres: null, bottes: null, gants: null, 
       trinket: null,
     };
+    if (!game.vrai) accorde(this); 
     
     this.buffs = {};
     this.chainStacks = 0;
@@ -109377,7 +109623,7 @@ export class Player {
     this.group = new THREE.Group();
     this.pivot = new THREE.Group();
     this.pivot.position.y = 0.55;
-    this.group.add(this.pivot);
+    this.group.add(this.pivot); duo.monte(this);
     
     this.whirlFx = new THREE.Group();
     const flat = (g) => g.rotateX(-Math.PI / 2);
@@ -109520,7 +109766,7 @@ export class Player {
     this.recalcule();
   }
   
-  recalcule() { const { swingT, comboIdx } = this; this.onEquipmentChanged(); this.swingT = swingT; this.comboIdx = comboIdx; }
+  recalcule() { const { swingT, comboIdx, second } = this; this.onEquipmentChanged(); this.swingT = swingT; this.comboIdx = comboIdx; this.second = second; }
 
   
   soulWeapon() { return Object.values(this.equipment).find((it) => it?.soulCollect) ?? null; } 
@@ -109813,14 +110059,18 @@ export class Player {
 
   
   
-  equip(item) {
-    const slot = slotOf(item);
-    if (!(slot in this.equipment)) return false;
-    const idx = this.inventory.indexOf(item);
+  
+  equip(item, main = null, force = false) {
+    const E = this.equipment, idx = this.inventory.indexOf(item), deja = Object.keys(E).find((k) => E[k] === item); this.refus = null;
+    if (deja) { 
+      if (!E.gauche || !E.melee || E.melee.kind !== 'melee' || (main === 'gauche' ? deja !== 'melee' : deja !== 'gauche')) return false;
+      [E.melee, E.gauche] = [E.gauche, E.melee]; this.onEquipmentChanged(); return true;
+    }
+    const { slot, partent } = place(E, item, main); if (!(slot in E)) return false;
+    if (!force && partent.length > 1 && this.bagUsed() - (idx >= 0 ? 1 : 0) + partent.length > this.bagMax()) { this.refus = 'Pas assez de place dans ton sac pour ranger tes deux armes.'; return false; }
     if (idx >= 0) this.inventory.splice(idx, 1);
-    const previous = this.equipment[slot];
-    if (previous) this.inventory.push(previous);
-    this.equipment[slot] = item;
+    for (const k of partent) { this.inventory.push(E[k]); E[k] = null; }
+    E[slot] = item;
     this.onEquipmentChanged();
     return true;
   }
@@ -109834,7 +110084,8 @@ export class Player {
   }
 
   onEquipmentChanged() {
-    this.game.gear?.refresh();
+    if (!this.game.vrai) this.ranges = accorde(this); 
+    this.second = null; this.game.gear?.refresh();
     const ratio = this.hp / this.stats.maxHp;
     this.stats = this.computeAllStats();
     this.hp = Math.max(1, Math.round(ratio * this.stats.maxHp));
@@ -109967,7 +110218,7 @@ export class Player {
       this.runT = this.sprinting ? (this.runT ?? 0) + dt : 0; 
       const firing = bow?.auto && input.mouse.right && (bow.mag ?? 0) > 0 && this.reloadT < 0;
       const crouchMult = this.pasAccroupi = this.crouching ? SKILL_FX.accroupiVitesse(g.skills.level('discretion')) : 1; 
-      const mult = crouchMult * (firing ? bow.moveSlow : this.scoping ? (this.equipment.ranged?.scope?.moveSlow ?? 0.5) : this.guarding ? (this.equipment.melee?.parry?.moveSlow ?? 0.5) : this.plunge ? 0.35 : this.swingT >= 0 ? (this.swingStep?.moveSlow ?? 0.45) : drawing ? (g.styles.freeDraw(bow) ? 1 : bow?.moveSlow ?? 1) : this.sprinting ? SPRINT_MULT : 1);
+      const mult = crouchMult * (firing ? bow.moveSlow : this.scoping ? (this.equipment.ranged?.scope?.moveSlow ?? 0.5) : this.guarding ? (duo.parade(this)?.moveSlow ?? 0.5) : this.plunge ? 0.35 : this.swingT >= 0 ? (this.swingStep?.moveSlow ?? 0.45) : drawing ? (g.styles.freeDraw(bow) ? 1 : bow?.moveSlow ?? 1) : this.sprinting ? SPRINT_MULT : 1);
       const sp = this.alpha || this.timeDash || this.chain || this.lapRun || this.tsunami ? 0 : this.stats.moveSpeed * mult * this.moveMult() * (g.passages?.slow(this) ?? 1) * (g.lave?.frein ?? 1) * (this.mirrorT > 0 ? this.mirrorCfg.moveSlow : 1); 
       if (g.suit?.inSpace(this)) g.suit.spaceMove(dt, sp ? mv : { x: 0, z: 0 }, this); 
       else if (NU) NU.glisse(dt, mv, sp); 
@@ -110028,12 +110279,12 @@ export class Player {
 
       
       this.parryCd -= dt;
-      const parry = !bow ? this.equipment.melee?.parry : null;
+      const parry = duo.parade(this);
       const wantGuard = !!parry && !this.stowed && input.mouse.right && this.swingT < 0 && !this.plunge && !this.leap;
       if (wantGuard && !this.guarding) {
         this.guarding = true; this.guardT = 0;
         this.parryArmed = this.parryCd <= 0;      
-        this.parryCd = parry.pressCooldown;
+        this.parryCd = parry.pressCooldown; if (this.equipment.gauche) g.bruits?.joue('heros/tire_lame', null, { v: 0.35, r: 1.35, ecart: 0.25 });
       } else if (!wantGuard) this.guarding = false;
       if (this.guarding) this.guardT += dt;
 
@@ -110096,7 +110347,7 @@ export class Player {
     this.updateImpaled(dt);
     if (this.pendingThen && (this.pendingThen.t -= dt) <= 0) { 
       const { w, step } = this.pendingThen; this.pendingThen = null;
-      if (this.alive && !this.rolling) { this.attackCd = 0; this.startSwing(w, { ...w, ...step }); }
+      if (this.alive && !this.rolling && !(step.duo && !this.equipment.gauche)) { this.attackCd = 0; this.startSwing(w, { ...w, ...step }); }
     }
 
     
@@ -110159,7 +110410,8 @@ export class Player {
         this.pivot.rotation.y = 0; this.pivot.position.z = t < w.dart.from ? -0.35 * (t / w.dart.from) : 0.8;
       } else if (w.type === 'slide') { 
         this.pivot.rotation.y = 2.3; this.pivot.position.z = 0;
-      } else if (['chop', 'quake', 'feast', 'pounce', 'smash', 'maul'].includes(w.type)) {
+      } else if (w.type === 'accroche') duo.accroche(this, w, t, dt); 
+      else if (['chop', 'quake', 'feast', 'pounce', 'smash', 'maul'].includes(w.type)) {
         this.pivot.rotation.y = 0;
         if (t < w.hitAt) { 
           const k = t / w.hitAt;
@@ -110225,7 +110477,7 @@ export class Player {
       if (w.type === 'dashSlash') { this.pivot.rotation.y = -0.9; this.pivot.position.z = 0.2; } 
       const times = w.hitTimes ?? [w.hitAt]; 
       while (this.hitIdx < times.length && t >= times[this.hitIdx]) {
-        this.hitIdx++;
+        this.hitIdx++; if (w.type === 'accroche') { duo.pique(this, w); continue; }
         if (w.type === 'barrage') { 
           const last = this.hitIdx === times.length, side = this.hitIdx % 2 ? 1 : -1;
           const fx = Math.sin(this.attackDir), fz = Math.cos(this.attackDir);
@@ -110289,7 +110541,7 @@ export class Player {
       if (this.bruitCoup && t >= (w.hitAt ?? 0)) { g.makeNoise(this.pos, this.bruitCoup); this.bruitCoup = 0; }
       if (this.swingT >= 1) {
         this.swingT = -1;
-        if (w.then) this.pendingThen = { w: this.swingWeapon, step: w.then, t: w.then.gap ?? 0 }; 
+        const apres = w.then && duo.suite(this, w); if (apres) this.pendingThen = { w: this.swingWeapon, step: apres, t: apres.gap ?? 0 }; 
         if (w.riseAfter && (this.swingHits > 0 || input.mouse.left)) { 
           const up = w.combo[2]; this.pendingThen = { w: this.swingWeapon, step: { ...up, comboIndex: null }, t: 0 };
           this.comboIdx = 3; this.comboResetT = up.cooldown + w.comboWindow;
@@ -110320,10 +110572,11 @@ export class Player {
       this.pivot.rotation.y += (this.idleAngle() - this.pivot.rotation.y) * Math.min(1, dt * 12);
       this.pivot.position.z += (0 - this.pivot.position.z) * Math.min(1, dt * 15);
     }
-    const chopping = this.swingT >= 0 && (this.swingStep?.type === 'chop' || ['rise', 'lob', 'plant', 'rip', 'quake', 'feast', 'pounce', 'smash', 'maul', 'pry', 'hurl'].includes(this.swingStep?.type));
+    const chopping = this.swingT >= 0 && (this.swingStep?.type === 'chop' || ['rise', 'lob', 'plant', 'rip', 'quake', 'feast', 'pounce', 'smash', 'maul', 'pry', 'hurl', 'accroche'].includes(this.swingStep?.type));
     const pitch = chopping ? this.chopPitch : this.pin && this.swingT < 0 ? PLANT_PITCH : this.plunge ? (this.plunge.poise > 0 ? -Math.PI / 2 : Math.PI / 2) : this.leap ? -Math.PI / 2 : this.dive?.step.pike ? 0.6 : 0; 
     if (chopping) this.pivot.rotation.x = pitch; 
     else this.pivot.rotation.x += (pitch - this.pivot.rotation.x) * Math.min(1, dt * 20);
+    duo.anime(this, dt); 
 
     
     const drawingNow = this.drawT >= 0 && ranged && (ranged.chargeTime ?? 0) >= 0.2; 
@@ -110388,6 +110641,7 @@ export class Player {
         if (k >= 0) { s.spin = (s.flip ? -1 : 1) * Math.min(1, k) * Math.PI * 2; this.pivot.visible = false; }
       }
       if (this.swingT >= 0 && this.swingStep?.type === 'slide') s.spin = (s.flip ? -1 : 1) * 1.4 * Math.min(1, this.swingT / 0.15, (1 - this.swingT) / 0.15); 
+      if (this.swingT >= 0 && this.swingStep?.salto) s.spin = (s.flip ? -1 : 1) * Math.PI * 2 * Math.min(1, this.swingT / 0.85); 
       if (this.hurtT > 0) s.play('hit');
       else s.play(moving && !W?.vole && !NU ? 'run' : 'idle');
       s.speed = this.sprinting ? 1.6 : this.crouching ? Math.max(0.6, this.pasAccroupi ?? 0) : 1;
@@ -110406,7 +110660,7 @@ export class Player {
     const hidden = (this.alpha && this.alpha.t < this.alpha.step.every * 0.45) 
       || !!this.burrow; 
     s.mesh.visible = blink && !hidden;
-    this.group.visible = blink && !hidden && !this.stowed; 
+    this.group.visible = blink && !hidden && !this.stowed; duo.visible(this); 
     this.updateBells(dt);
 
     
@@ -110431,8 +110685,9 @@ export class Player {
   
   
   attack(slot) {
-    const w = this.equipment[slot];
+    const w = this.equipment[slot] ?? (slot === 'melee' && !this.game.vrai ? crosse(this.equipment.ranged) : null); 
     if (!w) return; 
+    const paire = duo.coups(this, w), enAir = paire?.airAttack ?? w.airAttack; 
 
     
     
@@ -110441,10 +110696,10 @@ export class Player {
     if (w.aerial && sol && this.grounded && this.comboIdx > 2) this.comboIdx = 0; 
     if (w.combo?.[this.comboIdx]?.type === 'rip' && this.pin?.w !== w && !w.combo[this.comboIdx].then?.sun) this.comboIdx = 0; 
     if (w.combo?.[this.comboIdx]?.type === 'pry' && !this.game.moves.nailed(this, w.combo[this.comboIdx].range + 0.4)) this.comboIdx = 0; 
-    if (air && w.airAttack?.type === 'dive') return this.startDive(w, { ...w, ...w.airAttack, facon: 'plongeon' });
-    const twirl = ['twirl', 'volley', 'drop', 'smash'].includes(w.airAttack?.type); 
+    if (air && enAir?.type === 'dive') return this.startDive(w, { ...w, ...w.airAttack, facon: 'plongeon' });
+    const twirl = ['twirl', 'volley', 'drop', 'smash'].includes(enAir?.type); 
     if (air && twirl && !this.twirl) { this.comboIdx = 0; return this.startSwing(w, { ...w, ...w.airAttack, facon: 'plongeon', ...(w.airAttack.volley ? { type: 'volley' } : w.airAttack.down ? { type: 'throw' } : w.airAttack.type === 'smash' ? {} : { type: 'spin', twirl: true }) }); }
-    if (air && w.airAttack && !twirl) return this.startPlunge(w, { ...w, ...w.airAttack, facon: 'plongeon' });
+    if (air && enAir && !twirl) return this.startPlunge(w, { ...w, ...enAir, facon: 'plongeon' });
     if (this.sprinting && w.sprintAttack && !flow && !air) {
       this.comboIdx = 0; 
       return this.startSwing(w, { ...w, ...w.sprintAttack, facon: 'course' });
@@ -110466,9 +110721,9 @@ export class Player {
       }
     }
 
-    const steps = w.combo ?? [{}];
+    const steps = paire?.combo ?? w.combo ?? [{}];
     if (this.comboResetT <= 0) this.comboIdx = 0;
-    const step = { ...w, ...steps[this.comboIdx % steps.length], comboIndex: this.comboIdx };
+    const step = { ...w, comboIndex: this.comboIdx, ...steps[this.comboIdx % steps.length] };
     this.comboIdx = (this.comboIdx + 1) % steps.length;
     this.comboResetT = step.cooldown + (w.comboWindow ?? 0.4);
     this.startSwing(w, step);
@@ -110545,8 +110800,8 @@ export class Player {
     this.showWeapon(w);
     this.dashFrom = this.pos.clone(); 
     if (step.invuln) this.invuln = Math.max(this.invuln, step.swingTime * (step.dash?.to ?? 1) + 0.05);
-    if (step.adapt) this.game.moves.start(this, step);
-    else if (step.type === 'slashX') this.game.effects.slashLine(this.pos, this.attackDir, step, step.tilt);
+    if (step.adapt) this.game.moves.start(this, step); duo.lance(this, w, step); if (step.salto) duo.saute(this);
+    if (step.adapt) {   } else if (step.type === 'slashX') this.game.effects.slashLine(this.pos, this.attackDir, step, step.tilt);
     else if (step.type !== 'thrust' && step.type !== 'dashSlash' && step.type !== 'chop' && step.type !== 'barrage') this.game.effects.swingArc(this.pos, this.attackDir, step);
   }
 
@@ -110670,7 +110925,7 @@ export class Player {
     this.attackCd = st.cooldown;
     this.sprite.sx = 1.3; this.sprite.sy = 0.7;
     if (st.grow) st.radius += Math.min(st.growMax, st.grow * fall);
-    this.game.resolvePlunge(this, st, damage); this.game.bruits?.joue('armes/ecrase', null, { v: Math.min(1, 0.4 + st.radius * 0.15 + fall * 0.05) * (st.lightning || st.yellowBolt ? 0.6 : 1), r: st.radius > 2.5 ? 0.88 : 1.05 });
+    this.game.resolvePlunge(this, st, damage); duo.plonge(this, this.swingWeapon, st, damage); this.game.bruits?.joue('armes/ecrase', null, { v: Math.min(1, 0.4 + st.radius * 0.15 + fall * 0.05) * (st.lightning || st.yellowBolt ? 0.6 : 1), r: st.radius > 2.5 ? 0.88 : 1.05 });
     if (st.crater) crater(this.game, this.pos, st.radius);
     if (st.adapt) { 
       const g = this.game, pc = BONUSES.lameJumelle?.pct ?? 1;
@@ -111078,11 +111333,11 @@ export class Player {
   
   
   guardHit(n, source) {
-    const parry = this.equipment.melee?.parry;
+    const parry = duo.parade(this);
     if (!this.guarding || !parry) return n;
     const g = this.game;
     if (this.parryArmed && this.guardT <= parry.window) {
-      this.parryArmed = false; this.guarding = false;
+      this.parryArmed = false; this.guarding = false; if (this.equipment.gauche) this.renvoiA = g.time; 
       g.effects.floater('Parade !', this.pos, '#ffd36b', true); g.bruits.joue('heros/parade_parfaite', null);
       g.style?.onParry();
       g.effects.sparks(this.pos.clone().setY(this.pos.y + 0.7), 0xffe2a8, 14);
@@ -111097,7 +111352,8 @@ export class Player {
 
   
   riposte(source, parry) {
-    const w = this.equipment.melee;
+    const w = this.equipment.melee; if (source?.pos && !parry.teleportBehind) this.aimFacing = Math.atan2(source.pos.x - this.pos.x, source.pos.z - this.pos.z);
+    if (w?.kind !== 'melee') { duo.riposteSeule(this, parry); return void this.game.effects.floater('Critique ×' + parry.critMult, this.pos.clone().setY(this.pos.y + 0.6), '#ffd36b', true); } 
     if (parry.teleportBehind && source?.pos && !source.dead && this.teleportBehind(source)) { 
       this.attackCd = 0; this.comboIdx = 0;
       const step = parry.backstabStep;
@@ -111105,7 +111361,7 @@ export class Player {
       this.game.effects.floater('Dans le dos ! ×' + parry.critMult, this.pos.clone().setY(this.pos.y + 0.6), '#ffd36b', true);
       return;
     }
-    const base = { ...w, ...(parry.step ?? w.combo?.[0] ?? {}) };
+    const base = { ...w, ...((this.equipment.gauche && !w.parry ? null : parry.step) ?? w.parry?.step ?? w.combo?.[0] ?? {}) };
     if (source?.pos) this.aimFacing = Math.atan2(source.pos.x - this.pos.x, source.pos.z - this.pos.z); 
     this.attackCd = 0; this.comboIdx = 1; this.comboResetT = 1; 
     this.startSwing(w, { ...base, name: 'Riposte', facon: 'riposte', damage: base.damage * parry.critMult, crit: true, big: true, cooldown: 0.25 });
@@ -111215,7 +111471,7 @@ export class PortailFenetre {
     const theme = lvl.floors.find((f) => f.tiles)?.tiles, TH = TILE_THEMES[theme], dir = TH && theme !== '0x72' ? TH.dir : PACK_DIR, wall = TH?.wall ?? 'wall_mid';
     const mobs = this.ennemis(lvl).map((m, i) => `<img class="lmob${GRAND.has(m) ? ' big' : ''}" data-m="${m}" src="${this.image(m, this.pas)}" style="left:${12 + i * 15}%" alt="">`).join('');
     const cap = (n) => Math.min(WEAPON_LEVELS.max, n), hi = Math.max(...lvl.floors.map((f) => f.weaponLevels?.[1] ?? 1)), lo = Math.min(...lvl.floors.filter((f) => !f.tutorial).map((f) => f.weaponLevels?.[0] ?? 1));
-    const rec = cap(hi + D.weaponLevel), eq = g.player.equipment, power = Math.max(eq.melee?.level ?? 1, eq.ranged?.level ?? 1);
+    const rec = cap(hi + D.weaponLevel), eq = g.player.equipment, power = Math.max(eq.melee?.level ?? 1, eq.gauche?.level ?? 1, eq.ranged?.level ?? 1);
     const nodes = DIFFICULTIES.map((d) => `<button type="button" class="lnode${d.id === diff ? ' cur' : ''}${d.id <= best ? ' done' : ''}${d.id < diff ? ' past' : ''}" data-diff="${d.id}" style="--dc:${d.color}" aria-label="Difficulté ${ROMAIN[d.id - 1]}">${ROMAIN[d.id - 1]}</button>`).join('<span class="lbar"></span>');
     const vus = discovered(), armes = levelLoot(lvl), mats = levelArmors(lvl); 
     const lot = (ok, nom, src) => `<div class="lslot ${ok ? 'known' : 'unknown'}" ${bulle(ok ? nom : 'Pas encore trouvé')}><img src="${src}" alt="" draggable="false">${ok ? '' : '<b>?</b>'}</div>`;
@@ -111663,6 +111919,7 @@ import { activeBonuses } from './items.js';
 import { BONUSES } from './data/bonuses.js';
 import { bagFx } from './outfit.js';
 import { impact } from './bruitsJeu.js';
+import { renvoie } from './duo.js';
 
 let GEO = new THREE.BoxGeometry(0.06, 0.06, 0.7);
 const MAT = new THREE.MeshLambertMaterial({ color: 0xe8d9b0, emissive: 0x553311 });
@@ -111865,7 +112122,7 @@ export class EnemyShot {
     }
     const dx = p.pos.x - this.pos.x, dz = p.pos.z - this.pos.z, r = this.cfg.radius + p.radius;
     if (p.alive && dx * dx + dz * dz < r * r && Math.abs(p.pos.y + 0.8 - this.pos.y) < 1.2) {
-      const C = this.cfg; g.damagePlayer(this.damage, this.owner, C.trait || C.rock || C.bolt || C.bubble || C.shadow ? null : 'feu'); if (this.cfg.encre) { p.scaredT = g.time + this.cfg.encre.dur; g.effects.floater('Encre', p.pos, '#8d5a9e'); g.effects.sparks(p.pos.clone().setY(p.pos.y + 0.8), 0x1f1833, 22); } 
+      const C = this.cfg; g.damagePlayer(this.damage, this.owner, C.trait || C.rock || C.bolt || C.bubble || C.shadow ? null : 'feu'); if (p.renvoiA === g.time && renvoie(p, this)) return;   if (this.cfg.encre) { p.scaredT = g.time + this.cfg.encre.dur; g.effects.floater('Encre', p.pos, '#8d5a9e'); g.effects.sparks(p.pos.clone().setY(p.pos.y + 0.8), 0x1f1833, 22); } 
       return this.explode();
     }
     if (dx * dx + dz * dz < 2.2) g.style.rate(this, 1.5); 
@@ -116946,7 +117203,7 @@ function planete(L) {
 
 import * as THREE from 'three';
 import { SAC } from '../data/sac.js';
-import { slotOf } from '../data/weapons.js';
+import { libre } from '../mains.js';
 import { ammoMax } from '../outfit.js';
 
 const V = new THREE.Vector3();
@@ -116954,7 +117211,7 @@ export class Aimant {
   constructor(sac) { this.sac = sac; this.t = 0; this.n = 0; }
   veut(q) {
     const g = this.sac.g, p = g.player; if (q.taken || q.wait || q.fall || !q.tryCollect || q.from && q.flyT < 1) return false;
-    if (q.item) return slotOf(q.item) in p.equipment && !p.equipment[slotOf(q.item)] || p.bagUsed() < p.bagMax() || this.sac.actif('broyeur') && this.sac.broyeur.vise(q.item);
+    if (q.item) return !!libre(p.equipment, q.item) || p.bagUsed() < p.bagMax() || this.sac.actif('broyeur') && this.sac.broyeur.vise(q.item);
     if (q.ammoId) { const n = p.ammo[q.ammoId] ?? 0; return n < ammoMax(q.ammoId) && (n > 0 || p.quiverTypes().includes(q.ammoId) || this.sac.fourreau(q.ammoId) || p.bagUsed() < p.bagMax()); }
     return true;
   }
@@ -119571,6 +119828,7 @@ import { pico } from './data/icones.js';
 import { eclat, Taille } from './filons.js';
 import { BAYER } from './formes.js';
 import { chauffe, nappe } from './liquides.js';
+import { frappeuse } from './mains.js';
 import { moveAndCollide } from './physics.js';
 import { PALS } from './quiver.js';
 
@@ -119661,7 +119919,7 @@ export class Sertis {
   
   mort(e) {
     const g = this.g; if (e.dummy || e.def?.id === 'barrage') return; if (this.sable?.reste > 0.5) { this.dit(`${pico('cr-sablier')} Sable arrêté`, haut(this.p.pos, 0.5), '#ffd05a', true); g.quiver.puff(haut(this.p.pos, 0.8), 'ambre', 8, 0.9, 0.8); this.sable = null; }
-    const w = this.p.equipment.melee; if (!w || !this.arme.has('ossombre') || g.hitCtx?.weapon !== w.id) return; const L = g.level, y = L.groundAt(e.pos.x, e.pos.z); if (!Number.isFinite(y) || y < -20 || e.fall) return;
+    const w = frappeuse(this.p.equipment, g.hitCtx); if (!w || !sertisDe(w).includes('ossombre') || g.hitCtx?.weapon !== w.id) return; const L = g.level, y = L.groundAt(e.pos.x, e.pos.z); if (!Number.isFinite(y) || y < -20 || e.fall) return;
     while (this.tas.length >= S.ossombre.max) this.ote(this.tas.shift()); const { G, cotes } = tasOs(); G.position.set(e.pos.x, y - 0.02, e.pos.z); g.scene.add(G); G.scale.setScalar(0.05); this.tas.push({ G, cotes, t: 0, ferme: -1, d: Math.max(this.last.d, w.damage ?? 8), w }); g.quiver.puff(haut(G.position, 0.2), 'os', 5, 0.6, 0.5);
   }
   ote(o) { this.g.scene.remove(o.G); }
@@ -119705,16 +119963,16 @@ export class Sertis {
   }
 
   update(dt) {
-    const g = this.g, p = this.p, Q = p.equipment; this.arme.clear(); this.armure.clear(); for (const id of sertisDe(Q.melee)) this.arme.add(id); for (const it of Object.values(Q)) if (it?.kind === 'armor') for (const id of sertisDe(it)) this.armure.add(id); if (this.arme.has('braisine')) chauffe(g, 'lave'); 
+    const g = this.g, p = this.p, Q = p.equipment; this.arme.clear(); this.armure.clear(); for (const id of [...sertisDe(Q.melee), ...sertisDe(Q.gauche)]) this.arme.add(id); for (const it of Object.values(Q)) if (it?.kind === 'armor') for (const id of sertisDe(it)) this.armure.add(id); if (this.arme.has('braisine')) chauffe(g, 'lave'); 
     
     const M = p.weaponModel, tenue = M && p.shownWeapon && (p.shownWeapon === Q.melee || p.shownWeapon.uid === Q.melee?.uid); for (const [id, m] of Object.entries(this.gemmes)) if (m.parent && !this.arme.has(id)) m.removeFromParent(); 
-    if (tenue && this.arme.size && !M.userData.upright) [...this.arme].forEach((id, k) => { const m = (this.gemmes[id] ??= (() => { const T = new Taille(); T.bille(V(0, 0, 0), 0.105, { n: 6, m: 3, ton: 1 }); const G = T.finir(id); G.userData.gemme = true; return G; })()); if (m.parent !== M) M.add(m); m.position.set(0, 0.05, 0.42 + k * 0.24); m.rotation.y = g.time * 1.5; });
+    if (tenue && this.arme.size && !M.userData.upright) [...this.arme].forEach((id, k) => { const M = sertisDe(Q.melee).includes(id) ? p.weaponModel : p.model2; if (!M) return; const m = (this.gemmes[id] ??= (() => { const T = new Taille(); T.bille(V(0, 0, 0), 0.105, { n: 6, m: 3, ton: 1 }); const G = T.finir(id); G.userData.gemme = true; return G; })()); if (m.parent !== M) M.add(m); m.position.set(0, 0.05, 0.42 + k * 0.24); m.rotation.y = g.time * 1.5; });
     const N = S.noctelle; if (this.arme.has('noctelle')) { this.phase += dt; if (this.phase >= N.phase) { this.phase = 0; this.nuit = !this.nuit; g.bruits?.joue(this.nuit ? 'magie/ombre_tir' : 'magie/lumiere', null, { v: 0.45 }); g.effects.shockwave(haut(p.pos, 0.05), 1.3, this.nuit ? 0x925ade : 0xffd24a); g.effects.sparks(haut(p.pos, 1.9), this.nuit ? 0x925ade : 0xffd24a, 8); } } else { this.nuit = false; this.phase = 0; }
     if (this.arme.has('braisine')) { if ((this.tiede += dt) > S.braisine.froid && this.chaud > 0) { this.chaud--; this.tiede = S.braisine.froid - 0.8; } } else this.chaud = 0;
-    const ch = this.chaud / S.braisine.coups, jour = this.arme.has('noctelle'); if (tenue && (ch > 0 || jour || this.teint)) M.traverse((o) => { 
-      const m = o.material; if (!o.isMesh || !m?.emissive || m.userData.shared || o.parent?.userData.gemme || o.userData.gemme) return; const D = (m.userData.avant ??= { c: m.color.clone(), e: m.emissive.clone(), i: m.emissiveIntensity }); m.color.copy(D.c); m.emissive.copy(D.e); m.emissiveIntensity = D.i;
-      if (ch > 0) { m.color.multiply(teinte.setRGB(1, 1 - 0.72 * ch, 1 - 0.93 * ch)); m.emissive.setRGB(1, 0.75 - 0.35 * ch, 0.5 - 0.45 * ch); m.emissiveIntensity = 0.3 + 0.75 * ch + (ch >= 1 ? 0.3 * Math.max(0, Math.sin(g.time * 14)) : 0); }
-      else if (jour) { m.color.multiply(teinte.set(this.nuit ? 0x7a48d8 : 0xffd868)); m.emissive.set(this.nuit ? 0x7a3aff : 0xffc040); m.emissiveIntensity = 0.55; }
+    const ch = this.chaud / S.braisine.coups, jour = this.arme.has('noctelle'); if (ch > 0 || jour || this.teint) for (const [arme, modele] of [[Q.melee, tenue ? M : null], [Q.gauche, p.model2]]) modele?.traverse((o) => { 
+      const m = o.material; if (!o.isMesh || !m?.emissive || m.userData.shared || o.parent?.userData.gemme || o.userData.gemme) return; const D = (m.userData.avant ??= { c: m.color.clone(), e: m.emissive.clone(), i: m.emissiveIntensity }); m.color.copy(D.c); m.emissive.copy(D.e); m.emissiveIntensity = D.i; const C = sertisDe(arme);
+      if (ch > 0 && C.includes('braisine')) { m.color.multiply(teinte.setRGB(1, 1 - 0.72 * ch, 1 - 0.93 * ch)); m.emissive.setRGB(1, 0.75 - 0.35 * ch, 0.5 - 0.45 * ch); m.emissiveIntensity = 0.3 + 0.75 * ch + (ch >= 1 ? 0.3 * Math.max(0, Math.sin(g.time * 14)) : 0); }
+      else if (C.includes('noctelle')) { m.color.multiply(teinte.set(this.nuit ? 0x7a48d8 : 0xffd868)); m.emissive.set(this.nuit ? 0x7a3aff : 0xffc040); m.emissiveIntensity = 0.55; }
     }); this.teint = ch > 0 || jour;
     if (ch >= 1 && Math.random() < dt * 14) g.effects.sparks(V(p.pos.x + Math.sin(p.facing) * (0.6 + Math.random() * 0.7), p.pos.y + 0.6, p.pos.z + Math.cos(p.facing) * (0.6 + Math.random() * 0.7)), 0xff9c2c, 1);
     const im = disque(), pas = this.phase < 0.4 ? this.phase / 0.4 : 1, f = Math.round((this.nuit ? pas : 1 - pas) * 8); this.flotte('disque', jour, im[f], 1.2, 1.2, 0, 2.95 + Math.sin(g.time * 2) * 0.06);
@@ -121995,6 +122253,7 @@ import { readSave, writeSave, removeSave } from './save.js';
 import { discovered } from './discovery.js';
 import { createItem, freshUid, objetSain } from './items.js';
 import { WEAPONS, WEAPON_LEVELS, weaponDefFor, slotOf } from './data/weapons.js';
+import { libre as placeLibre } from './mains.js';
 import { ARMOR_MATERIALS, ARMOR_SLOT_IDS, MATERIAL, armorDef } from './data/armors.js';
 import { RARITIES, RARITY, rarityOf } from './data/rarities.js';
 import { LEVELS, levelLoot, levelArmors } from './levels/index.js';
@@ -122118,7 +122377,7 @@ export class Shop {
   buy(k) {
     const g = this.game, p = g.player, it = k === 'unseen' ? this.unseen : this.stock[k];
     if (!it) return 'Déjà vendu.';
-    const o = { ...it, uid: freshUid() }, ou = slotOf(o), libre = ou in p.equipment && !p.equipment[ou], gold = this.price(k);
+    const o = { ...it, uid: freshUid() }, ou = slotOf(o), libre = !!placeLibre(p.equipment, o), gold = this.price(k);
     if (!libre && p.bagUsed() >= p.bagMax()) return 'Ton sac est plein. Fais de la place et reviens.';
     if (g.purse.gold < gold) return "Pas assez d'argent. Le métal, ça se paie.";
     if (libre) p.equip(o); else { o.neuf = 1; p.inventory.push(o); }
@@ -125520,7 +125779,7 @@ export class Styles {
   get p() { return this.g.player; }
   tier(k) { return this.g.gear?.tier(k) ?? 0; }
   
-  all() { const e = this.p.equipment; return new Set([...activeBonuses(e.melee), ...activeBonuses(e.ranged)]); }
+  all() { const e = this.p.equipment; return new Set([...activeBonuses(e.melee), ...activeBonuses(e.gauche), ...activeBonuses(e.ranged)]); }
   has(id) { return this.on.has(id); }
   sty(e) { this.touchedOnes.add(e); return (e.sty ??= {}); }
   say(t, pos, c, big = false) { this.g.effects.floater(SIGNS[t] ? `${pico(SIGNS[t])} ${t}` : t, pos, c, big); }
@@ -125687,7 +125946,7 @@ export class Styles {
     const k = Math.min(n, magOf(gun) - gun.mag); if (k <= 0) return 0; gun.mag += k; return k;
   }
   atk() {
-    const BN = activeBonuses(this.p.equipment.melee); let m = 1;
+    const E = this.p.equipment, BN = E.gauche ? new Set([...activeBonuses(E.melee), ...activeBonuses(E.gauche)]) : activeBonuses(E.melee); let m = 1;
     if (BN.has('celerite')) m *= B.celerite.atk;
     if (this.fast.n && BN.has('rafale')) m *= 1 + this.fast.n * B.rafale.per;
     if (this.dance > 0 && BN.has('danseLames')) m *= B.danseLames.atk;
@@ -128676,6 +128935,7 @@ import { ARTS_EAU } from './data/tresors.js';
 import { PREMISES_ORDER } from './data/commerce.js';
 import { CARGO } from './data/jobs.js';
 import { WEAPONS, WEAPON_LEVELS, weaponDefFor, slotOf } from './data/weapons.js';
+import { libre, lame } from './mains.js';
 import { RARITIES, RARITY } from './data/rarities.js';
 import { ammoMax } from './outfit.js';
 import { createItem, rerollBonusSlot } from './items.js';
@@ -128933,11 +129193,11 @@ export class TestMenu {
     if (!this.picks.length && !style) return;
     const items = this.picks.length ? this.picks.map((p) => createItem(this.defOf(p), { level: p.level, rarity: p.rarity })) : styleWeapons(style);
     if (style) for (const it of items) fullStyle(it, style);
-    const old = keep ? [player.equipment.melee, player.equipment.ranged, ...player.inventory].filter(Boolean) : [];
-    player.equipment.melee = null; player.equipment.ranged = null; player.inventory = [];
+    const E = player.equipment, old = keep ? [E.melee, E.gauche, E.ranged, ...player.inventory].filter(Boolean) : [];
+    E.melee = E.gauche = E.ranged = null; player.inventory = []; if (items.length === 2 && items.every(lame)) E.gauche = items.pop(); 
     for (const it of items) {
-      const slot = slotOf(it);
-      if (!player.equipment[slot]) player.equipment[slot] = it;
+      const slot = slotOf(it), ou = it.kind === 'armor' ? !E[slot] && slot : libre(E, it) ?? (slot === 'melee' && E.gauche && !E.melee ? slot : null); 
+      if (ou) E[ou] = it;
       else if (player.inventory.length < player.bagMax()) player.inventory.push(it);
     }
     player.inventory.push(...old.slice(0, Math.max(0, player.bagMax() - player.inventory.length)));
@@ -132217,7 +132477,7 @@ export class Tutorial {
     this.game = game; const p = game.player;
     this.flags = { inventory: false }; 
     this.moved = 0; this.sprintT = 0; this.t = 0; this.roule = this.tire = this.baisse = this.carte = false;
-    this.last = p.pos.clone(); this.potions = p.potions; this.fleches = null; this.surCarte = game.settings.get('mapOver');
+    this.last = p.pos.clone(); this.potions = p.potions; this.munitions = null; this.surCarte = game.settings.get('mapOver');
     
     this.salles = salles.map((s) => ({ ...s, pas: s.pas.map((q) => ({ ...q })), ennemis: game.enemies.filter((e) => !e.dummy && this.inZone(e.pos, s.ici)), vue: false }));
     this.n = 0; this.montre = '';
@@ -132255,7 +132515,7 @@ export class Tutorial {
     switch (q.fait) {
       case 'move': return this.moved > 4;
       case 'sprint': return this.sprintT > 0.6;
-      case 'clear': return s.ennemis.every(parti) || q.arc && this.tire && !(p.ammo?.fleche > 0); 
+      case 'clear': return s.ennemis.every(parti) || q.tir && this.tire && !(this.reste(p) > 0); 
       case 'climb': return this.inZone(p.pos, s.ici) && p.grounded && p.pos.y > 0.95 && this.haut(p.pos) || this.ouvert(s);
       case 'open': return this.ouvert(s);
       case 'roll': return this.roule;
@@ -132272,6 +132532,7 @@ export class Tutorial {
       default: return false;
     }
   }
+  reste(p) { const a = p.equipment.ranged?.ammo; return a ? p.ammo?.[a] ?? 0 : 0; } 
   haut(pos) { return '12'.includes(this.game.level.char(Math.floor(pos.x / TILE), Math.floor(pos.z / TILE))); } 
   ouvert(s) { return this.game.chests.some((c) => c.opened && this.inZone(c.pos, s.ici)); }
 
@@ -132281,7 +132542,7 @@ export class Tutorial {
     const d = Math.hypot(p.pos.x - this.last.x, p.pos.z - this.last.z); if (d < 3) this.moved += d; this.last.copy(p.pos);
     if (p.sprinting && d > 0.01) this.sprintT += dt;
     if (p.rolling) this.roule = true; if (p.crouching) this.baisse = true;
-    const f = p.ammo?.fleche ?? 0; if (this.fleches !== null && f < this.fleches) this.tire = true; this.fleches = f; 
+    const f = this.reste(p); if (this.munitions !== null && f < this.munitions) this.tire = true; this.munitions = f; 
     if (g.settings.get('mapOver') !== this.surCarte) { this.surCarte = !this.surCarte; this.carte = true; }
     if (p.fall && !p.bulle) p.bulle = this.filet ??= { prend: (n, source) => !source }; else if (!p.fall && p.bulle === this.filet) p.bulle = null; 
     let neuf = false;
@@ -145340,6 +145601,8 @@ const q0 = (i) => Math.round(i * 7);
 #inventory .dslot { position: relative; display: grid; place-items: center; }
 #inventory .dslot > small { position: absolute; left: 50%; top: -9px; z-index: 3; transform: translateX(-50%); } #inventory .dslot > small.clic { top: -22px; line-height: 0; } #inventory .clic img { width: calc(11px * var(--pn)); image-rendering: pixelated; }
 #inventory :is(.ds-melee, .ds-ranged) .slot { width: 100px; height: 100px; } #inventory .ds-ammo .slot { width: 84px; height: 84px; }
+ 
+#inventory .slot.prise > * { opacity: 0.34; filter: grayscale(0.75); } #inventory .slot.prise .badge, #inventory .slot.prise .lvl { display: none; }
 #inventory .ammo-slot.incompatible { filter: drop-shadow(0 0 0 #ff5a4a) drop-shadow(0 0 3px #ff5a4a); }
  
 #inventory .pasts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
