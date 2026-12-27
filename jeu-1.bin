@@ -81,6 +81,8 @@
             <div class="dslot ds-gants"><div class="slot" data-slot="gants" data-icon="Gants"></div><div class="gslot" data-gear="glove" data-icon="Outils"></div></div>
             <div class="dslot ds-jambieres"><div class="slot" data-slot="jambieres" data-icon="Jambes"></div><div class="gslot" data-gear="froid" data-icon="Froid"></div></div>
             <div class="dslot ds-ammo"><div class="slot ammo-slot" id="ammoslot" data-icon="Munit."></div><small>T</small></div>
+            <div class="dslot ds-rd"><div class="slot rech" data-rech="melee"></div><small></small></div>
+            <div class="dslot ds-rg"><div class="slot rech" data-rech="ranged"></div><small></small></div>
             <div class="dslot ds-bottes"><div class="slot" data-slot="bottes" data-icon="Bottes"></div><div class="gslot" data-gear="chaud" data-icon="Chaud"></div></div>
           </div>
           <div id="armortotal" class="pasts"></div>
@@ -31869,7 +31871,7 @@ const FAIT = {
   roulade: ['bouger', 'roulade', 'Roulade', 'Rien ne te touche tant qu\'elle dure.'],
   courir: ['bouger', 'course', 'Courir', 'Garde la touche enfoncÃ©e. Plus rapide, mais plus bruyant.'],
   accroupir: ['bouger', 'glisse', 'S\'accroupir', 'Plus lent, mais on te repÃ¨re de moins loin. Encore une fois pour te relever.'],
-  recharger: ['combat', 'chargeur', 'Recharger', 'Si tu es tombÃ© : recommencer l\'Ã©tage.'],
+  recharger: ['combat', 'boucle', 'Changer d\'arme', 'Prend tes armes de rechange. Encore une fois : tu reviens aux premiÃ¨res. GardÃ©e enfoncÃ©e : recharger. Si tu es tombÃ© : recommencer l\'Ã©tage.'],
   munition: ['combat', 'fleche', 'Changer de munition', 'Une autre sorte de flÃ¨ches ou de carreaux.'],
   forme: ['combat', 'double', 'Changer de forme', 'Le Sceptre des sables : pierre ou sable.', sceptre],
   potion: ['objets', 'fiole', 'Boire une potion', 'Te rend de la vie. Elles se rachÃ¨tent Ã  la taverne.'],
@@ -37216,7 +37218,7 @@ export const PAQUETS = {
   gens: { pioche: {v:[[0.3,0.3685],[0.7185,0.3589],[1.1274,0.3758],[1.5532,0.2808]]}, cristaux: {v:[[1.884,0.5468],[2.4808,0.5927]]}, pieces: {v:[[3.1236,0.2783],[3.4519,0.2667]]}, quai: {v:[[3.7686,0.669]]} },
   grimoire: { couture: {v:[[0.3,0.41],[0.76,0.47],[1.28,0.37],[1.7,0.44]]}, cousu: {v:[[2.19,0.6883],[2.9283,0.6896],[3.6679,0.6876]]}, eveil: {v:[[4.4054,3.0089]]} },
   guerre: { canonnade: {v:[[0.3,2.5787],[2.9287,2.5643],[5.543,2.561],[8.1539,2.5503]]}, loin: {v:[[10.7543,2.3809],[13.1851,2.3606],[15.5957,2.3679]]}, obus_loin: {v:[[18.0136,1.6856],[19.7493,1.6456],[21.4449,1.5876]]}, siffle: {v:[[23.0825,1.5594],[24.6919,1.56],[26.3019,1.56],[27.9119,1.56]]}, obus: {v:[[29.5219,2.5082],[32.0801,2.511],[34.641,2.508],[37.199,2.4366],[39.6857,2.5178]]}, obusier: {v:[[42.2535,1.9586],[44.2621,1.9422]]}, fusee: {v:[[46.2543,2.15],[48.4542,2.15]]}, sirene: {v:[[50.6542,4.3843]]}, meche: {v:[[55.0885,2.06]],b:1}, pose: {v:[[57.2585,0.92]]}, fil: {v:[[58.2285,1.9688]]}, souleve: {v:[[60.2473,0.599]]}, brancard: {v:[[60.8963,0.52]]}, pris: {v:[[61.4663,0.7627]]}, grille: {v:[[62.279,2.2234]]}, tranchee: {v:[[64.5523,7.86]],b:1} },
-  heros: { pas_pierre: {v:[[0.3,0.1113],[0.4613,0.1196],[0.6309,0.1097],[0.7906,0.1061],[0.9468,0.1172],[1.1139,0.11]]}, pas_bois: {v:[[1.2739,0.1805],[1.5044,0.1797],[1.7341,0.1883],[1.9724,0.1909],[2.2133,0.188],[2.4512,0.208]]}, pas_herbe: {v:[[2.7093,0.1693],[2.9286,0.1687],[3.1473,0.1691],[3.3664,0.1683],[3.5847,0.1692],[3.8039,0.1689]]}, pas_sable: {v:[[4.0228,0.1993],[4.2722,0.1992],[4.5214,0.199],[4.7705,0.199],[5.0195,0.1985],[5.2679,0.1993]]}, pas_terre: {v:[[5.5172,0.1433],[5.7105,0.1457],[5.9063,0.1483],[6.1046,0.1524],[6.3071,0.1477],[6.5048,0.1528]]}, pas_eau: {v:[[6.7076,0.4246],[7.1822,0.4025],[7.6348,0.4051],[8.0899,0.4002],[8.5402,0.4153],[9.0054,0.413]]}, pas_metal: {v:[[9.4685,0.3593],[9.8778,0.3701],[10.2978,0.3573],[10.7051,0.3719],[11.1271,0.3434],[11.5205,0.3385]]}, pas_tapis: {v:[[11.909,0.12],[12.079,0.1194],[12.2484,0.12],[12.4184,0.12],[12.5884,0.12]]}, pas_neige: {v:[[12.7583,0.2259],[13.0342,0.2358],[13.32,0.2347],[13.6046,0.2366],[13.8912,0.2294],[14.1706,0.2384]]}, pas_cendre: {v:[[14.459,0.18],[14.689,0.1796],[14.9186,0.1798],[15.1484,0.1799],[15.3784,0.18],[15.6084,0.18]]}, pas_boue: {v:[[15.8383,0.2344],[16.1227,0.2243],[16.397,0.2354],[16.6824,0.2239],[16.9563,0.2331],[17.2394,0.23]]}, pas_os: {v:[[17.5195,0.1625],[17.732,0.1635],[17.9455,0.1681],[18.1636,0.1805],[18.3941,0.1548]]}, pas_mailles: {v:[[18.599,0.2059],[18.8549,0.2026],[19.1075,0.2087],[19.3662,0.2272],[19.6434,0.2334]]}, pas_cuir: {v:[[19.9268,0.1591],[20.1359,0.1587],[20.3446,0.1579],[20.5525,0.1577],[20.7602,0.1579]]}, saut: {v:[[20.9681,0.2162],[21.2343,0.218],[21.5023,0.2192],[21.7715,0.2193]]}, atterrit: {v:[[22.0407,0.202],[22.2927,0.202],[22.5447,0.2017],[22.7965,0.2034]]}, atterrit_lourd: {v:[[23.0499,0.4934],[23.5933,0.4834],[24.1267,0.4831]]}, roulade: {v:[[24.6598,0.3363],[25.0462,0.3383],[25.4345,0.339],[25.8234,0.3364]]}, chute_vide: {v:[[26.2098,1.2956],[27.5555,1.2956]]}, brasse: {v:[[28.9011,0.7531],[29.7042,0.7383],[30.4926,0.7311],[31.2737,0.7503]]}, plouf: {v:[[32.0739,0.9978],[33.1217,0.9848],[34.1564,0.9648]]}, sort_eau: {v:[[35.1713,0.9388],[36.16,0.9088],[37.1189,0.9089]]}, blesse: {v:[[38.0778,0.2295],[38.3573,0.2934],[38.7007,0.2787],[39.0294,0.2639],[39.3434,0.231]]}, blesse_gros: {v:[[39.6244,0.4695],[40.1439,0.4315],[40.6254,0.4601]]}, mort: {v:[[41.1355,1.9014],[43.0869,1.9041]]}, coeur: {v:[[45.041,0.37],[45.461,0.37],[45.881,0.37]]}, potion: {v:[[46.301,1.1331],[47.4841,1.1317]]}, soin: {v:[[48.6658,1.0979]]}, mange: {v:[[49.8138,0.5304],[50.3942,0.526]]}, parade: {v:[[50.9702,0.4443],[51.4644,0.492],[52.0064,0.4872]]}, parade_parfaite: {v:[[52.5437,0.9063],[53.4999,0.8665]]}, esquive: {v:[[54.4164,0.2995],[54.7659,0.2992],[55.1151,0.2995]]}, essouffle: {v:[[55.4646,0.9468]]}, disparait: {v:[[56.4614,0.6868],[57.1982,0.6871]]}, surgit: {v:[[57.9353,0.5535],[58.5388,0.5517]]}, ramasse: {v:[[59.1405,0.1591],[59.3496,0.1564],[59.556,0.1572],[59.7632,0.1596]]}, pieces: {v:[[59.9728,0.4088],[60.4316,0.4609],[60.9425,0.5007],[61.4932,0.5566],[62.0998,0.4882]]}, pieces_tas: {v:[[62.6379,0.8346],[63.5226,0.78]]}, des: {v:[[64.3526,0.4162],[64.8188,0.4177],[65.2865,0.4172]]}, fleches: {v:[[65.7537,0.1999],[66.0036,0.2051],[66.2587,0.1969]]}, balles: {v:[[66.5056,0.2704],[66.826,0.2643],[67.1402,0.2146]]}, butin: {v:[[67.4049,0.2965],[67.7514,0.2968],[68.0982,0.2987]]}, viande: {v:[[68.4469,0.2383],[68.7352,0.2352]]}, herbes: {v:[[69.0204,0.298],[69.3685,0.2984]]}, tire_lame: {v:[[69.7169,0.8637],[70.6306,0.8629],[71.5435,0.8642]]}, met_cuir: {v:[[72.4576,0.3553],[72.863,0.3542]]}, met_metal: {v:[[73.2672,0.4135],[73.7307,0.4175]]}, prend_bois: {v:[[74.1981,0.2],[74.4481,0.2]]}, niveau_monte: {v:[[74.6981,0.5598]]}, niveau: {v:[[75.3079,2.9],[78.2579,2.9]]}, niveau_etoile: {v:[[81.2078,1.3068],[82.5646,1.3069]]}, graine: {v:[[83.9215,0.1067],[84.0782,0.1136],[84.2418,0.1203]]}, esquive_lente: {v:[[84.4121,0.7748],[85.2369,0.7727]]}, fracas: {v:[[86.0596,0.4115],[86.521,0.4382],[87.0093,0.4211]]}, serie: {v:[[87.4803,0.3572],[87.8876,0.3582]]}, onde_lourde: {v:[[88.2958,0.75],[89.0958,0.75],[89.8958,0.75]]}, tir_parfait: {v:[[90.6958,0.4936],[91.2393,0.4898]]} },
+  heros: { pas_pierre: {v:[[0.3,0.1113],[0.4613,0.1196],[0.6309,0.1097],[0.7906,0.1061],[0.9468,0.1172],[1.1139,0.11]]}, pas_bois: {v:[[1.2739,0.1805],[1.5044,0.1797],[1.7341,0.1883],[1.9724,0.1909],[2.2133,0.188],[2.4512,0.208]]}, pas_herbe: {v:[[2.7093,0.1693],[2.9286,0.1687],[3.1473,0.1691],[3.3664,0.1683],[3.5847,0.1692],[3.8039,0.1689]]}, pas_sable: {v:[[4.0228,0.1993],[4.2722,0.1992],[4.5214,0.199],[4.7705,0.199],[5.0195,0.1985],[5.2679,0.1993]]}, pas_terre: {v:[[5.5172,0.1433],[5.7105,0.1457],[5.9063,0.1483],[6.1046,0.1524],[6.3071,0.1477],[6.5048,0.1528]]}, pas_eau: {v:[[6.7076,0.4246],[7.1822,0.4025],[7.6348,0.4051],[8.0899,0.4002],[8.5402,0.4153],[9.0054,0.413]]}, pas_metal: {v:[[9.4685,0.3593],[9.8778,0.3701],[10.2978,0.3573],[10.7051,0.3719],[11.1271,0.3434],[11.5205,0.3385]]}, pas_tapis: {v:[[11.909,0.12],[12.079,0.1194],[12.2484,0.12],[12.4184,0.12],[12.5884,0.12]]}, pas_neige: {v:[[12.7583,0.2259],[13.0342,0.2358],[13.32,0.2347],[13.6046,0.2366],[13.8912,0.2294],[14.1706,0.2384]]}, pas_cendre: {v:[[14.459,0.18],[14.689,0.1796],[14.9186,0.1798],[15.1484,0.1799],[15.3784,0.18],[15.6084,0.18]]}, pas_boue: {v:[[15.8383,0.2344],[16.1227,0.2243],[16.397,0.2354],[16.6824,0.2239],[16.9563,0.2331],[17.2394,0.23]]}, pas_os: {v:[[17.5195,0.1625],[17.732,0.1635],[17.9455,0.1681],[18.1636,0.1805],[18.3941,0.1548]]}, pas_mailles: {v:[[18.599,0.2059],[18.8549,0.2026],[19.1075,0.2087],[19.3662,0.2272],[19.6434,0.2334]]}, pas_cuir: {v:[[19.9268,0.1591],[20.1359,0.1587],[20.3446,0.1579],[20.5525,0.1577],[20.7602,0.1579]]}, saut: {v:[[20.9681,0.2162],[21.2343,0.218],[21.5023,0.2192],[21.7715,0.2193]]}, atterrit: {v:[[22.0407,0.202],[22.2927,0.202],[22.5447,0.2017],[22.7965,0.2034]]}, atterrit_lourd: {v:[[23.0499,0.4934],[23.5933,0.4834],[24.1267,0.4831]]}, roulade: {v:[[24.6598,0.3363],[25.0462,0.3383],[25.4345,0.339],[25.8234,0.3364]]}, chute_vide: {v:[[26.2098,1.2956],[27.5555,1.2956]]}, brasse: {v:[[28.9011,0.7531],[29.7042,0.7383],[30.4926,0.7311],[31.2737,0.7503]]}, plouf: {v:[[32.0739,0.9978],[33.1217,0.9848],[34.1564,0.9648]]}, sort_eau: {v:[[35.1713,0.9388],[36.16,0.9088],[37.1189,0.9089]]}, blesse: {v:[[38.0778,0.2295],[38.3573,0.2934],[38.7007,0.2787],[39.0294,0.2639],[39.3434,0.231]]}, blesse_gros: {v:[[39.6244,0.4695],[40.1439,0.4315],[40.6254,0.4601]]}, mort: {v:[[41.1355,1.9014],[43.0869,1.9041]]}, coeur: {v:[[45.041,0.37],[45.461,0.37],[45.881,0.37]]}, potion: {v:[[46.301,1.1331],[47.4841,1.1317]]}, soin: {v:[[48.6658,1.0979]]}, mange: {v:[[49.8138,0.5304],[50.3942,0.526]]}, parade: {v:[[50.9702,0.4443],[51.4644,0.492],[52.0064,0.4872]]}, parade_parfaite: {v:[[52.5437,0.9063],[53.4999,0.8665]]}, esquive: {v:[[54.4164,0.2995],[54.7659,0.2992],[55.1151,0.2995]]}, essouffle: {v:[[55.4646,0.9468]]}, disparait: {v:[[56.4614,0.6868],[57.1982,0.6871]]}, surgit: {v:[[57.9353,0.5535],[58.5388,0.5517]]}, ramasse: {v:[[59.1405,0.1591],[59.3496,0.1564],[59.556,0.1572],[59.7632,0.1596]]}, pieces: {v:[[59.9728,0.4088],[60.4316,0.4609],[60.9425,0.5007],[61.4932,0.5566],[62.0998,0.4882]]}, pieces_tas: {v:[[62.6379,0.8346],[63.5226,0.78]]}, des: {v:[[64.3526,0.4162],[64.8188,0.4177],[65.2865,0.4172]]}, fleches: {v:[[65.7537,0.1999],[66.0036,0.2051],[66.2587,0.1969]]}, balles: {v:[[66.5056,0.2704],[66.826,0.2643],[67.1402,0.2146]]}, butin: {v:[[67.4049,0.2965],[67.7514,0.2968],[68.0982,0.2987]]}, viande: {v:[[68.4469,0.2383],[68.7352,0.2352]]}, herbes: {v:[[69.0204,0.298],[69.3685,0.2984]]}, tire_lame: {v:[[69.7169,0.8637],[70.6306,0.8629],[71.5435,0.8642]]}, met_cuir: {v:[[72.4576,0.3553],[72.863,0.3542]]}, met_metal: {v:[[73.2672,0.4135],[73.7307,0.4175]]}, prend_bois: {v:[[74.1981,0.2],[74.4481,0.2]]}, niveau_monte: {v:[[74.6981,0.5598]]}, niveau: {v:[[75.3079,2.9],[78.2579,2.9]]}, niveau_etoile: {v:[[81.2078,1.3068],[82.5646,1.3069]]}, graine: {v:[[83.9215,0.1067],[84.0782,0.1136],[84.2418,0.1203]]}, esquive_lente: {v:[[84.4121,0.7748],[85.2369,0.7727]]}, fracas: {v:[[86.0596,0.4115],[86.521,0.4382],[87.0093,0.4211]]}, serie: {v:[[87.4803,0.3572],[87.8876,0.3582]]}, onde_lourde: {v:[[88.2958,0.75],[89.0958,0.75],[89.8958,0.75]]}, tir_parfait: {v:[[90.6958,0.4936],[91.2393,0.4898]]}, change: {v:[[91.7792,0.3092],[92.1384,0.3016],[92.49,0.3157]]} },
   interface: { survol: {v:[[0.3,0.04],[0.39,0.04],[0.48,0.04]]}, clic: {v:[[0.57,0.0612],[0.6812,0.0612],[0.7925,0.0625]]}, ouvre: {v:[[0.905,0.298],[1.253,0.2975]]}, ferme: {v:[[1.6006,0.2389],[1.8895,0.2388]]}, page: {v:[[2.1783,0.2655],[2.4937,0.3167],[2.8604,0.2925],[3.2029,0.2469]]}, carte: {v:[[3.4999,0.4158],[3.9656,0.4161]]}, onglet: {v:[[4.4318,0.1594],[4.6412,0.1593],[4.8505,0.1595]]}, refus: {v:[[5.06,0.2507],[5.3607,0.2461]]}, confirme: {v:[[5.6568,0.2259],[5.9327,0.2208]]}, achete: {v:[[6.2036,0.4376],[6.6912,0.4294],[7.1706,0.4598]]}, vend: {v:[[7.6804,0.5886],[8.319,0.6359],[9.0049,0.5837]]}, pause: {v:[[9.6386,0.3],[9.9886,0.3]]}, reprend: {v:[[10.3386,0.33]]}, commence: {v:[[10.7186,1.5978]]}, etage: {v:[[12.3664,0.992],[13.4084,0.9854]]}, note: {v:[[14.4437,0.24],[14.7337,0.24],[15.0237,0.2391]]}, note_p: {v:[[15.3129,2.3917]]}, quete: {v:[[17.7545,0.4594],[18.2639,0.4594]]}, range_: {v:[[18.7733,0.1698],[18.9931,0.1698]]}, equipe: {v:[[19.2129,0.2934],[19.5563,0.3003]]}, forge_: {v:[[19.9066,0.5834],[20.54,0.586]]}, demonte: {v:[[21.176,0.7295],[21.9554,0.7225],[22.7279,0.7623]]}, rarete: {v:[[23.5402,1.3941],[24.9844,1.4117]]}, des: {v:[[26.4461,0.4404],[26.9365,0.4405],[27.4269,0.4412]]}, lettre: {v:[[27.9181,0.03],[27.9981,0.03]]}, quete_finie: {v:[[28.0781,1.06]]}, message: {v:[[29.1881,0.1592],[29.3973,0.1597],[29.607,0.1591]]} },
   laiton: { deplie: {v:[[0.3,1.0]]}, bascule: {v:[[1.35,1.4902]]}, souleve: {v:[[2.8902,0.42],[3.3602,0.42],[3.8301,0.42]]}, plafond: {v:[[4.3001,0.2659],[4.616,0.25],[4.916,0.2833]]}, redresse: {v:[[5.2493,0.5205]]}, chute_: {v:[[5.8198,0.4908]]}, impact: {v:[[6.3606,0.75],[7.1606,0.75],[7.9606,0.7549],[8.7655,0.75]]}, impact_gros: {v:[[9.5655,1.4432],[11.0588,1.4965]]}, pese: {v:[[12.6053,1.1928],[13.848,1.1882]]}, ouvre: {v:[[15.0863,0.9759]]}, dent: {v:[[16.1122,0.12],[16.2822,0.12],[16.4522,0.12],[16.6222,0.12]]}, choc: {v:[[16.7922,0.3102],[17.1524,0.3277],[17.5301,0.3425],[17.9227,0.3363]]}, brule: {v:[[18.309,0.6],[18.959,0.5988],[19.6078,0.5996]]}, gele: {v:[[20.2574,0.4446],[20.752,0.4675],[21.2695,0.4477]]}, foudroie: {v:[[21.7672,0.34],[22.1572,0.34],[22.5472,0.3398]]}, ronce: {v:[[22.937,0.3996],[23.3866,0.4003],[23.8369,0.4046]]}, aspire: {v:[[24.2915,0.62],[24.9615,0.62],[25.6315,0.62]]}, devie: {v:[[26.3015,0.2981],[26.6496,0.2998],[26.9994,0.3]]}, depart: {v:[[27.3494,0.4984],[27.8978,0.4847],[28.4325,0.4996],[28.9821,0.4877]]}, trou: {v:[[29.5198,1.2901]]}, final: {v:[[30.8598,2.2483]]}, cale: {v:[[33.1582,0.3948]]}, rate_: {v:[[33.6029,0.4],[34.0529,0.4]]}, tombe_caisse: {v:[[34.5029,0.4005],[34.9535,0.4033]]}, bille: {v:[[35.4068,0.18],[35.6368,0.18]]}, repart: {v:[[35.8668,2.5839]]} },
   magie: { trace: {v:[[0.3,1.26]],b:1}, rate: {v:[[1.67,0.3187]]}, ombre_tir: {v:[[2.0387,0.3016],[2.3903,0.302],[2.7423,0.3017]]}, ombre_eclat: {v:[[3.094,0.4622],[3.6063,0.4571],[4.1134,0.4618]]}, trou_noir: {v:[[4.6252,1.5289]]}, trou_noir_tourne: {v:[[6.204,1.66]],b:1}, dechirure: {v:[[7.974,0.8483]]}, folie: {v:[[8.8724,0.9981]]}, marais: {v:[[9.9205,0.7074]]}, morsure: {v:[[10.6779,0.515],[11.2429,0.5145]]}, ame: {v:[[11.8074,0.3173],[12.1747,0.3182],[12.5429,0.3177]]}, sceau: {v:[[12.9106,0.6819]]}, sceau_eclate: {v:[[13.6426,0.8951]]}, fantome: {v:[[14.5877,0.7227],[15.3604,0.7246]]}, lumiere: {v:[[16.1349,0.4137],[16.5986,0.4127]]}, epee_lumiere: {v:[[17.0613,0.4797],[17.591,0.4788]]}, etoile_explose: {v:[[18.1198,1.4053]]}, rayon: {v:[[19.5751,0.7487]]}, cristal: {v:[[20.3738,0.2252],[20.649,0.2707],[20.9697,0.2666]]}, pas_instant: {v:[[21.2863,0.1723],[21.5086,0.1933]]}, temps_arret: {v:[[21.7519,1.5727]]}, temps_reprend: {v:[[23.3747,0.8009]]}, rouage: {v:[[24.2255,0.12],[24.3955,0.12]]}, feu_part: {v:[[24.5655,0.4188],[25.0343,0.4195],[25.5038,0.4183]]}, feu_gerbe: {v:[[25.9722,0.7454],[26.7675,0.7404]]}, feu_explose: {v:[[27.558,0.8426],[28.4506,0.853],[29.3535,0.8368]]}, feu_tourne: {v:[[30.2403,1.86]],b:1}, feu_prend: {v:[[32.2103,0.4283],[32.6887,0.4332],[33.1718,0.4328]]}, feu_noir: {v:[[33.6546,0.9469]]}, volcan: {v:[[34.6516,1.8966]]}, magma_crache: {v:[[36.5981,0.3986],[37.0468,0.3985]]}, magma_tombe: {v:[[37.4952,0.5833],[38.1285,0.5994]]}, eclair: {v:[[38.7779,0.2988],[39.1267,0.2969],[39.4736,0.299],[39.8226,0.299]]}, foudre: {v:[[40.1716,1.1654],[41.3871,1.1679]]}, foudre_ciel: {v:[[42.6049,2.0173]]}, arc_tire: {v:[[44.6722,0.2354],[44.9576,0.2243],[45.2319,0.235]]}, arc_rebond: {v:[[45.5169,0.13],[45.6969,0.1282],[45.8751,0.1298]]}, foudre_tourne: {v:[[46.0549,1.36]],b:1}, marteau: {v:[[47.5249,0.5]]}, vague: {v:[[48.0749,0.7127],[48.8375,0.6931]]}, tsunami: {v:[[49.5806,1.6694]]}, tsunami_tourne: {v:[[51.3,1.75]],b:1}, tsunami_brise: {v:[[53.16,1.7]]}, eau_tourne: {v:[[54.91,1.7]],b:1}, bulle_souffle: {v:[[56.72,0.3082],[57.0783,0.2772]]}, bulle_eclate: {v:[[57.4055,0.3288],[57.7843,0.3482],[58.1825,0.3532]]}, trempe: {v:[[58.5856,0.4255],[59.0612,0.4266]]}, givre_part: {v:[[59.5377,0.4347],[60.0224,0.4459]]}, glace_pousse: {v:[[60.5184,0.349],[60.9173,0.3835],[61.3508,0.3548]]}, gel: {v:[[61.7557,0.4899],[62.2956,0.519],[62.8645,0.5583]]}, glace_casse: {v:[[63.4728,0.617],[64.1398,0.6347]]}, givre_tourne: {v:[[64.8245,1.56]],b:1}, glace_glisse: {v:[[66.4945,0.96]],b:1}, secousse: {v:[[67.5645,0.2915],[67.906,0.2944],[68.2504,0.3153]]}, terre_fend: {v:[[68.6157,0.8819],[69.5476,0.8982]]}, meteore_monte: {v:[[70.4958,1.61]],b:1}, meteore_chute: {v:[[72.2158,0.8592]]}, meteore_tombe: {v:[[73.125,2.3975]]}, realite_tend: {v:[[75.5725,1.26]],b:1}, verre_brise: {v:[[76.9425,1.019],[78.0115,0.9918]]}, eboule: {v:[[79.0533,1.1591]]}, roche_tourne: {v:[[80.2624,1.36]],b:1}, pierre_part: {v:[[81.7324,0.1797],[81.9621,0.18],[82.1921,0.18]]}, sable: {v:[[82.4221,0.5237],[82.9957,0.5303]]}, sable_tourne: {v:[[83.5761,1.5]],b:1}, sable_jet: {v:[[85.1861,1.0]]}, bois_pousse: {v:[[86.236,0.7212],[87.0073,0.7337]]}, feuillage: {v:[[87.791,0.4147],[88.2557,0.4159]]}, arbre_tombe: {v:[[88.7215,0.7962]]}, bras_bois: {v:[[89.5678,0.3332],[89.951,0.3327]]}, ronces: {v:[[90.3336,0.629],[91.0126,0.6313]]}, poison: {v:[[91.6939,0.527],[92.2709,0.5268]]}, etourdi: {v:[[92.8477,0.2295],[93.1273,0.23]]}, maudit: {v:[[93.4073,0.4932],[93.9505,0.4975]]}, saigne: {v:[[94.498,0.3798],[94.9277,0.3653]]}, onde: {v:[[95.343,0.42],[95.813,0.42]]}, bouclier: {v:[[96.283,0.2776],[96.6106,0.2796],[96.9402,0.2796]]}, bouclier_casse: {v:[[97.2698,0.515]]}, dernier_souffle: {v:[[97.8348,1.44]]}, sacre: {v:[[99.3248,0.7917]]}, epines: {v:[[100.1665,0.2466],[100.4631,0.2168]]}, echo_lame: {v:[[100.7299,0.3462],[101.1261,0.3471]]}, airain: {v:[[101.5232,0.8495]]}, fusion: {v:[[102.4227,1.58]]}, attire: {v:[[104.0527,1.07]]}, repousse: {v:[[105.1727,0.6573]]} },
@@ -40917,7 +40919,7 @@ export const WEAPONS = {
     hands: 1, req: { distance: 2 }, 
     sprite: 'assets/joytree-guns/frames/revolver', spriteTurn: -Math.PI / 2, spriteScale: 0.62, 
     ammo: 'balle', ammoBundle: 12,           
-    rightLabel: 'Clic droit : tirer Â· R : recharger',
+    rightLabel: 'Clic droit : tirer Â· R maintenu : recharger',
     magSize: 6, reloadTime: 1.6,             
     damage: 22, projectileSpeed: 48, arrowGravity: 0,
     maxRange: 14,                            
@@ -40932,7 +40934,7 @@ export const WEAPONS = {
     hands: 2, req: { force: 3, distance: 2 }, 
     sprite: 'assets/joytree-guns/frames/shotgun', spriteTurn: -Math.PI / 2, spriteScale: 0.72, 
     ammo: 'cartouche', ammoBundle: 6,        
-    rightLabel: 'Clic droit : tirer Â· R : recharger',
+    rightLabel: 'Clic droit : tirer Â· R maintenu : recharger',
     magSize: 2, reloadTime: 1.8,
     pellets: 7, spread: Math.PI / 5,         
     damage: 9,                               
@@ -40949,7 +40951,7 @@ export const WEAPONS = {
     hands: 2, req: { discretion: 3, distance: 3 }, 
     sprite: 'assets/joytree-guns/frames/sniper', spriteTurn: -Math.PI / 2, spriteScale: 0.74, 
     ammo: 'balleSniper', ammoBundle: 4,      
-    rightLabel: 'Clic droit maintenu : viser (lunette), relÃ¢cher : tirer Â· R : recharger',
+    rightLabel: 'Clic droit maintenu : viser (lunette), relÃ¢cher : tirer Â· R maintenu : recharger',
     magSize: 1, reloadTime: 2.2,
     damage: 60, projectileSpeed: 90, arrowGravity: 0,
     maxRange: 45,                            
@@ -40965,7 +40967,7 @@ export const WEAPONS = {
     hands: 2, req: { force: 4, distance: 3 }, 
     sprite: 'assets/joytree-guns/frames/ak47', spriteTurn: -Math.PI / 2, spriteScale: 0.62, 
     ammo: 'balle', ammoBundle: 30,           
-    rightLabel: 'Clic droit maintenu : rafale Â· R : recharger',
+    rightLabel: 'Clic droit maintenu : rafale Â· R maintenu : recharger',
     magSize: 30, reloadTime: 2.0,
     auto: true,                              
     cooldown: 0.09,                          
@@ -40983,7 +40985,7 @@ export const WEAPONS = {
     sprite: 'assets/antum-ranged/game/arbalete', spriteTurn: -Math.PI / 4, spriteScale: 0.6, 
     ammo: 'carreau', ammoBundle: 6,          
     ammoTypes: ['carreau', 'carreauToile', 'carreauFeu', 'carreauGlace', 'carreauPoison'], 
-    rightLabel: 'Clic droit : tirer Â· R : recharger Â· T : changer de carreau',
+    rightLabel: 'Clic droit : tirer Â· R maintenu : recharger Â· T : changer de carreau',
     magSize: 1, reloadTime: 2.4,             
     damage: 50, projectileSpeed: 45, arrowGravity: 2,
     maxRange: 30,
@@ -41360,7 +41362,7 @@ export const WEAPONS = {
     sprite: 'assets/antum-ranged/game/arbalete_poing', spriteTurn: -Math.PI / 4, spriteScale: 0.45, 
     ammo: 'carreau', ammoBundle: 6,
     ammoTypes: ['carreau', 'carreauToile', 'carreauFeu', 'carreauGlace', 'carreauPoison'], 
-    rightLabel: 'Clic droit : tirer Â· R : recharger Â· T : changer de carreau',
+    rightLabel: 'Clic droit : tirer Â· R maintenu : recharger Â· T : changer de carreau',
     magSize: 1, reloadTime: 1.0,             
     damage: 28, projectileSpeed: 40, arrowGravity: 3,
     maxRange: 22,
@@ -41383,7 +41385,7 @@ export const WEAPONS = {
     sprite: 'assets/antum-ranged/game/arbalete_rafale', spriteTurn: -Math.PI / 4, spriteScale: 0.45, 
     ammo: 'carreau', ammoBundle: 6,
     ammoTypes: ['carreau', 'carreauToile', 'carreauFeu', 'carreauGlace', 'carreauPoison'],
-    rightLabel: 'Clic droit : rafale de 3 Â· R : recharger Â· T : changer de carreau',
+    rightLabel: 'Clic droit : rafale de 3 Â· R maintenu : recharger Â· T : changer de carreau',
     burst: 3, burstGap: 0.11,                
     magSize: 3, reloadTime: 2.0,             
     damage: 22, projectileSpeed: 42, arrowGravity: 3,
@@ -54530,7 +54532,7 @@ export function nombres(item, player) {
     const tire = (item.chargeTime ?? 0) * (g.styles?.draw(item) ?? 1), rech = M ? player.reloadTimeOf(item) : 0, B = item.burst ?? 1;
     dit('degats', 'epee', coup, Math.round(coup), '', 'DÃ©gÃ¢ts par tir', (item.pellets ? `${item.pellets} plombs de ${Math.round(item.damage * mult)} Ã  bout portant, ${Math.round(item.falloff * 100)} % au plus loin.` : item.minDamageMult ? `Corde tendue Ã  fond. Ã€ peine tirÃ©e : ${Math.round(item.damage * item.minDamageMult * mult)}.` : item.burst ? `Par carreau, ${item.burst} par tir.` : 'Une balle, un trait ou une lame.') + cause, 1, etat);
     ds(M ? coup * M / (Math.max(1, Math.round(M / B)) * ((B - 1) * (item.burstGap ?? 0) + rate) + rech) : coup / (tire + rate), M ? 'Recharge comprise.' : 'En tirant sans arrÃªt.');
-    if (M) dit('chargeur', 'chargeur', M, M, '', 'Chargeur', `${item.mag ?? M} dedans. Recharge : ${fr(rech, 1)} s (${g.input.binds.labelOf('recharger')}).`);
+    if (M) dit('chargeur', 'chargeur', M, M, '', 'Chargeur', `${item.mag ?? M} dedans. Recharge : ${fr(rech, 1)} s (${g.input.binds.labelOf('recharger')} gardÃ©e enfoncÃ©e).`);
     if (item.chargeTime >= 0.2) dit('bander', 'tirTendu', tire, fr(tire, 1), 's', 'Bander', 'Le temps de tendre la corde Ã  fond.', -1);
     if (item.maxRange) dit('portee', 'viseur', item.maxRange, item.maxRange, 'm', 'PortÃ©e', 'Au-delÃ , le tir se perd.');
   } else dit('degats', 'epee', item.damage * mult, Math.round(item.damage * mult), '', 'DÃ©gÃ¢ts', `La base de tous ses sorts.${cause}`, 1, etat);
@@ -62845,11 +62847,12 @@ import * as THREE from 'three';
 import { activeBonuses } from './items.js';
 import { AMMO, POTION } from './data/items.js';
 import { SHOP } from './data/shop.js';
-import { spriteURL } from './sprites.js';
+import { spriteURL, loadTexture } from './sprites.js';
 import { rarityOf } from './data/rarities.js';
 import { SpellCaster } from './magic.js';
 import { LevelUp } from './levelUp.js';
 import { spellIcon, gestureIcon } from './spellIcons.js';
+import { pret } from './rechange.js';
 
 const H = 52, SLOT = 22, SLOT_Y = 19, STEP = 23, EDGE = 43; 
 const XP = { y: 42, h: 7 };                    
@@ -62988,7 +62991,7 @@ function drawOrb(ctx, [cx, cy], k, lag, pal, t, bubbles) {
 
 export class GameBar {
   constructor(game) {
-    this.g = game; this.t = 0; this.next = 0; this.lag = 1; this.cd = 0; this.key = ''; this.peak = {};
+    this.g = game; this.t = 0; this.rechT = 0; this.next = 0; this.lag = 1; this.cd = 0; this.key = ''; this.peak = {};
     const el = this.el = document.body.appendChild(document.createElement('div')); el.id = 'gamebar';
     el.innerHTML = '<canvas></canvas><div class="gb-hp"><b></b><small></small></div><div class="gb-mp"><b></b><small></small></div><div class="gb-lv"></div>';
     this.cv = el.firstChild; this.ctx = this.cv.getContext('2d');
@@ -63000,6 +63003,7 @@ export class GameBar {
       const d = document.createElement('div'); d.className = `gb-slot gb-${k}`; d.innerHTML = '<img alt=""><i class="gb-veil"></i><span class="gb-key"></span><b class="gb-n"></b><em></em>';
       (k[0] === 's' ? side : el).append(d); const [img, , key, n, big] = d.children; this.slots[k] = { el: d, img, key, n, big };
     }
+    const R = this.rech = document.createElement('div'); R.className = 'gb-rech'; R.innerHTML = '<canvas></canvas><div><img alt=""><img alt=""></div><span class="gb-key"></span>'; el.append(R); this.dessineRech(R.firstChild); 
     this.lvEl = el.querySelector('.gb-lv'); this.xp = this.xpGoal(); this.hold = this.attend = this.eclat = this.grains = 0; this.fx = new LevelUp(game);
     this.hpEl = el.querySelector('.gb-hp'); this.mpEl = el.querySelector('.gb-mp'); this.slots.potion.img.src = barIcon('potion');
     const bub = (s) => Array.from({ length: 6 }, (_, k) => { const f = (a) => { const q = Math.sin((k + 1) * a + s) * 999; return q - Math.floor(q); }; return { x: f(12.9) * 1.2 - 0.6, v: 0.1 + f(4.1) * 0.16, p: f(7.7), big: k % 3 === 0 }; });
@@ -63008,11 +63012,24 @@ export class GameBar {
   }
 
   
+  dessineRech(c) {
+    const w = c.width = 31, h = c.height = 15, r = pen(c), K = '#08070b';
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const b = y < 2 ? 2 - y : 0; if (x < b || x >= w - b) continue; r(y === 0 || x === b || x === w - 1 - b ? K : y === 1 ? '#b98a3e' : y === 2 ? '#5a3c18' : IRON(noise(x >> 1, (y >> 1) + 40), y < 8), x, y); }
+    r('#0e0c12', 3, 4, w - 6, h - 5);
+  }
+  change() { for (const s of [this.slots.melee, this.slots.ranged]) { s.el.classList.remove('echange'); void s.el.offsetWidth; s.el.classList.add('echange'); } this.rechT = 0; } 
+  majRech(p, dt) {
+    if ((this.rechT -= dt) > 0) return; this.rechT = 0.2; const R = pret(p), L = R ? [R.melee, R.gauche ?? R.ranged].filter(Boolean) : [], t = this.g.input.binds.labelOf('recharger'), key = L.map((i) => i.uid).join() + t; if (key === this.rechKey) return;
+    this.rechKey = key; const [, d, k] = this.rech.children; this.rech.classList.toggle('la', !!L.length); this.rech.classList.toggle('deux', L.length > 1); k.textContent = t;
+    [...d.children].forEach((im, i) => { im.style.display = L[i] ? '' : 'none'; if (L[i]) { im.src = spriteURL(L[i].sprite); loadTexture(spriteURL(L[i].heldSprite ?? L[i].sprite)); } }); 
+  }
+
+  
   arrange() {
     const slots = [], posts = [], art = [...'abc']  ; let x = EDGE;
     for (const k of LAYOUT) {
       if (k === '|') { posts.push(x + 1); x += 4; continue; }
-      slots.push(x); if (k === 'a') this.el.style.setProperty(`--x${art.shift()}`, x); else this.slots[k].el.style.setProperty('--x', x);
+      slots.push(x); if (k === 'a') this.el.style.setProperty(`--x${art.shift()}`, x); else this.slots[k].el.style.setProperty('--x', x); if (k === 'melee') this.rech.style.setProperty('--x', x + (STEP + SLOT - 31) / 2);
       x += STEP;
     }
     this.xpX = slots[0] + 2; this.xpW = slots.at(-1) + SLOT - 2 - this.xpX;
@@ -63118,6 +63135,7 @@ export class GameBar {
       drawOrb(x, [W - 1 - ORB.hp, ORB.y], p.maxMana ? p.mana / p.maxMana : 1, 0, BLUE, this.t * 0.7, this.bub[1]);
       this.drawXp(x); this.g.inventory?.drawOrbs(this.t);
     }
+    this.majRech(p, dt);
     const veil = (s, q) => { const d = Math.round(Math.max(0, Math.min(1, q)) * 360); if (s.deg !== d) { s.deg = d; s.el.style.setProperty('--cd', `${d}deg`); } };
     const rl = !!gun && p.reloadT >= 0 && p.reloadGun === gun;
     veil(S.ranged, rl ? 1 - p.reloadT / p.reloadTimeOf(gun) : 0);
@@ -66378,6 +66396,7 @@ export function vide(g, w) { if (!estFeu(w) || !['revolver', 'shotgun'].includes
 import { readSave, writeSave } from './save.js';
 import { ironKit } from './ironKit.js';
 import { loadCleared } from './data/difficulty.js';
+import { pret } from './rechange.js';
 
 const SOURIS = { clicG: 'Clic gauche', clicD: 'Clic droit', double: 'Double-clic' };
 
@@ -66386,6 +66405,7 @@ const FENETRES = {
     { ou: ['#bag'], dit: 'Ton sac. Ce que tu ramasses arrive ici.' },
     { ou: ['.inv-char .doll'], dit: 'Ce que tu portes.<br>{double} sur un objet du sac pour l\'Ã©quiper, ou fais-le glisser.' },
     { ou: ['#bag .cell.filled', '.slot.filled[data-slot="melee"]', '.slot.filled'], dit: 'Passe la souris dessus : ses nombres, comparÃ©s Ã  ceux que tu portes.<br>{clicG} pour choisir ses bonus.' },
+    { ou: ['.ds-rd'], dit: 'Tes armes de rechange, Ã  glisser ici et Ã  droite.<br>{recharger} les met dans tes mains, mÃªme en plein combat.' },
     { ou: ['.ds-ammo'], dit: 'Tes munitions. {munition} change de sorte pendant le combat.' },
     { ou: ['#bagdrop'], dit: 'Fais glisser ici ce que tu ne veux plus.' },
     { ou: ['.inv-tab[data-tab="perso"]'], dit: 'Tes progrÃ¨s et tes artÃ©facts.' },
@@ -66413,6 +66433,7 @@ const EN_JEU = [
   { id: 'sceptre', ou: ['#spellbar'], dit: 'Garde {clicD} enfoncÃ©, dessine un de ces signes, relÃ¢che : le sort part.', si: (g, p) => Object.values(p.equipment).some((o) => o?.kind === 'magic') },
   { id: 'artefact', ou: ['#gamebar .arti-slot', '#gamebar'], dit: '{artefact1} Sers-toi de ton artÃ©fact.', si: (g) => g.quests?.slotsOpen && g.quests.s.slots.some(Boolean) },
   { id: 'bonus', ou: ['#purse .bonus.todo'], dit: 'Un bonus Ã  choisir. {inventaire}, puis {clicG} sur ton arme.', si: (g, p) => Object.values(p.equipment).some((o) => o?.bonusSlots?.some((s) => s.chosen === null)) },
+  { id: 'rechange', ou: ['#gamebar .gb-rech.la'], dit: '{recharger} Change d\'arme, mÃªme en plein combat.', si: (g, p) => !g.inLobby && !!pret(p) && g.time > 5, note: (p) => p.rechange, fait: (p, n) => p.rechange !== n },
   { id: 'carte', sans: true, ou: ['#gamebar'], dit: '{surcarte} montre ou cache la carte. {carte} l\'ouvre en grand.', si: (g) => !g.inLobby && !g.levelDef.tutorial && g.time > 12 },
 ];
 
@@ -69928,6 +69949,7 @@ import { AMMO } from './data/items.js';
 import { rarityOf } from './data/rarities.js';
 import { slotOf } from './data/weapons.js';
 import { libre, deux, estArme } from './mains.js';
+import { pret } from './rechange.js';
 import { resSprite } from './resources.js';
 
 const tmp = new THREE.Vector3();
@@ -70007,7 +70029,7 @@ export class WeaponPickup extends GroundItem {
       p.equip(this.item);
       this.game.loot.item(this.item);
       this.giveAmmoBundle(p);
-      const how = this.item.kind === 'armor' ? `+${this.item.mods.armor} armure` : slot === 'ranged' ? (this.item.rightLabel ?? 'Clic droit maintenu : tirer').replace(/Clic droit( maintenu)? : /, '<kbd>Clic droit$1</kbd> ').replace('R : ', '{recharger} ').replace('T : ', '{munition} ') : '<kbd>Clic gauche</kbd> Frapper';
+      const how = this.item.kind === 'armor' ? `+${this.item.mods.armor} armure` : slot === 'ranged' ? (this.item.rightLabel ?? 'Clic droit maintenu : tirer').replace(/Clic droit( maintenu)? : /, '<kbd>Clic droit$1</kbd> ').replace('R maintenu : ', '{recharger} maintenu ').replace('T : ', '{munition} ') : '<kbd>Clic gauche</kbd> Frapper';
       this.game.hud.showMessage(`<span style="color:${this.rar.color}">${this.item.name}</span><br><small>${how} Â· [I] Ses bonus</small>`, 4000);
       return true;
     }
@@ -70016,7 +70038,7 @@ export class WeaponPickup extends GroundItem {
       if (this.game.time > this.fullT) { this.game.effects.floater('Sac plein', p.pos, '#ff9a7a'); this.fullT = this.game.time + 1.5; }
       return false;
     }
-    this.item.neuf = 1; p.inventory.push(this.item); if (!this.jete && !p.equipment[slotOf(this.item)] && !p.equipment.gauche && estArme(this.item)) this.game.hud.showMessage(`<span style="color:${this.rar.color}">${this.item.name}</span><br><small>${deux(this.item) ? 'Il faut tes deux mains' : 'Tes deux mains sont prises'} : dans ton sac Â· {inventaire}</small>`.replace('{inventaire}', `[${this.game.input.binds.labelOf('inventaire')}]`), 3500);
+    this.item.neuf = 1; p.inventory.push(this.item); if (!this.jete && !p.equipment[slotOf(this.item)] && !p.equipment.gauche && estArme(this.item)) this.game.hud.showMessage(`<span style="color:${this.rar.color}">${this.item.name}</span><br><small>${deux(this.item) ? 'Il faut tes deux mains' : 'Tes deux mains sont prises'} : dans ton sac Â· ${Object.values(pret(p) ?? {}).includes(this.item) ? '[R] Prendre en main' : '[I] Ã‰quiper'}</small>`, 3500);
     this.game.loot.item(this.item);
     this.giveAmmoBundle(p);
     return true;
@@ -70481,7 +70503,8 @@ export class Interiors {
 
 import { spriteURL } from './sprites.js';
 import { slotOf, WEAPONS } from './data/weapons.js';
-import { deux, lame, secondeMain } from './mains.js';
+import { estArme, deux, lame, secondeMain } from './mains.js';
+import { pret, choisi, estRechange, assigne, retire, change } from './rechange.js';
 import { AMMO } from './data/items.js';
 import { BONUSES } from './data/bonuses.js';
 import { THEMES, PERKS, gearOf } from './data/gear.js';
@@ -70621,6 +70644,19 @@ export class InventoryUI {
       el.addEventListener('mouseleave', () => this.preview(null));
     }
     
+    this.rechEls = [...this.root.querySelectorAll('.slot[data-rech]')];
+    for (const el of this.rechEls) {
+      const cote = el.dataset.rech, ici = () => this.enRechange(cote), va = () => this.drag?.from === 'bag' && this.drag.item && this.rechPour(this.drag.item).includes(cote);
+      el.addEventListener('dragover', (e) => { if (va()) { e.preventDefault(); el.classList.add('over'); } });
+      el.addEventListener('dragleave', () => el.classList.remove('over'));
+      el.addEventListener('drop', (e) => { e.preventDefault(); el.classList.remove('over'); if (va()) this.metRechange(this.drag.item, cote); });
+      el.addEventListener('dragstart', () => { if (ici()) { this.drag = { from: 'bag', item: ici(), rech: cote }; this.highlight(this.places(ici())); } });
+      el.addEventListener('click', (e) => { if (e.detail > 1) return; this.select(ici(), el); this.parRech = ici() ? cote : null; });
+      el.addEventListener('dblclick', () => { this.selected = null; this.pinned = false; this.hideTip(); if (change(this.player)) this.render(); });
+      el.addEventListener('mouseenter', () => this.preview(ici(), el));
+      el.addEventListener('mouseleave', () => this.preview(null));
+    }
+    
     this.gearEls = [...this.root.querySelectorAll('.gslot')];
     for (const el of this.gearEls) {
       const gear = el.dataset.gear, own = () => this.game.suit?.owned(gear) || gear === 'jets' && this.game.ailes.eu; 
@@ -70652,6 +70688,7 @@ export class InventoryUI {
       const item = this.selected;
       if (btn.dataset.action === 'composer') return this.game.grimoire.depuisSac();
       if (btn.dataset.action === 'equip') this.equip(item, btn.dataset.main ?? null);
+      else if (btn.dataset.action === 'rechange') this.metRechange(item);
       else if (btn.dataset.action === 'unequip') this.unequip(Object.keys(this.player.equipment).find((k) => this.player.equipment[k] === item));
       else if (btn.dataset.bslot !== undefined) {
         this.lockMsg = chooseBonus(this.game, item, +btn.dataset.bslot, +btn.dataset.bopt);
@@ -70659,11 +70696,11 @@ export class InventoryUI {
       }
     });
     
-    this.bagEl.addEventListener('dragover', (e) => { if (this.drag?.from === 'slot') { e.preventDefault(); this.bagEl.classList.add('over'); } });
+    this.bagEl.addEventListener('dragover', (e) => { if (this.drag?.from === 'slot' || this.drag?.rech) { e.preventDefault(); this.bagEl.classList.add('over'); } });
     this.bagEl.addEventListener('dragleave', () => this.bagEl.classList.remove('over'));
     this.bagEl.addEventListener('drop', (e) => {
       e.preventDefault(); this.bagEl.classList.remove('over');
-      if (this.drag?.from === 'slot') this.unequip(this.drag.slot);
+      if (this.drag?.from === 'slot') this.unequip(this.drag.slot); else if (this.drag?.rech) { retire(this.player, this.drag.item); this.render(); } 
     });
     
     this.dropEl = document.getElementById('bagdrop');
@@ -70772,6 +70809,14 @@ export class InventoryUI {
     return D?.from === 'bag' && !!D.item && this.places(D.item).includes(slot);
   }
 
+  
+  enRechange(cote) { const R = pret(this.player); return !R ? null : cote === 'melee' ? R.melee : R.gauche ?? R.ranged; }
+  rechPour(item) { return !estArme(item) ? [] : item.kind === 'ranged' ? ['ranged'] : lame(item) && this.enRechange('melee') && !deux(this.enRechange('melee')) ? ['melee', 'ranged'] : ['melee']; }
+  metRechange(item, cote = null) {
+    if (cote === 'ranged' && lame(item) && !choisi(this.player)) { const R = pret(this.player); if (R?.melee && R.melee !== item) assigne(this.player, R.melee); } 
+    if (!assigne(this.player, item, cote)) return; this.game.bruits?.joue('interface/range_', null, { echo: 0 }); this.selected = null; this.pinned = false; this.hideTip(); this.render();
+  }
+
   equipAmmo(id) {
     if (!this.player.setAmmoSlot(id)) { this.tipMessage(`${AMMO[id].name} : pas pour ton arme Ã  distance.`); return; }
     this.selected = { ammoId: id }; this.render();
@@ -70804,7 +70849,7 @@ export class InventoryUI {
 
   
   select(item, el) {
-    this.lockMsg = '';
+    this.lockMsg = ''; this.parRech = null;
     if (item && this.pinned && this.sameItem(item, this.selected)) { this.selected = null; this.pinned = false; this.hideTip(); this.render(); return; }
     this.selected = item ?? null; this.pinned = !!item; this.anchor = el ?? null; this.render();
   }
@@ -70844,6 +70889,7 @@ export class InventoryUI {
     if (!item) return null;
     if (item.gear) return this.gearEls.find((e) => e.dataset.gear === item.gear);
     if (item.ammoId) return this.player.ammoSlot === item.ammoId ? this.ammoEl : this.root.querySelector(`:is(#bag, #sacbande) [data-ammo="${item.ammoId}"]`);
+    if (this.parRech && this.enRechange(this.parRech) === item) return this.rechEls.find((e) => e.dataset.rech === this.parRech);
     const slot = Object.entries(this.player.equipment).find(([, v]) => v === item)?.[0];
     if (slot) return this.root.querySelector(`.slot[data-slot="${slot === 'gauche' ? 'ranged' : slot}"]`);
     const i = this.player.inventory.indexOf(item);
@@ -70863,9 +70909,9 @@ export class InventoryUI {
   itemDetails(item, pinned, pied) {
     if (this.maj) return longueObjet(item, this.player);
     const E = this.player.equipment, porte = this.isEquipped(item), autre = porte ? null : E[slotOf(item)] ?? null, deuxMains = this.places(item).length > 1; 
-    const mains = (d, g) => `${d ? '<button class="act" data-action="equip" data-main="droite">Main droite</button>' : ''}${g ? '<button class="act" data-action="equip" data-main="gauche">Main gauche</button>' : ''}`;
+    const mains = (d, g) => `${d ? `<button class="act" data-action="equip" data-main="droite" ${bulle('La prendre dans ta main droite.')}>Droite</button>` : ''}${g ? `<button class="act" data-action="equip" data-main="gauche" ${bulle('La prendre dans ta main gauche : tu frappes des deux, et tu pares au clic droit.')}>Gauche</button>` : ''}`;
     const actes = !pinned ? '' : `<div class="dacts">${porte ? `<button class="act out" data-action="unequip">Retirer</button>${E.gauche && E.melee?.kind === 'melee' ? mains(item === E.gauche, item === E.melee) : ''}`
-      : `<button class="act out" data-action="drop" ${bulle('Le pose au sol, Ã  tes pieds.')}>Jeter</button>${deuxMains ? mains(true, true) : '<button class="act" data-action="equip">Ã‰quiper</button>'}`}${item.pages ? `<button class="act" data-action="composer" ${bulle('Choisir ses trois sorts.')}>Composer</button>` : ''}</div>`;
+      : `<button class="act out" data-action="drop" ${bulle('Le pose au sol, Ã  tes pieds.')}>Jeter</button>${deuxMains ? mains(true, true) : '<button class="act" data-action="equip">Ã‰quiper</button>'}${estArme(item) && !estRechange(this.player, item) ? `<button class="act" data-action="rechange" ${bulle('Elle reste dans le sac ; en combat, la touche la met dans ta main.', `Touche ${this.binds.labelOf('recharger')}`)}>Rechange</button>` : ''}`}${item.pages ? `<button class="act" data-action="composer" ${bulle('Choisir ses trois sorts.')}>Composer</button>` : ''}</div>`;
     return carteObjet(item, this.player, { autre, epingle: pinned, suite: pinned ? bonusHTML(item, this.game, this.lockMsg) + actes : '', pied: pinned ? '' : pied }) + (autre ? cartePorte(autre, this.player) : '');
   }
 
@@ -70911,7 +70957,7 @@ export class InventoryUI {
   }
 
   
-  highlight(L) { for (const el of this.slotEls) el.classList.toggle('target', !!L?.includes(el.dataset.slot)); }
+  highlight(L) { for (const el of this.slotEls) el.classList.toggle('target', !!L?.includes(el.dataset.slot)); const it = L && this.drag?.from === 'bag' && !this.drag.rech ? this.drag.item : null, R = it ? this.rechPour(it) : []; for (const el of this.rechEls) el.classList.toggle('target', R.includes(el.dataset.rech)); }
 
   
   renderSkills() {
@@ -70976,7 +71022,7 @@ export class InventoryUI {
     }
     if (this.tab === 'gens') this.game.gens.page(document.getElementById('genssheet'));
     const ammoLbl = this.root.querySelector('.ds-ammo small'); if (ammoLbl) { ammoLbl.textContent = this.binds.labelOf('munition'); ammoLbl.dataset.bulleTitre = `Touche ${this.binds.labelOf('munition')}`; ammoLbl.dataset.bulle = 'Change de munition en plein combat.'; }
-    this.bagEl.innerHTML = '';
+    this.bagEl.innerHTML = ''; const R0 = pret(p), rech = R0 ? Object.values(R0).filter(Boolean) : [], cleR = this.binds.labelOf('recharger');
     const stacks = p.ammoStacks();
     for (let i = 0; i < Math.max(p.bagMax(), p.bagUsed()); i++) { 
       const item = p.inventory[i];
@@ -70985,7 +71031,7 @@ export class InventoryUI {
       const stack = !item ? stacks[i - p.inventory.length] : null;
       if (stack) this.pile(cell, stack);
       if (item) {
-        cell.innerHTML = iconHTML(item) + badgeHTML(item);
+        cell.innerHTML = iconHTML(item) + badgeHTML(item) + (rech.includes(item) ? `<kbd class="r">${cleR}</kbd>` : '');
         if (this.game.skills.requirements(item).missing) cell.classList.add('req-missing');
         cell.draggable = true;
         if (item.rarity) cell.style.setProperty('--rar', rarityOf(item).color);
@@ -71019,6 +71065,13 @@ export class InventoryUI {
       el.classList.toggle('selected', !!item && item === this.selected);
       el.draggable = !!item;
       el.ondragstart = item ? () => { this.drag = { from: 'slot', slot: this.cle(slot) }; if (p.equipment.gauche && ['melee', 'ranged'].includes(slot)) this.highlight([slot === 'melee' ? 'ranged' : 'melee']); } : null;
+    }
+    for (const el of this.rechEls) { 
+      const cote = el.dataset.rech, item = this.enRechange(cote), autre = this.enRechange(cote === 'melee' ? 'ranged' : 'melee'), prise = !item && autre && deux(autre) ? autre : null;
+      el.innerHTML = item ? iconHTML(item) + badgeHTML(item) : prise ? iconHTML(prise) : `<img class="ghost" src="${spriteURL(GHOST[cote])}" alt="" draggable="false">`; el.nextElementSibling.textContent = cleR;
+      if (item) delete el.dataset.bulle; else { el.dataset.bulleTitre = `Rechange Â· touche ${cleR}`; el.dataset.bulle = prise ? `${prise.name} : il faut tes deux mains.` : autre ? 'Vide : cette main garde ce qu\'elle tient.' : 'Glisse ici une arme du sac. En combat, la touche la met dans ta main ; encore une fois, tu reviens Ã  la premiÃ¨re.'; }
+      el.classList.toggle('filled', !!item); el.classList.toggle('prise', !!prise); el.classList.toggle('selected', !!item && item === this.selected); el.draggable = !!item;
+      if (item?.rarity) el.style.setProperty('--rar', rarityOf(item).color); else el.style.removeProperty('--rar');
     }
     for (const el of this.gearEls) { 
       const S = this.game.suit, k = el.dataset.gear, A = k === 'jets' && this.game.ailes.choisies ? this.game.ailes : null, own = !!A || !!S?.owned(k);
@@ -72226,7 +72279,7 @@ export const ACTIONS = [
   { id: 'roulade', label: 'Roulade', group: 'DÃ©placement', virt: 'ShiftLeft', def: ['ShiftLeft', 'ShiftRight'] },
   { id: 'courir', label: 'Courir', group: 'DÃ©placement', virt: 'ControlLeft', def: ['ControlLeft', 'ControlRight'] },
   { id: 'accroupir', label: "S'accroupir", group: 'DÃ©placement', virt: 'KeyC', def: ['KeyC', null] },
-  { id: 'recharger', label: 'Recharger / recommencer', group: 'Combat', virt: 'KeyR', def: ['KeyR', null] },
+  { id: 'recharger', label: 'Changer d\'arme (gardÃ©e : recharger)', group: 'Combat', virt: 'KeyR', def: ['KeyR', null] },
   { id: 'munition', label: 'Changer de munition', group: 'Combat', virt: 'KeyT', def: ['KeyT', null] },
   { id: 'forme', label: 'Changer de forme (sables)', group: 'Combat', virt: 'KeyF', def: ['KeyF', null] },
   { id: 'fusees', label: 'FusÃ©es / ailes', group: 'Scaphandre', virt: 'KeyX', def: ['KeyX', null] },
@@ -80818,7 +80871,7 @@ class Game {
     if (!this.eveil) this.music?.start();
     if (!this.inLobby && !this.eveil) this.hud.showMessage(`${this.levelDef.name}<br><small>${this.floorName}</small>`, 3000); 
     if (this.levelDef.tutorial) this.tutorial = new Tutorial(this, this.levelDef.tutorial);
-    { const L = this.auSac; if (L?.length) setTimeout(() => { if (this.state === 'playing') this.hud.showMessage(`${L.map((i) => i.baseName ?? i.name).join(', ')} : dans ton sac<br><small>Une arme Ã  deux mains se porte seule Â· [${this.input.binds.labelOf('inventaire')}]</small>`, 6000); }, 3400); this.auSac = null; } 
+    { const L = this.auSac; if (L?.length) setTimeout(() => { if (this.state === 'playing') this.hud.showMessage(`${L.map((i) => i.baseName ?? i.name).join(', ')} : dans ton sac<br><small>Une arme Ã  deux mains se porte seule Â· [R] La prendre en main</small>`, 6000); }, 3400); this.auSac = null; } 
     if (meal.floor && !this.inLobby && meal.id && this.player.hp < this.player.stats.maxHp) { const n = Math.round(this.player.heal(Math.round(this.player.stats.maxHp * meal.floor))); if (n > 0) this.effects.floater(`Repas : +${n} vie`, this.player.pos.clone().setY(this.player.pos.y + 1), '#8ae08a', true); } 
     this.town.begin(); 
   }
@@ -109553,6 +109606,7 @@ import { CURSE_CRIMSON } from './pixelCurse.js';
 import * as son from './bruitsJeu.js'; 
 import { place, accorde, crosse } from './mains.js'; 
 import * as duo from './duo.js'; 
+import * as rechange from './rechange.js'; 
 import { coupDeFeu, estFeu, vide } from './guerre/tirs.js'; 
 
 const anyDown = (input, ...codes) => codes.some((c) => input.down(c));
@@ -109584,6 +109638,7 @@ export class Player {
       casque: null, plastron: null, jambieres: null, bottes: null, gants: null, 
       trinket: null,
     };
+    this.rechange = null; 
     if (!game.vrai) accorde(this); 
     
     this.buffs = {};
@@ -109942,7 +109997,7 @@ export class Player {
     const wasScoping = this.scoping;
     this.scoping = !!gun.scope && input.mouse.right && gun.mag > 0 && this.swingT < 0;
     const trigger = gun.scope ? (wasScoping && !input.mouse.right) : gun.auto ? input.mouse.right : rightPressed;
-    const wantReload = input.pressedOnce('KeyR') || (rightPressed && gun.mag <= 0);
+    const wantReload = this.veutRecharger || (rightPressed && gun.mag <= 0); this.veutRecharger = false; 
     if (wantReload && gun.mag < magOf(gun) && !(this.burstLeft > 0)) {
       if (reserve() > 0) { this.reloadT = 0; this.reloadGun = gun; son.recharge(g, gun); vide(g, gun); g.effects.floater('Rechargementâ€¦', this.pos, '#e8d9b0'); }
       else this.noAmmoMsg(gun);
@@ -110069,8 +110124,8 @@ export class Player {
     const { slot, partent } = place(E, item, main); if (!(slot in E)) return false;
     if (!force && partent.length > 1 && this.bagUsed() - (idx >= 0 ? 1 : 0) + partent.length > this.bagMax()) { this.refus = 'Pas assez de place dans ton sac pour ranger tes deux armes.'; return false; }
     if (idx >= 0) this.inventory.splice(idx, 1);
-    for (const k of partent) { this.inventory.push(E[k]); E[k] = null; }
-    E[slot] = item;
+    const partis = partent.map((k) => [k, E[k]]); for (const k of partent) { this.inventory.push(E[k]); E[k] = null; }
+    E[slot] = item; rechange.suit(this, item, partis);
     this.onEquipmentChanged();
     return true;
   }
@@ -110084,7 +110139,7 @@ export class Player {
   }
 
   onEquipmentChanged() {
-    if (!this.game.vrai) this.ranges = accorde(this); 
+    if (!this.game.vrai) { this.ranges = accorde(this); if (this.ranges.length) rechange.suit(this, null, this.ranges.map((it) => [null, it])); } 
     this.second = null; this.game.gear?.refresh();
     const ratio = this.hp / this.stats.maxHp;
     this.stats = this.computeAllStats();
@@ -110199,6 +110254,7 @@ export class Player {
       g.makeNoise(this.pos, this.crouching ? NOISE.crouchStep : sprintKey ? NOISE.sprintStep : NOISE.step, { steps: true });
     }
 
+    rechange.touche(this, dt); 
     this.sprinting = false;
     if (this.rolling && W?.elan) W.file(dt); 
     else if (this.rolling) {
@@ -110576,7 +110632,7 @@ export class Player {
     const pitch = chopping ? this.chopPitch : this.pin && this.swingT < 0 ? PLANT_PITCH : this.plunge ? (this.plunge.poise > 0 ? -Math.PI / 2 : Math.PI / 2) : this.leap ? -Math.PI / 2 : this.dive?.step.pike ? 0.6 : 0; 
     if (chopping) this.pivot.rotation.x = pitch; 
     else this.pivot.rotation.x += (pitch - this.pivot.rotation.x) * Math.min(1, dt * 20);
-    duo.anime(this, dt); 
+    duo.anime(this, dt); rechange.anime(this, dt); 
 
     
     const drawingNow = this.drawT >= 0 && ranged && (ranged.chargeTime ?? 0) >= 0.2; 
@@ -113797,6 +113853,96 @@ export class RangeChallenge {
       : `<span class="rg-ready">PrÃ©pare-toiâ€¦ ${Math.ceil(this.t)}</span>`;
     if (html !== this.html) this.el.innerHTML = this.html = html;
   }
+}
+
+
+
+
+
+
+import { ARMES, estArme, deux, lame } from './mains.js';
+import { rarityOf } from './data/rarities.js';
+import { magOf } from './outfit.js';
+
+const LONG = 0.28, GARDE = 1.2, SORT = 0.16; 
+const vide = () => ({ melee: null, gauche: null, ranged: null }), plein = (B) => ARMES.some((k) => B[k]);
+
+
+export function choisi(p) {
+  const R = p.rechange; if (!R) return null; const B = vide();
+  for (const k of ARMES) if (R[k]) B[k] = p.inventory.find((it) => it?.uid === R[k] && estArme(it)) ?? null;
+  return plein(B) ? B : null;
+}
+
+function meilleure(p) {
+  const g = p.game, note = (it) => (it.level ?? 1) + rarityOf(it).rank * 2 - (g.skills?.requirements(it).missing ? 100 : 0) - (it.kind === 'ranged' && !(it.mag > 0) && !p.ammoTypesOf(it).some((id) => p.ammo[id] > 0) ? 200 : 0);
+  let m = null, n = 0; for (const it of p.inventory) if (estArme(it)) { const k = note(it); if (!m || k > n) { m = it; n = k; } }
+  return m ? { ...vide(), [m.kind === 'ranged' ? 'ranged' : 'melee']: m } : null;
+}
+export const pret = (p) => choisi(p) ?? meilleure(p); 
+export const estRechange = (p, it) => { const B = choisi(p); return !!B && ARMES.some((k) => B[k] === it); };
+const retient = (p, B, munition = null) => { p.rechange = plein(B) ? { ...Object.fromEntries(ARMES.map((k) => [k, B[k]?.uid ?? 0])), munition } : null; };
+
+
+export function assigne(p, it, cote = null) {
+  if (!estArme(it) || !p.inventory.includes(it)) return false;
+  let B = choisi(p) ?? vide(); for (const k of ARMES) if (B[k] === it) B[k] = null;
+  const k = it.kind === 'ranged' ? 'ranged' : cote === 'ranged' && lame(it) && !deux(B.melee) ? 'gauche' : 'melee';
+  if (deux(it)) B = vide(); else { for (const o of ARMES) if (deux(B[o])) B[o] = null; if (k !== 'melee') B.gauche = B.ranged = null; }
+  B[k] = it; retient(p, B); return true;
+}
+export function retire(p, it) { const B = choisi(p); if (!B) return; for (const k of ARMES) if (B[k] === it) B[k] = null; retient(p, B); }
+
+
+export function mains(E, R) {
+  const N = { melee: R.melee, gauche: R.gauche, ranged: R.ranged };
+  if (!ARMES.some((k) => deux(N[k]))) {
+    if (!N.melee && !deux(E.melee)) N.melee = E.melee;
+    if (!N.gauche && !N.ranged) { N.gauche = E.gauche; if (!E.gauche && !deux(E.ranged)) N.ranged = E.ranged; }
+  }
+  if (N.gauche && !N.melee) { N.melee = N.gauche; N.gauche = null; }
+  return N;
+}
+
+export function suit(p, it, partis) {
+  const avant = p.rechange, venait = !!it && !!avant && ARMES.some((k) => avant[k] === it.uid), B = choisi(p); if (B && !venait) return;
+  if (!B) p.rechange = null; for (const [k, o] of partis) if (estArme(o)) assigne(p, o, k === 'gauche' ? 'ranged' : null);
+}
+
+
+export function change(p) {
+  const R = pret(p); if (!R) return false; const E = p.equipment, N = mains(E, R), T = vide(), L = p.inventory, sortent = [], munition = p.ammoSlot, avant = p.rechange?.munition ?? null;
+  for (const k of ARMES) if (E[k] && !ARMES.some((o) => N[o] === E[k])) { T[k] = E[k]; sortent.push(E[k]); }
+  for (const k of ARMES) { const i = N[k] ? L.indexOf(N[k]) : -1; if (i >= 0) { const o = sortent.shift(); if (o) L[i] = o; else L.splice(i, 1); } } 
+  L.push(...sortent); Object.assign(E, N); retient(p, T, munition);
+  p.cancelDraw(); p.guarding = false; p.second = null; if (p.caster?.drawing || p.caster?.fade) p.caster.cancel();
+  if (E.ranged && avant && p.ammoTypesOf(E.ranged).includes(avant)) p.ammoSlot = avant; 
+  p.onEquipmentChanged(); p.showRangedT = 0; p.attackCd = Math.max(p.attackCd, 0.14); p.sort = SORT;
+  const g = p.game; g.bruits?.joue('heros/change', null, { r: deux(E.melee ?? E.ranged) ? 0.86 : 1.06, ecart: 0.08, echo: 0 }); g.bar?.change?.();
+  return true;
+}
+
+
+const libre = (p) => p.swingT < 0 && !p.second && !(p.plunge || p.leap || p.dive || p.thrown || p.alpha || p.timeDash || p.chain || p.lapRun || p.tsunami || p.burrow || p.lightBlade || p.fists || p.game.mine?.coup);
+
+export function touche(p, dt) {
+  const g = p.game, I = g.input; if (g.vrai) return; 
+  if (I.pressedOnce('KeyR')) p.appuiR = 0;
+  if (p.appuiR >= 0) {
+    const gun = p.equipment.ranged, recharge = gun?.magSize && gun.mag < magOf(gun) && p.reloadT < 0 && !p.stowed, autre = !recharge || pret(p);
+    if (recharge && (!autre || (p.appuiR += dt) >= LONG)) { p.appuiR = -1; p.veutRecharger = true; }
+    else if (!recharge || !I.down('KeyR')) {
+      p.appuiR = -1; if (pret(p)) p.veutChanger = GARDE;
+      else if (!p.stowed) { g.effects.floater('Pas d\'autre arme', p.pos, '#ff9a7a'); g.bruits?.joue('interface/refus', null, { echo: 0, ecart: 0.4 }); }
+    }
+  }
+  if (p.veutChanger > 0) { p.veutChanger -= dt; if (libre(p)) { p.veutChanger = 0; change(p); } }
+}
+
+export function anime(p, dt) {
+  if (!(p.sort > 0)) return; p.sort -= dt; const k = 1 - Math.max(0, p.sort) / SORT, e = 1 - (1 - k) ** 2, s = p.sort > 0 ? 0.35 + 0.65 * e : 1;
+  if (p.swingT < 0 && p.weaponModel) { p.weaponModel.scale.setScalar(s); if (p.sort > 0) p.pivot.rotation.y = p.idleAngle() - (1 - e) * 2.4; }
+  if (p.model2) { p.model2.scale.setScalar(s); if (p.sort > 0 && !p.second) p.pivot2.rotation.y = 0.9 + (1 - e) * 2.4; }
 }
 
 
@@ -117117,7 +117263,7 @@ export const clearRun = () => removeSave('run');
 export function snapshotPlayer(p) {
   return JSON.parse(JSON.stringify({
     equipment: p.equipment, inventory: p.inventory, ammo: p.ammo, ammoSlot: p.ammoSlot,
-    hp: p.hp, souls: p.souls ?? 0, potions: p.potions,
+    hp: p.hp, souls: p.souls ?? 0, potions: p.potions, rechange: p.rechange ?? undefined, 
   }));
 }
 
@@ -117129,7 +117275,7 @@ export function restorePlayer(p, s) {
   for (const k of Object.keys(p.equipment)) { const it = s.equipment?.[k]; if (it !== undefined) sur[k] = objetSain(it) ? it : null; }
   bumpUid(Math.max(0, ...[...Object.values(sur), ...sac].map((it) => nb(it?.uid))));
   p.equipment = { ...p.equipment, ...sur };
-  p.inventory = sac;
+  p.inventory = sac; const R = s.rechange; p.rechange = R && typeof R === 'object' ? { melee: nb(R.melee), gauche: nb(R.gauche), ranged: nb(R.ranged), munition: AMMO[R.munition] ? R.munition : null } : null; 
   p.ammo = { ...p.ammo, ...Object.fromEntries(Object.entries(s.ammo ?? {}).filter(([k]) => AMMO[k]).map(([k, n]) => [k, nb(n)])) };
   p.ammoSlot = AMMO[s.ammoSlot] ? s.ammoSlot : null;
   p.souls = nb(s.souls);
@@ -117240,6 +117386,7 @@ import { sertisDe } from '../data/cristaux.js';
 import { SAC } from '../data/sac.js';
 import { scrapGold } from '../data/shop.js';
 import { mieux } from '../fiche.js';
+import { estRechange } from '../rechange.js';
 import { noteOwned } from '../discovery.js';
 import { spriteURL } from '../sprites.js';
 import { pico } from '../data/icones.js';
@@ -117251,7 +117398,7 @@ export class Broyeur {
   constructor(sac) { this.sac = sac; this.L = []; }
   
   vise(it) {
-    const R = this.sac.s.broie; if (!it || it.unique || !R.genres.includes(it.kind) || !it.level) return false;
+    const R = this.sac.s.broie; if (!it || it.unique || estRechange(this.sac.g.player, it) || !R.genres.includes(it.kind) || !it.level) return false;
     if (it.level >= R.niveau || !R.raretes.includes(rarityOf(it).id)) return false;
     if (it.bonusSlots?.some((s) => s.chosen !== null) || sertisDe(it).length) return false;
     return !(R.mieux && mieux(it));
@@ -145602,6 +145749,7 @@ const q0 = (i) => Math.round(i * 7);
 #inventory .dslot > small { position: absolute; left: 50%; top: -9px; z-index: 3; transform: translateX(-50%); } #inventory .dslot > small.clic { top: -22px; line-height: 0; } #inventory .clic img { width: calc(11px * var(--pn)); image-rendering: pixelated; }
 #inventory :is(.ds-melee, .ds-ranged) .slot { width: 100px; height: 100px; } #inventory .ds-ammo .slot { width: 84px; height: 84px; }
  
+#inventory .ds-rd { grid-area: 4 / 1; } #inventory .ds-rg { grid-area: 4 / 3; } #inventory .slot.rech.filled { cursor: pointer; } #inventory .cell kbd.r { position: absolute; left: 50%; top: 0; z-index: 2; transform: translateX(-50%); pointer-events: none; }
 #inventory .slot.prise > * { opacity: 0.34; filter: grayscale(0.75); } #inventory .slot.prise .badge, #inventory .slot.prise .lvl { display: none; }
 #inventory .ammo-slot.incompatible { filter: drop-shadow(0 0 0 #ff5a4a) drop-shadow(0 0 3px #ff5a4a); }
  
@@ -145663,7 +145811,7 @@ const q0 = (i) => Math.round(i * 7);
  
 #inventory .f-pied { display: flex; justify-content: space-between; gap: 14px; margin: 10px 0 0; padding-top: 7px; color: var(--dim); border-top: 2px solid #2a2433; } #inventory .f-pied img { height: 22px; margin: -4px 2px -5px 0; image-rendering: pixelated; }
 #inventory .fiche.mot { width: auto; max-width: 420px; } #inventory .fiche .hint { margin: 0; padding: 4px 6px; color: #ffc49a; }
-#inventory .fiche .dacts { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 12px; } #inventory .fiche .act { padding: 8px 14px 6px; } #inventory .dacts .act.out:first-child:not(:last-child) { margin-right: auto; }
+#inventory .fiche .dacts { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 12px; } #inventory .fiche .act { padding: 8px 14px 6px; } #inventory .fiche .dacts:has(> :nth-child(4)) { gap: 5px; } #inventory .fiche .dacts:has(> :nth-child(4)) .act { padding: 8px 7px 6px; }   #inventory .dacts .act.out:first-child:not(:last-child) { margin-right: auto; }
 #inventory .fiche .bonuses { margin-top: 10px; padding-top: 10px; border-top: 2px solid #8a5f22; } #inventory .fiche .bonuses h5 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font: 24px/1.2 'KenHigh', monospace; color: #d3b0ff; }
 #inventory .fiche .bslots { gap: 14px; } #inventory .fiche .bname { font: 16px/1.2 'KenMini', monospace; color: #d3b0ff; } #inventory .fiche .block-msg { margin: 0 0 8px; font-size: 16px; line-height: 1.35; color: #ff9a7a; }
  
@@ -146457,6 +146605,11 @@ body.tuto #prompt { bottom: calc(var(--s) * 52 + var(--tuto-h, 82px) + 30px); }
 :is(#gamebar, #spellbar) .gb-slot { position: absolute; left: calc(var(--s) * var(--x)); top: calc(var(--s) * 19); width: calc(var(--s) * 22); height: calc(var(--s) * 22); display: grid; place-items: center; }
 :is(#gamebar, #spellbar) .gb-slot > img { grid-area: 1 / 1; width: calc(var(--s) * 16); height: calc(var(--s) * 16); }
 #gamebar .gb-melee::before, #gamebar .gb-ranged::before { content: ''; position: absolute; left: calc(var(--s) * 3); right: calc(var(--s) * 3); bottom: calc(var(--s) * 2); height: var(--s); background: var(--rar, transparent); }
+ 
+#gamebar .gb-rech { position: absolute; display: none; left: calc(var(--s) * var(--x)); top: calc(var(--s) * 2); width: calc(var(--s) * 31); height: calc(var(--s) * 15); z-index: 0; } #gamebar .gb-rech.la { display: block; }
+#gamebar .gb-rech canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+#gamebar .gb-rech div { position: absolute; left: 0; right: 0; top: calc(var(--s) * 2); height: calc(var(--s) * 11); display: flex; justify-content: center; align-items: center; gap: calc(var(--s) * 2); } #gamebar .gb-rech img { width: calc(var(--s) * 10); height: calc(var(--s) * 10); object-fit: contain; image-rendering: pixelated; }
+#gamebar .gb-rech .gb-key { top: calc(var(--s) * 12.5); } #gamebar .gb-slot.echange > img { animation: gbechange .22s steps(5); } @keyframes gbechange { 0% { transform: translateY(calc(var(--s) * -9)) scale(.5); opacity: .4; } 70% { transform: translateY(calc(var(--s) * 1)) scale(1.12); opacity: 1; } 100% { transform: none; } }
 #gamebar .gb-ammo > img { width: calc(var(--s) * 13); height: calc(var(--s) * 13); margin: 0 calc(var(--s) * 3) calc(var(--s) * 2) 0; }
 #gamebar .gb-slot.off > img { filter: grayscale(.9) brightness(.5); } #spellbar .gb-slot.off > img { filter: grayscale(.45) brightness(.7); }
 #gamebar .gb-potion.drunk > img { animation: gbdrink .45s steps(6); }
@@ -208419,7 +208572,7 @@ B&ÒÑJzn‰ÕÉÓšŠOˆşgN!R>§Y­ëy¶{D6êÛŞ†½T‘\š•³ÌŒ‹ÌÔŸÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ
 *Fm$…B0Ù²„‡Š9q^ Ä‘FHZDÅdë	\VmAC‘Š#½#‘’DŒD‘FI4t@Â`˜¸&NP0\0F	¶@qlğŒ6Ğ 1¸m¹:Â‚DÅdêŠÉÒ.+6¸­²‚†Åm‘ŠŞ@(‰>‘“È€’$dô+'HPH˜­µm¨(aq[Ô'zG“É<ˆ	"FO$ôu¶½6ÛMÄHôŒRdN™Í4VÆmğP“ˆ¨âK	‚D`‘+"‹–$IÈ¢P2'HÒ(œK€`"(À@P
 
  "`¨*€«45&lÆ¢I›fª±š³P€F¬jL(Â±…A…P­B‰ÿûÀÿ€1]Q¬a-³)´jôô¥¶š€µ
-°3PQ$Ìjj$™D˜," ±IE&	±QÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿüÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1yk;G˜m¨  %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ                                                                                                                   ÿûÀÿ€1€.      %À                                                                                                                                                                                                                                                                                                                                                                                                              ID3    %TFLT     ÿşM P G / 3   COMM   ‚   fraiTunSMPB  00000000 000002a0 ffe1225b 00000000003dc265 00000000 00165d9b 00000000 00000000 00000000 00000000 00000000 00000000                                                                                                                                                                                                                                                                 ÿûÀ    .      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÆ # .      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿöQµAƒA±8N£RÌö!&V@ı%ä(“¥„L$	/?C¬"äı=N-’ ÃòéĞè˜R•-º{V-¸êş)DîDòàwÿ^ğÅçî P Ã‹$Jÿï9×â–<ÓÈĞ±ÅLC‹ŸŞÿûÀÿ€1€.      %Â€ }K‚W@óµÄ&Ba’Š@ Iyßÿÿş¥Ã—Qj:p<añ`énZÃS<‰‹0rI…ÿÿÎÿ?ıî}T½W¿*í ŞÆ^nà	E•E`	E, .A’…Ïÿÿÿÿÿ9Şs®ú²‰/g‹QùnHàyƒHo@ fÍÀˆ¸†°l¬A54
+°3PQ$Ìjj$™D˜," ±IE&	±QÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿüÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1yk;G˜m¨  %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ                                                                                                                   ÿûÀÿ€1€.      %À                                                                                                                                                                                                                                                                                                                                                                                                              ID3    %TFLT     ÿşM P G / 3   COMM   ‚   fraiTunSMPB  00000000 000002a0 ffe0c768 00000000003e7bd8 00000000 0016a205 00000000 00000000 00000000 00000000 00000000 00000000                                                                                                                                                                                                                                                                 ÿûÀ    .      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÆ # .      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿöQµAƒA±8N£RÌö!&V@ı%ä(“¥„L$	/?C¬"äı=N-’ ÃòéĞè˜R•-º{V-¸êş)DîDòàwÿ^ğÅçî P Ã‹$Jÿï9×â–<ÓÈĞ±ÅLC‹ŸŞÿûÀÿ€1€.      %Â€ }K‚W@óµÄ&Ba’Š@ Iyßÿÿş¥Ã—Qj:p<añ`énZÃS<‰‹0rI…ÿÿÎÿ?ıî}T½W¿*í ŞÆ^nà	E•E`	E, .A’…Ïÿÿÿÿÿ9Şs®ú²‰/g‹QùnHàyƒHo@ fÍÀˆ¸†°l¬A54
 ÁC˜"X‡ÿÿÿÿÿÿÿÿÿÿÿÿÿı$ƒ<'3ûíêí»øËçñ§‘òÜşÏáÅƒ_*Ø—î¸L6¦§
 Æ¥ÊZĞ’)LYR_,•°ªËœŒñc¦#ˆ³Ô±Ş‘HU«­-¢â?‹”§ê¶4º„ûÁzß³j¬Í³C3|-EÒ°,-E\¬@ØÒµXÆÃj»*ª¯ú©«òH«‡!é°Ò€¨ğäšÇH)S‰¦iA©Ò´Í$Šµû7*ÌÍğÍ6°,QBÍ+Ğ64:S` ±¥Z›Ğ6†Õr……UU}jEV¿UÕk¹$VÕjI¹Z†ÔU¦¸½UÿûÀÿ€*šAKøü0äH(»€ ¿ÿášÿfÙ¯á¦kšØXÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀ¾€!@.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿõ•jª©XØ€RÒ÷›fu©œe¿‡’]Ó?”NwÓ]#²PŒ@ˆ½0S7å8QBq»¾˜o$OspìèÃ 8iv@¨f`†Šf™ ±vPË Ô¿L9™¨;/‡ë>D…9Ì ¬;7HÃa %œÓÇ'È$+ Ì@àŒ“š£‘€ã¹i_kÅha¬;’•o@:uÁEßGøQ,›koÜ ˜ì™ØŠ@kÄåKÄß»øa¹[[PFYJÿÅãaÔtĞ˜ˆmÿµC•]ˆsz†ˆr…¬;’Í×ÏXo9¼óÏ?ıa†åq¹~£rü°Æ7/¹Ëû‡+ÓÓê7OÜ9ºöúú™y¦¤Ói4Ü’Û€QæŒ j\8fT0È«™ 3Pğ«S¤uªÂ&e `Á­h0³uËG• ë+èª“…¤{|‘X.–Dê©taÂkOìŠ]kH®…%éJ§ÒUfs\¹g‹HÀÿûÀÿ€°.   $9³äf±ƒL]ô%à€`M¬!fk•ó±qãƒÁÀÑªD_§eZ_ænúPÜ©$›y¨²]\Š5!‡ßwáß˜‚ :gîXÖh¢M´BO¼N ‰²7úAOr»Ù+¹ÃmôVz!Jí[xàˆ~Ü¢j_;f–f~7Åşnüõ\­c«UoSG)§g§nv­-%[YSgúÃé²¥Ô¦õaÂÕÕ3[ÓŠ!Ê~¯å›¤€×œ§êš‹VR„t*‹OÓ%	60†è`ƒE]QTÊ¥
 K!ÌéÑ%F)ÜVĞ…a>fxiD¹wõ„„•«î&‰Ì–\èKDjA1%#õ4ÒĞêCYÒrp©ÈHš§NEDyojñ
@@ -213176,7 +213329,78 @@ M’¡§´¦ =ÔV|ò„eYaµ×<¾0µ¤Šl¤I«©hö†ïjÿûÀÿ€UŸOÇ±«³é¸ö1´)ç:8+¥YÂ:ÅÅø^^±Ö|
 '—bñ$”€Ã ğ”E%/‰HR:%ƒ²Pê•6")P¼?®´ ¹ÉF†N¢BCB"\>Bã“PùÇâ	ÙDhÔIH¦¸+ ®
 äC«8¢à’°Ø–“†2´É4D+T‚˜$Qê¨›Ğ¬·=»ÖiÛ±³ØU™Mô’ÈV²TÌ‰gYX"f–ğN3íR±¨t"!""’)'*Q¤™àm¦œ^2©T³Fl_:°Gğ¥~?Uˆhö/(¤SJ•„éZhl7N[®Í+åAäú+‘üÌÀ‡!Æ„¤ÄÁ­îX2a`]1§Yq5m!ˆ,+d0L¸”–‘F3PÔKŸ„¡¨ºI’ÿûÀÿ€Y£Aç½¢å4g|ö%´Ä¦”@ÒM=Z[ RT¦e;!8mve¾Ë"“d&b?:%IV¤i+«IUSB¢Í¢™î¤dÑNUÒM%Y­N6ª¸·i)ÇÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÓ*(€	
 ²‹¶2Újª‡Éã”õÎ†§W
-3$ıR±fú2…x9”[mq„¢RÄ¥AÊ‰“éEò‰t…U¹›0,Är­>”uZš©••°eëš\¹ºbæ–ÀõX>±X‹)šË£JÂèeÒQ‘•`{??]­«Mw»3U¦"	óÌ¸ÙŠ•Ï2Áòí9=iìy£íZÑ‘“³g–­ÅÖ91w—GV¯­ešãİjëivV¼Ï4º­<Èsvw¬w¦¥W¸ù+Åqø®Sm‰ÉZÔæ­CL"LrÄ±#jéØjÜKò¼¸¸0¸¾‚ÔåZ½‡à¡¬…¹¦5›œ>)MÊ¨LBÂ%fJXÙ)f¬*ÚrWˆJEÀ©pÈˆ|3J–|K?-Í*”7+ÿûÀÿ€å£/ç½-¢ò³ã8÷±´béu`Šqù-”®1Â&Ğ§¡ƒWîW‘¤I²‰$S!aù$^(\ÕiYáVBÂ-YêŠv*¡f¤±ƒ¢Z‰n[Ä¥„EŸµgz	euSÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿøÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1u¢ùÇ½-   %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ                                                                                                                   ÿûÀÿ€1€.      %À                                                                                                                                                                                                                                                                                                                                                                                                              ID3    %TFLT     ÿşM P G / 3   COMM   ‚   fraiTunSMPB  00000000 000002a0 fff5fb78 0000000000141048 00000000 000745d7 00000000 00000000 00000000 00000000 00000000 00000000                                                                                                                                                                                                                                                                 ÿûÀ    .      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÆ # .      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿöQµAƒA±8N£RÌö!&V@ı%ä(“¥„L$	/?C¬"äı=N-’ ÃòéĞè˜R•-º{V-¸êş)DîDòàwÿ^ğÅçî P Ã‹$Jÿï9×â–<ÓÈĞ±ÅLC‹ŸŞÿûÀÿ€1€.      %Â€ }K‚W@óµÄ&Ba’Š@ Iyßÿÿş¥Ã—Qj:p<añ`énZÃS<‰‹0rI…ÿÿÎÿ?ıî}T½W¿*í ŞÆ^nà	E•E`	E, .A’…Ïÿÿÿÿÿ9Şs®ú²‰/g‹QùnHàyƒHo@ fÍÀˆ¸†°l¬A54
+3$ıR±fú2…x9”[mq„¢RÄ¥AÊ‰“éEò‰t…U¹›0,Är­>”uZš©••°eëš\¹ºbæ–ÀõX>±X‹)šË£JÂèeÒQ‘•`{??]­«Mw»3U¦"	óÌ¸ÙŠ•Ï2Áòí9=iìy£íZÑ‘“³g–­ÅÖ91w—GV¯­ešãİjëivV¼Ï4º­<Èsvw¬w¦¥W¸ù+Åqø®Sm‰ÉZÔæ­CL"LrÄ±#jéØjÜKò¼¸¸0¸¾‚ÔåZ½‡à¡¬…¹¦5›œ>)MÊ¨LBÂ%fJXÙ)f¬*ÚrWˆJEÀ©pÈˆ|3J–|K?-Í*”7+ÿûÀÿ€å£/ç½-¢ò³ã8÷±´béu`Šqù-”®1Â&Ğ§¡ƒWîW‘¤I²‰$S!aù$^(\ÕiYáVBÂ-YêŠv*¡f¤±ƒ¢Z‰n[Ä¥„EŸµgz	euSÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿøÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1u¢ùÇ½-   %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿú¤Ri%I&rBd6’´<ç:Î…dÊr±/eğÂ0Ó®G(ŒRa†R0ì;äË[H…eå$¢’m‡™Œf1@ AH5Ì@E’&ïÏÊÈr_+Ãoün_4Ê]MäqòÄ®_qË‹Ì?ä³võ+—ÛîuéíÊ¸~ã°Ãƒ\¢†×b¤]‹±œ;’ÊmR.Æ¹,»‡çæ·.´ì,"‚4Ç		Ó/W·ü¯–nŸ=T¤§íHaü%˜ÆÜ‡rYÌû®gIIII†İzJNn7Oß©(–rVÿÅî9n[ÿ/¹%—_Èsÿÿÿë¨YEb% Uj¦¤<OÏÁ”LRø7âf_H0ü% Ü?H²Xu¦‹`^…uPjõ[:º<J³—ÅsR0Ë€ğó,uÓØjåB­_†#çæ> eüY¡¹/»`L69µo7§ıûm-¦d2ÉÅ;T®{ÎÿûÀÿ€À.   #Ø4¤¶Ÿ€o«çp1xûe}@Æß*ÃV¾u}ü|fH.qáÉ=~+âAoŸ[Û©ı5÷«ïïú;ıëÆë_úÂÃÍâÜeq¹£®ÿı©{¿ÊÒ¢‚oÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿúdSjf²î+ÇQY£Lé™R®]ÃiDÆI9”Ù>CÂÑıŒ”O.=|ÉÑø³N:^O^4h–~D3Z²®:ù!¦Ùe’šÏmçÑÄÁÂÖ²+ º¤ìÅ‡O‘ç;i×ÑÂ)İ½LÙz#®ü^şmsÛ•
+\]©‘/?eø¬˜Æµ¬)*Ÿ›º•Wèá~Í*K=Œ)»·«K¢ie™ÕPÏÑ—%Şµ"ëNß·7re¨K¤i¨b!%¦[(IHô™§y ¾Çkrl|§v†Y&’}{*
+Š-J˜¦µÎ‡1Ï%&ã-–nñ’ª¤””¢Y*8×Lm¬æF@
+“¡lGˆœ*’v:(Ö§é£N&d£±”ĞÑ´´ú„H‰ÃºÿûÀÿ€ñ“YØ÷€²2l»Àÿ›ø¦œ6÷šIùãn7/‹m
+¤ŒüTç¦æ$´PÔ±¤¤Ä£ú(,œ?…x]êg§Á“ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿåÜÄDIYUÓ"üğ0ËrÚ¬íuÁã"²8y=XÕFÔ;`A@‘9©Ÿ&
+Thy"XU$Á‘XPÚh¿W"Ât"Rr‹
+	–B{rx×Š{:œ“2‰Cd¬!*B!,|ÙUUÏ¯MÊØƒy=‰°ÑR¡¹’’Ë(¼Ü•ù³<‚ÓÈO‘&Ã{T«¡5¥6®Ûƒš]õ;]*z•ÚmP@¨SA&ªkL‰á-ô8¸+öÌ+S²eD\@ÈˆLAòÔpXŒ²‚ÁJ„**Ğdñ!ra:)@^nº7 ‰ö¬.±vš!PËH
+° „Z,Á])0üĞ `‘\YşJ®Ô—„1Ò“Ñ6ÔGÿûÀÿ€	•cÇ±-ª²¬8ô¥µ¹#ÊA‘FasĞ]¸5Ô¨šùíU–D‚,ltúÑN,$ìğn-ÙUåÚ„—o<7¼ığù²šqÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿéáLDˆ‰&ÒIH‚ê¤$í`ßmV8èäÊÃ`V=#KËÇù§7‰‘Øğğy+¬C\‘Â÷J	à=Cã5iË³t£jMÁ3n=£†#ˆ:E2ô"Sl0(ˆPVW	` ˜
+Nº Ú'è¥	`Û˜¥Y‡½u{ã"xIr*ŞÒ72¬%kãÛi{qŒÖZr‡s¥Ü…4Êì¯Å„ü*	(ZtÎ?¾JNU„dĞˆa %eW]	ñ	!òo	N½hÍ¶h¤…˜ÑÆÉl•¼”¦Ãf™Ñ<NŒW1¢ë¡*‚C}å¦F„L\â5E!…ÒƒÆ˜‰Ó¨I@q‘À>Ùx˜¢wŠX™æÉ‘>–|FU¢õæÿûÀÿ€éŸaÇ¥-ª±´l<ö%´š· ¿Új¥hŒJÒ©Rm»QŞ®­M£TÂ{	:n”]’4gUR¼v¦Ã§5©ç©1ÑƒŒÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ«uQ!%fk_)ŠñÄÌKÓÀUÙiª±š	P
+›!UB!ú% £P€B@š1Xˆ
+‡ÇŠ’h Ä%ˆŒµEÕ#‰J`U E@¬—¹(¦e‘X'J^Å†vX²¥Ö¥0–/!Ú4²¾q¶Äì*JÍ¡zGS¹IïbdÓÕZMË,š›+Áe°¨õ¶kYo#tä “Z“IİN¥~³._«›‘ï…àp¹uqeWD’“à’¥	³!ÚÏNÉŞÍÖü(¢hVÆÉŸ5%P¾˜®J'
+…i>)ºNR	qt0.@™K—cq[¤N±Ö¡D†VY;9‰¡kªÀ­¨(ÓfP¬€<h5‡	›h»#‹D©âX¨ÿûÀÿ€¡—]Ç¥-ª›2ë¸ô¥µŠoaÖcJ{|f¦®¼õ¾¥jñìi¹f³ŒIŠÈR((ÚŒ¥I/t‰Ü½Îá“fİ9Âív&‹ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿª„D@%&Ü*D¨ì É/Ô‘X-,–›1YCù>TñÂòÇ…EÅé‘šW‰d—#¡YQ`ì1 ~Ùy.°ƒçÜWÊÖSó‡&…øÔ¢y•.cŠ¥r¶O!iap¼‘®Cic¿û*4yÕ²ò¢Ä­:²5³(
+˜æhÌÙ§i.kYo1Û·ØÛ~m×îï£4kÛ¦ÛıºL¸Ä±–ıšë2ã¨è¤–TB   j#À•%Ğ“Œ»/·Çƒ·•o*«.Ri…cÈ)¶Í˜@}UsÊ€Ú0€‘ H²CÁ2‘.Fd@‡
+¶vÎjÈ›šD†fÊc"Qï„6¶!•ù™§Zsƒu3dà'Ukˆ{ÿûÀÿ€ù™WÇ±-ª°3ê|ö1°R`„,x(QD$eEZÒ:Èç$hÛïu£”wËWI¬úI„ëmvû¶u*bñ¦ì¼¹¶uÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿñ¦b   «P	Ş&æá9J´¼Uå[Ñ¬ÏMÚ5×{Ù÷–¬)´¬«VKKR¡!º&@Ô†ÚbN¸O¹\É–SølMpHmØ53@|DXä-*µ}jO?n‡j	º²¥U
+Ù«‘»çÑmÙÉa›"«¹¼ûVCÜ~ö½,éòƒƒ´fçèå˜ê‡WÒ-Ó†Ú]wÊà]»v7ï1·l­òòÎ³NÆŞ®å ¿ ‡eC!UªˆP’t5Nx"Ñìõ’Jß¶—£”íu5iÑõÎÆ†bq\ıbÂp¼Æ;¦y˜HV…Ùî´¯Bá#YëlØ{
+:ápÈæ«‹²;¨­ÑìúhVÃôÉ¦Hˆ~çV)2å:<š|ÌÊ×ÿûÀÿ€WÇ¥-’­³ë8ö1²#{3÷%j{Ô’˜~Äñì*V> áÂ´Ô¡7ÀÖ§İ1OW´‡öß
+–ÅîÕšÄJÀ—9Í)0tu§Á‹9(…¿ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿş!™ŒDUZ­Œ|µ5j§f‚ÜúĞ"ÏJk8–RHªÆqÌY•Ö÷Åõ`3áÓ,THë–ãäê:—æ9O´ ‡*Ò1œOå¨1ksokÊº±'ô¡U»M$•9\éêò%ó•êöÈé'÷mŠıÏn;Ü¿R½Âµ¹S<İÑÍ;\°¬Å}y¯éí»¾ŒäïVÃ•¯¸»‹÷©ôöìù$¬V}-k(ğ]>
+ÑCµ!åí-YõIñ ˜™U2J)·q9&Ã—¡‡ì¶Q¼aŸxƒ{Â¬x†<
+ÄlnÖ½áÇ®n­–*º’/.YL×«
+÷Êu·âq$Ô8hAÂÚæ¥GÑe¦­^È´óõ#UrM¿2³®˜)(ãÊÆ,7·±P§VBÿûÀÿ€w]Ç±íšë´kø÷½²ÜfâÆg£zéâ’Ğa¼y$¹Æ/àÏån‰z´´‰<°áøM=mŞR¾Ñ7ª±ÇË¼@…4¾–­Gy?¬÷¤h—¬÷fAÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ©e‘)'$g€ÔI 2Î£²Çíœ7	¼òÊ@?-†…a%‚Øl‚ãğày
+ Û¨˜tX/DÏ6¥ÑøÑõk„'D°ä°:Õ¨‰#@ÖhœØì¨z=(ª%‚ãıò™Ññ¢„«^ZPbp´ö¸­Ú‘éòâzÆ8¦~pr¤•lj¯6g-îá}z4Ï,<¹ÅoEÜÕÖecUuŸ:ærëå‡³Ï¬]Iƒ¯Ğ.ùÌìù–™¦[;&Ÿå'ú·ˆD
+‰ ’JMÉXP.nxgÉ|¢üÌ¶¬ìPë%ˆ‰¨ÖÎ*¡)$ó´ucTB€4;¢ê’‚ÃòQ¯ÒI/
+d7X-ª’…PNñÖRjY” +Û™“0ÙŸDTÉj l/tˆ}Ñe^q*cÀ—Ç|¥qfÿûÀÿ€Q™Yç½íŠå4ki–1°r€Í‡¸zÆÕ–ÌµCn}	¾‘Ü#AÖfÔ'®nÙV¢¸º…¨ÕìÌ­Ğ²ıÊ]IEW¨VÛöÎ[a?¶_Ş%c¼Äln´Ä]XÇÛéı?ÿÿÿÿÿÿÿş"“ªÑÈã“,4e/Œ¥FÇQ}jû>³ä¯Ö3jÏ}S/±¦¨Øe^²æàÎ­Hœ+ç5ê¡8ÎJ˜ŸájB•Gkr¨P˜J´ÖI5ÓÂLAT³2ê—eÃ{")^­eF°+(WH¹¾h‹,9S:•XùµZt½Eª¤‚ù‚ı²y£î#lÎNâcoŸÚW,0)¥};{Tñ­JÃš8gî6bö$tX®áZ4VI BËØ¼Ğ/X¸! ©†TY#MÉ^ˆğXÏ¯úéìX4Z×1`Ó—-øZ¾³\[Û™Ÿf8‚™º5+Œğ`§U4>+b£"W)@yT€¬q' ä&AÑñş}TB6Ic¡Ù5LÒ	J¢\„R«J!)!	@Õ·VˆK’˜¡AÿûÀÿ€]£W¬¥íƒ´k¼×½´s‘Ö8Ò>zº7Ÿ§Æ{&8],½µV.³*hº¨K¶³²Yz»Hèö2¤ËóãßÆ›Å×B¼5­š]µökZµq@Ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿà9?¶Hœm7 †Ù³ÛVßÄí^è­K8f	uIf&§É#[9plM2HÈÙtfMìŠ l³$K‹É£0¶!JU‡cåF
+R$$Îò«§T3'œ¤9”PØ‹r½SO Å²äélf®G9œæ†¼WnÕ¬BüÒ†²½z¦Q3fG&9‹]B
+µ–ÌQÙbÖFk'U/£BërŠ+to\gµkfEs5ŞÊöHÏ^½š­˜:ÍjöÖöµ­kHøVwˆtSmë‚8¸»ßG0ï¿qI|b†±t¶NHáÉ#€Í'—ûukQD!1±öÿùµÿÿÿÿÿÿÿş–¾³iiéz_KD‹ª{fÒÅ„öÎáÁ¶ï%êõÍïŠËf8ï5.V“ß°ªÿûÀÿ€›Sç½ªí´i´ø½¶¾TGuF¸ÕÔMŞìQ$ëY¼,ÇÜÏ_Ç‚®‡x­=ŞÀŞá6n{Ï™k»Ñ»5ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿåInÖJÜ’Is.p•œUŒàÀQØ!6wUŞ_h&†¥ziˆl'zÖğÎrÌºS)Ë¬¸F„ÍÅ*Ib½şó¼øš p ô¶˜˜z´Q#Œ>‡²”°ô>•‰(ôyÂ¥Âæ(8âJ0³u8–’(õbJ”y–§â†9·L¢ºS”©ˆ“VQ’èæº²´I–9•¤²KV5Šz³,Ö•(Q,d¢S’HU"qŸØ¬×W'™8ƒ:Ì‰’ ¢Mí½IÖ˜Êï/›šŸş'iÿÿ5WSWóz.}MûY[) ‘s‘¦®A¬“—F:A#]Î“	`RfŒ³F5ßåôÔ` ™
+±8èá¼ÚêË¡ÿûÀÿ€£?ìQí²´gµŒ¡¶ˆ:ÒÔb_Vjø„QANÌªk-²ˆÏLDâÌƒ™ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ½æÄ4 *KmÃå!'q”¥E5³A{à½A3Ê6ZBÒ¤„6ÿèÌJB"’’“ãtjtu—Ncg&J´“mk½iŠRMk®VjÉ©®iŠ:`i€Ôƒ…Ri¥™¯šg ¡¡bjwiFşh“X‘ZÖi‹*H­HÃ–(YĞXh{Dœ´Ì4=QS¹ èíPVJ:ÚÊ;_–õÿÕÿ•MnÔœÙf1JM7é°&å7”¨¦Ö¶Æx“²¢T²KÂyêê§››'urŠ"È:0Fa·n]ÃrL¢*XâêNJ¤’ğÜßııÊù+ÿÿÿÿî4„ˆ¨ĞÑtæçª=”D" ø|¢8M%KÎ”FíÏÿÿü”R«ÿûÀÿ€¥Ÿ§Ímš{4¡<ù!¸¯â±S‰&¤átšI&¤Ø{(•MIÃsÿıãĞ‘‹ mÛñVêÅE›,,*DÈÆõÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿø¶II³*1Ômòw™‹”óBPË-†D>V2|£4Å…lg*\Dñ‡l1…ÛPµh«ç4.É¹‰ího;ñ×o[ÃòpcjevÈÿÁ|°ÎÀ»S!§‘z/&Ù¨›FšÅ`ë&åyzÎé¥™BªÿûÀÿ€1u˜»ç¥-€  %À  T¨”&Q5	ğ_ğ5eÑ"¦N¨’¨Ô¨vÊ–<XÆØÖÜÊ´Ò¨gy<k[¥ñÿÅ«†õÁê[‰(Ïã —œˆµægNsBmO%èˆ!„œ¸!ìé;ƒ§8—Öõ”¾>ñ›E‹,h,Jr Ä8Á9“Ÿô»I'I˜U!"n¥t˜ãSˆYÌKÊœ‡C„ã°‡Pô0h„!HŒ²è°òö_ª6È(bÊ¼ç!jä ï%èhõ–COÃ._Àq«ß±«çR…’àáR~2^[Òì*Øh=ŒrĞy…i×	X¬9…!|ÁpM3§N³@œ‚àõì¹™”‰s‡CÎ¶{© 2Cg#$»OªúœªûùØÙá§ÜØ…ñR:cW³îõz‚¯ãûÉ[QH ®á³½WÆN!ŒšôcOªÛ~şês®yUóÓ1Æˆßİ‰ßYòt †S  ’I7&+†	Œi°"à!uo™cPú€‘0 ÿûÀÿ€¢ñ‡áí£²³èø÷½´Áğ¨”Šˆf'à\´vçG“  …CóI9+:°¾[±,~YR…í›©çI‡‡„ïî¦ªÍhı4W=£UXÙÄ/¿Ù,xW¾=Ô_D;Ù•N|’©³¾$rdğ¸¾ÙÇ­×Ewõ]˜¥ŞsoníozZX¦È»sÖ?¢¯Gí¯š{jöş¹–¿+š^
+-¯ıêb"""¬ªêáäš*Fúy^Ó;
+‘tì*DDÃA£$DÂ%†âå‰‹AX¢Ta1b…nÅ(¡Â£”!Ty^DÅvE&ˆÚ>D&G”œ	²+*›zOIªğÁ^…š{HÈ°ª8¢a¥}jMz’ÎC‰#&sxI#-'Wg“¶a;œ¤®%¶æò*bji§ºí&r±Ÿ°ß9ZoI©2§C %fW7GÛ İ?tT¾Šğ¾¾ZxW3²K-ÖhúxG£9eÅ‰Ù –{EÇ|ƒdğX›z*I†’TÑøÈ²4£h†¬³k4ÿûÀÖ€í£Yç±‚–3l8ô¥µB#!YFÑ.Š¹–iUÊ¦BßY2ÔPZi&EÙKO-¨á­ªH‰W6ÔÇAœœÉdÔÛÌTÎN‰"µîFJVîÊ2ÖbÒ‰ÒÓYêT½¯W¨]çÔ¿ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿêÔDD‰i–çRŞ+æR~¸Rå½ÂX,F[äÅÄ¤Ë¦ŒL'“ØaæQœÒÏ¨Ñ¦L´"rˆD(bÔ
+˜{ˆ
+^bfGyHH…1µI&@UU“ŒˆÕÒ¥’eÅÚW\1jÖA%IâÊ…Xzµe>çJ Â=sÑI$ûLe¢¹Æ(“JtÜ"Å/HŸyË\[YIµ:ö™¥ùI[§(w%°µØ§t!¦[Hˆùm!E¼æG1´²µèßoSD‘•GÉtÁ¢Iš<Z<O¤¾ŒøÅÕxŠ:FÉõqòâÁñéM¨u†tn		~D—©"ÄÍˆB&Œ¦^FJŠ($B^F©ˆ,°”Wt3	34E¥¥i4IÿûÀî I¡]Ç±-¢›3ë¸ô¥µøë¦ÅŸ:>¬†©àİí¦¤™edåUrw7s•°R—óKqç'vˆ´)–¡òÛó¦³ZG™"ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿúd!!Ze²¬ê:
+‡äõ@mg\£&™¨š&"(fÙÕV¸4$ ø€prwÜëhŒ0åS´ZFxk#ı Ëbµ—+H#_0â$	M
+£
+ó¶©e$J2¶\¤cÍ¹²%æÑÇD_ ¼QÁ¯‘™šx¡c‹"MéäÑ&âGZ;hà€ªjÊ3Üs±¦T–$—<K³^i¬¬5¼^šéÍ¬¤w<µœ§Q   JMÉ
+j?Õ§¡äıí¹Ö[ÎACH¼§ö4‰ÑJR%N2<^øàkËˆHÇÂÙ#n®‰	ÓÜ.t‰¡£`‚"Q1bd%"E2#	JÔiTD€–“I5†ÅŠ»=ÈmW¦ºL‘¢Š+HºUÿûÀÿ€q›[Ç±-ª¡3kxö%µ•JH	VsÑ,’{FL¨cuIÊf•‚êË£fòÛ*æÆ¥&NÕIWj’ì°ÓÛIÒ–É©Ok"Äg%ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ]ĞÈ„DII·%/ƒ°ù0£V*v§n²:ÌÌVïk2XÒçG¢¾]õæ‹€ùå€ˆxM-0R*¯}P Ù›ÂuJ‘‰LÅ!0î-4E™q2â«,n"¢Äb”
+¦H©(HxaÇW'o·Šñ:VØœñ?Šš.BeöÉWEk(öÒNKE¶Ò’Ì-²“0ŒÚŠ+8âq¼¥aÑC¥ŒÅ…£Šl£Œ.ô	gÅãZ¯|PÄ¾eDRmÉa2!gœä¥(Ôß<^k°iš+Ù®êÊÄ‡A=2sø±‰K/!¦
+Ô;‹ÊIãFx`	@NĞz&Æ„`I"d¢&M¨e‰°6—Ã4'¥a!BnDÒ«BÉÉí¾Bjè¥¹ÿûÀÿ€9£Wç±-‚¨4*üö%°¢ÕĞ’m#Qí#2ídÀÕEñBæ,Ä’‚ÉyŞòÈ‘MÛŠó¥>Æ;©ÂíÑÿ®•õòıÉbV$Õÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ÷rÊD"$¤›rG(×É*.Æã#ƒ”mA‹JÕş¡V+ófwn¶¬†ÖâŞÙÍJä´›gGòØ_(ğ\¥’Ä¼è°¸ÇÎ®°¹´…¤5Çjì¿ì~‘3¥3ä‡ËØ^_3GBõJIj°’ÏÖ·eö×,Y[¶å®Œ}‡2ïd{¶:¶•¥ŞŒUâwœÙs\»éŞuù½ÚÑ¿ÜéÛS²÷êC±áÀ…ô‡T4Yªp
+›ÓqGe'ŠWµ­îhÇ¤VJÓÆ‚ÒÎe²)rzš®4"“°ğm‘¥+òÆÌÆv…Üíf2­ún"­ÅÂLXTj“-«!ÅÁ†
+‘•ª$kjÊyoq¢MK‡ª–8%Âä¯ÿûÀÿ€½™Sç±-‚·±j¼÷±±ropRC¶£8Ù^÷À›j‰13[…™&ogŞ!RšÛFè‘^¦½ ëÅ¦“1šê–‡ªINÿUÕq¼ÓÀF°ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿúvS"  V£ A PHeÂÂÕŠ”«¥­ÙËÖ¶£Wdı·V*$#ˆP‡"K	ËJKÂ‰%9ÍÀ`ƒà™	!ªº Ñ0¡Í¸’ÁãZK¨–6@] ™[ägœ$©¹—»äÅ¦ÁR°Yë1I=¨T(X@Q”XmĞF`‚ï(…QdLº"vPÕ363RRM!e”m1=µ«B¾B”ã2DÎJTjLËrá–ÒlÑ ìº“! )7¤lë$Ç!»bváL6WÊóp_	 Äšîìq0Çk©UÃ àgJ>–°w¥Ùòz‘$¤ÃQDr$åEï„±àD$"0Y¨\ÁÂ¬(À'¦–Ç˜Û.áêÈL‹å²¡©“n¶ÖVŸQÿûÀÿ€Q“[Æ=íšÅ3ë8Æ%²¸X^¬õ~ŸFïOIM	B(ˆÍ·ÎL¸Î®C³X=µ¼³âë°²ô.ß×Ev\¼éKİ\tÎkö·®Õ¶Å®ÂÊçY‚@­:RÏ£ÿÿÿÿÿÿÿÿÿÿÿÿÿşTŒ@  X»
+DBî,eùÅŞ F¶ãæ“æ»Â™Shx‰,Ã•¾×£„Şd»D3(”.,([*°ïO‘UéT‰Õ*cşÈïå2®½©Â÷×®_–U"„ÅA-¦‹X­R œ8Pğ²ûTn|ûöv-²ÿ­³x¦)X_~«…~rÅ÷vğ/V¥Ôùñ±6Ó6éz?ŠŒÑ×~«NZ´O9JÌŠ$–b´ßiºÑd/·v>¬>ºRAÈeåjP‘FÓD’RmÈíƒNqˆ)ñzÏã±§µ+§·¦/V$Ó[¶“*µzuÇÜW¾xGã’üh5xÇ†«‘…@f[GòB è~"p48…ÔÈ¥£‘Ú"¡\°µ(æTÒÙí'dæÆ…³`ÉdjkxaÿûÀÿ€ùŸWç½‚ï´«8÷±º3X°é|oŸ;¶å.ÁÖB™“ªF©º<¶m„ç¾íŒQÙ{¨p=v›æqüMÿëj¹µ—Ÿ;¿‡Ò1vjÚŸ«Öş¶5W`ÌÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿƒÍ¬ª+r‘Á§$‹•]ÙTª;Â4×¯¥&‚-©â	5Nªdª¦CaÈièHğœ[1iZõ0¬¾“„d3¡(øàX?p˜µ-‹kğ¼Î•¬•’š*B $A!©ò¼}!ÉrƒåÙdrn3XØ‰,D¥K¨Šè©·q*KÓvÍ®bl´é’Î¹ÓT,x÷ıM=~¿ÕŒ®*y×şª¹m]÷ÎXuÏiêu«4­]³Ó‹h%Ïõ¶Ç#MÁÚ]oÊõ•­•ì)Ÿ‰•Ï¸¨/péµ3WV©´ò«×‚Æìã‘¨Ñ8K&"ZäŠt˜ı¡<O”,ê'±IŠÅ3ù‰†"–+‹ƒRU@´!líp¡¼t)ú™âáiGuİ´ñ^émÅ‰Å™òÃÔKWÿûÀÿ€åŸ]¬1‚Ó4k¥†1´«Ù"¼Z–ö½a7HŞÛIceõ0ÒÙ¨¹oy
+õÂ¶%İJå+d5ÔU}w:R5vÍwo‘×…#”HNá1IºŞ$(WÔÅòë5Î ×zƒÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿà@•Rª«$’96F‰5§ÿÂ]¸½Xtæº”Ñ=UiZõaUë\}öUÆöF'®ES‡Ò7¡-“™†“R„Õ˜=$Ãìì9ÓÇ©ä¬ÖsE¥2Ú›‰õKrÛ$¯“Ğ—2šõš*˜X˜$É†eU|Ñt°÷J¶ÌÚ™ŠÅ>´ú<Z1Âaa‰­p§u/„ÀéšxÛÙ¨ÍÜFëæ"+ë¹QÍí¯	ö7¸Oå¦êêWğüõaÅğ®UÊ×f}-–İö'¨úo[êV6XNpZ6}±g§İtÜö¸í…Æ¹‚4`3ZÍªãøNRã©xÌßHlµj%AzM_"ˆSœX(lRfÕsã™	±º\U)"\×Š3ëóõ¡<Í…s5àÀ[Q¿4}iUÿûÀÿ€£_§±í¢î4k¼ö=´³B‚­V¸±Gj-ÇRuC[MöÕmõBÜ|eìÌIçn,S>Ü“ë:´´½#n›™¯\YóèÏk]Bh±qö˜%Ûÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿğgxv@ÍÉ­¾T0e]f]eúÎ¬ºÌÿ;tQ2!¢RlkúÇI:FxYÆ¤¼7A5 ÿ©øQëjÂƒ,êúµqı³Kã~ĞZ—k
+%j™ylù…¹RE1ªJ–,¸Æ³+kc;§Í²Àø­«$0!Äí¯­G‚Õ#“+s÷'¯¥’YqëZgYÍmñ™3	±üÎPhäâÜ¼ŞñüÌP[˜áÎ×½ª3Æùiz}¾k„Ôü
+í¿­Ô$Ößp…Ú`'ÔîsA‘X†+ •ÌÙ¢x£@IşÊ+¤HrŒFà	T‰Rÿò¤®6ÿÿÿ“ZÅõõ½küOW*@x¬‘Õ«‡‘`?Ílú,MBÜ
+B‡»Â’’=„áå=wµ¶ï53ŒÏxÿûÀÿ€‘wWç½íªİ4h}‰½¶“A‡ïîy}Û{¶ÅœbC§Ôº½oW’U¹ô÷drb›¯8·]™q
+E{SØ••Díú¾Ì·‡ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿşS’Ë‰Ép`€²¥É\uGR¹ìXV³â,MËdÊ€>‘ºŸÒ2YÄË®UağWAÔİI=K5Ì:ûvÙ¦ZN<|ÑÍÜÑéÊ0ë_VéGXû¤±HZ‡»®Üö²sü5§
+R–ÇÚvId38O+–¢ÄHÈ3”êw¢ÉtÓf®{ìÓr11-í?5œ›Ü£TlIë{x‚¤^1ˆww&L’[@±½$Z*–uiŠÚk$~ŠˆÒ  ±&hôYN´]JBBaÍ6FßÕY·Î¿+Qs+ªÓ4‡&ÑBÎl]*ºÀ°°±ÑìÙGšønB 0³1Åµ’+E
+ŠƒPjhÁfeUXeR•i‰ÿûÀÿ€İ£9§Ñí²S4%´ø-¶U:V˜j©Gi¦¸ƒãF5¶µõ[‚°ä=Ä~
+º®Ïø‹Yîw–ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿıı•’Jª‹bêYèƒİyvØØÆÉ<WÆœY¥;9Æ–aè	(P—pG˜š’"q¢@‹bÊ,¶vvx½ÍÊ“8âÊ,£Eˆ<‚jHÓ\9Â@…‹0ô‰!"…ˆ&…ÁñÿÙ£M*ãr¦™ãsfÙÿ©kÜÜ©8ÒŠ>/7*e¯?v½Ï›'QGÂjH‰Æ‰)ÿÿş,/Å…qV`È¨ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€ÑŸæA‚”´•0ó¼ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûl ””Ó sqÀ âÒY¹À7VpE¢V¸zÓd MŞ°ÃEœ›Œ 2 n€^ l¯s.q@á–4<„,âŞKß‚ôœ!æ™ÖæÀ¬d8t8)ÉÙ–ÜAĞµÁ8.“ç\é÷iÄ1ÁN[Ë›q;K—Áè2Å¼q¾'hZàĞ:&O¡îpãü›Ş”§¼7ñıñæ¡±«ÙŞeFÏP5š
+…9¦uÆN!“0<ÍïºSÒŸ7½÷Gö`VD†ŸQÏü}áâ±ÂàÆ‡¨ìœPD€òšÌ7ñà+ãà3çÿü:?tò8`&"EÔÑlÆ¯tkœ©Á€;	lr,È,eØW"ÆçÚ¸Šoå.3h¨šÄ?#½ILºC…/§¹brRb„ª£K[fÖ;ü÷U‹Op„”©Rtÿ{ÆÓ%B¶¿²™´§Hå°öÿ¿ÿHÖ$ÖÿûÀÿ€.   #4˜²˜ğÁM\wF^â,µïÿÿÿüü¯+”²ûÛêïkÑÊ¬OŒ2‹ÿÿÿ9ÿÿ :›·b7—ÆÔ®F;îï(êI±'5Éq/ÿïyÿÿÏş|åigÖ™‹×µ8ÿÆåò‰×Ñºfß.Ç"9F‡Æ»µ@¿ÿÃôìH€< í¢å„@DD…•\æ…ßX-h{º5]­"ÜéU	q‰ÓšB$Ÿ$*¸ñ²Klé…%?ª¡ˆö×¡6¿×¸pZXù,ô–n@æŒÛ0>u‡É„ÆÏÌÜ¡úöÎ<Ê'º%JXi|HOw/H{G5qÒ{¦PÁ¡½ÑØÕ¥œíOå	ŞjÛï¬sjÚ›±{üp-×éˆLÚœ±¸+{Úÿë*êìUöîò­åz¶o—Öm[å6®P·c!!%¦[E–JâiÌÈÅTî›ŒÓÁm&½Ü|T´`xÀ²|ñUÒªÅî$µlxàº&ˆkMîVZZFS$¦~"K®ã—-(yc¥ÆiŒ¾‹+Ç Ù´œ¤XÚË©ŒMfÿûÀÿ€Y™Møü¼4l;ÀÆ(e”>;±MZ¥çŸŠè<twZ­Q^TÓrº3Ezí%›Ö«fşÓt€Ê©]~çl¼Ó­ÄÂ–w­—Ghy
+OÉäÃß°÷­n[Æ{ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿş­˜DD…•\ı$Æ)<5”’ôu‚¹L“¶ˆ´%PW—¨G6;lÌí
+Òi¥q,Ğüñâ™äD¶:öÂ€è¤MbÔPxt)vÈ§Œµ"¹
+-
+s]D…4Ÿh‹ª¢ÍªÒÄ15ÈgMº›{hä•¢P‘y.ÓÑ,±äükA"{”ğm6èyCì%˜ê*nİ?('âªiÁlWQ|)5Äî£,tÙ€§b%f[€<FõKym].Ô‘Ç:á¾U‡­a‹pJE)D"v’‡—‹qÓptX`Iêß+¾Rãe°bx”T\,]t'#åO$arÛœã:ª´!èü|„9ˆ‹Ò6n½9ÃîKé‰‰à?]Sƒ"ZÕÿûÀø€Ù£aÇ±¢»´l8ö%´:3ã¦RÑbÉ?PûÏí½ªsk]bÈn=r“XÛzÕS#‡˜>0‚«cUgh‡HØs"¡Ü±ÜU¬Úê½¸E™[¤zy×ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿèˆ$”¬«{ §á;Ğ”=ãcVÅ‰/Ô×ÉÅ£ËeQ‚ƒ3ƒ“~ZÖ9*p³%«
+çË0
+A€şØğtdìk/§É@NÉ1€nXÉ(À}€ÛJ¨±fP.œØmT[0„¾‰HØiRAä#¤Ğ#)‘ƒq>DO3S2‰X_Y¨!e¦b	"–CRQÏÉ¹7r ÓÛBÒËC)”‘.Ò{e©¦”Óê¡É¡ad?ëŒS¦[¸²îs¦šĞ*5<ÍÊù[›á¸ÆbE&ÜQNp¤Nœ3¶'ŸBYWÀ\õÒÊáÜC¥ÔáŒh¼Zv¤'¨šq¨NŸÕøÄ"SÉL®ı]Er³”'ñ(V-„ åAÑ4raK¬¶²%hRQÒªÿûÀÿ€™£cÇ±¢İ4¬0ö%¼ÂÍ1J³Êq=~+]¹=«´¦'XšVºÃ*Ø:]fíu‹W>³½+¬uû]g¬edÊ«VÛfcÊËJ µÓZ“€ãÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ,‚@  ’“ri¨ƒdéL…1²Dr¶%vße¼WuZ¢µÍ»Tª§fã;øçP'“èZ½„¤E:H£µ©7 „ªK„µÇw.—!H”Ì®b÷7pæ©˜8}ú«Éâc<2\'¬Y1´ºH+T”­uLŠÕ…¯“ÈòMiª#fäP·•ÇZaØrçîQñrö^Ò'å£èm;F9}†ô4‚ÍV:13Ö«İI®ÏûY1TUÊÓîPÙV3JMÉH(û]‹iâ›cIªX3EK¿j†Ï‡ŒwH£fŠñÁNõCµİİ!gW8¡%R(ÀˆÄ„«UPgJgé„µ«tO\pñ*b%Üª¨šewJ¶`ä\éPèğÀuÊ!šµ
+NUMTÍ
+ïQ*SÿûÀÿ€ı›[Ç½ªï3ê<÷±°×ˆQ'‚åjd…’Ã‡*®‰%.¼üò3"·`ésN@ùõgk´K…6C.Ğõ•%rrûî°­˜ííuQ±	ëq<x¨¥eõÛ¯èm+Ú	İÿéÿÿÿÿÿ…C" Z*Ë2•¤şrDJ¡³”ø…ÎÔ“ëÍ»½Ş*U“B™ñÖ£–!èH'‘—ŠRâÏ É(B)0¢‚ÆœšeIƒeBTêe°ıPªLèp%R79¡ÁcI2FÊµÓ¥ÓéŞ®TîõKŞ-}q¯hğ©˜.méXsÚ3÷lWp­U2å²-(©‹Æ]Æ|¯a`Š¬~÷LÒæ#<'¬·ã·¾‹jË–âÅñc<r¥±fëÉˆğ¶ó“OÌlî ‡T2 joôÊh¨U©È
+Óp±Î<ö&›|]vëUt(-#\¬jvB µ¤édN-hèÈâPêê7.¨/p•Z*Ø:¨JX3,NMÌRßš{çO%vnzp…UØÖ.«ÂQĞÿûÀÿ€¡Sç½ƒ4ª8ö=ºÇ©òÅª¢)P°~ù“I«z×Ò)£Ï«eC‘¸­bÜy-
+‡l>Û.Ä§2yäëëµmêäÓ[ËÇ®¹oŞ¿»Ê?ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûò\ÌDD’RmË”Cì›³¤ñdPO#èŒyJjo©3
+øÊ¶%ÔPğhÃ;Ä5ÁL:Ô&éb%1ÖÒJgsËÅQúºj€¦\§ØÎÃZ^'ÊDß?œŞŸ®*<ÄÓ;2JßıØès›s$˜Ø1ÊÒ5¹¢&PÙ¾µ­"Á“¿ˆİÈËOìiÆpyfÛ@Â’&ãÀìX–ó6î´¨”k¼Yi;IßEjê±½1”¤_o›Kµw ˜d2!Uª¬†åÛ&–rò°¢k2Kl^JM4ÚIÜ Ù­ìv6|é¥yİ	X~0E/İó: Ë%á«Zhµ! ¹f9“MtZ¡ñŞ*-jxNq#­2áÆmÕˆò­J‰f{ö¶C¬½ÃZC‘±^YÿûÀÿ€)£QÇ±›
+4j<÷½°VŸÂ²HÌìQ^¹+hÆá	Oä³½h¥[#¾kõUìÖ~şW;@Ş›êÍ
+úBiáÕÍ¶µ­}ŞGËÊæÕƒ>o4‘1ó½ê^ß9òÖÿÿÿÿÿÿÿ\²© ×¶4 Ş0‘ŒëW~çZåå±œ¸Â cR½Éæ®™35Ä<ø\·«â·Ù5RâÆª2OÄ¥5[HôB¥Œı=©OŠ4ÕÏRÔÇ	w­úï[ÆëSv`f­¯Üœ+6¥E™÷FÕ•˜”^p‚½²²æ×Ü]1eÃ¸FŠ¹‡ˆ5Ãœö–ÌìòÄu¬À»–ß{@$óïğÚØßñí‡±-šgWXQ5­Ú“RÛC5é—†D1UªC‡Ä<é.ˆ%Â½û÷Ï Wx¥é÷ŠöåÑGWğ"Ï‹+­,Qã¨’©ÉszAêÚ±jt!¹ò°gÕÉªŒ7!£6yÑ”mİ1±¹«<‡¥2•üh’ÅWŠå[ltS“AS·Ñ•‘ÿûÀÿ€¥£WÇ½í“´j¸÷½°ÖØ•lv´(îã@o¤OUMÙ¬f«Yãnâj¬ô­"^òZîâoy¥/½K‡»¦¨Ç4hõù´ÓC½õ6!â=³­ç®<]b”ƒ¹ßôÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿü‘´Ò)’rHxcQQ#è—Š	;Mmû€	ˆcº,*£Xh6 AÚsô%¦í0‰Ä..{•—ÖĞ¦ğìµÕÄ²ièN?œáÂØD”l<P(TIÂ™‘x¼z”}yy‚ÅK¸Õ¢\¨u1HÓË`i9'¾Ğ·r¥$²Ì?KW
+è˜æ–#2&¯C$ÅÚõOTDó³xj›+1-_$¶V©§û¢[nz75|ôu¼»l÷«[Z›²ÿU¶Û[gêQ™TEå,ÀÈ5e¿*¿™ŒÃ·«_æ
+ÑY+x‚M$‘átääE1ìgv
+¶ƒ³/Ô.Ì^Ìğù…¥ËrEJ¥Jj;#spÎÑÌÂ’UµÈ³˜H[œ•ç{¤³Ç&÷¬ÒCRl¦RFQDÓ:í[¦ÿûÀÿ€Õ¡_Ç½í’õ´+u†1°f‡¹…·èO#@ra+ƒ;ønOàïP·UáUzx¶êmAƒ³F¼m×Å{Û¦<çƒW;f6¯Æ_¿Z_i­iËÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿú$åITå*Üiî³ŞnY¥Âµm×Û³$ñ¯Gí˜‹èãHš³>qÛT8îŸ¬ÀRÄFXêÑ8¾:À^F'Ä!‘‰9°üœI¥rÃf%ÃçªNÕ
+Úé%Ş*¾8(©›·÷J‰Ÿ†šÖÊZ‰zàµÊ])mTGˆ÷˜ÅDÎ?TèÅá¯<­jßš?>RÒÈ˜>j8Ùw£XÒwîÏ0¹µ°?Fª‘šÑ¶`¸ ¹–DVÛM7p=Á}_ÿUEˆäãî§¯Æ±}ë	$2.#ë˜²ê°\Ü%ğœ`(“ÎqT/Z/•…‘ZÚÔ„4Â£PÂ•}^Y(Ñ/ËóÓ2ì´¿%"µìjÇæš!ó
+"…I#æÇ&ìÁR¤ÿûÀÿ€UŸY,±íªä4j±—±´¼*ÍêÖe33{ÈìĞ^í½êUJ²à®[OâÑÉì[F½[ŞA†õóÙ´Ù$k¸Îö3\&«¾«çñcÁzÔª·€Û& ¾}-ó¯7£ıÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿù	İÊªI#L^„¥È’.LšdŞ¿³í×P•ÂWVËİZ¶…Ñ¡1ƒŠ¬Ö†¨\q
+5¤W+Ÿ>?¨Êf‚Üe7«fSJ'¯U°!¡±]-Èë^¯iˆæ4•JWÓ®˜fË	ÊNQ§òMªÙ­)•µ¬)ØT3C|ÂËWµ{…+µjµZ­šÍª×Q¾àÀO3W
+çtWKKWçLLÒêï³ˆ0­w­®6Ë,ŒÌHu/Zâx:Åuı^Ğ¨P %wxvFSvÛà!CORÆªµ¨Ìª[YÇ[26Tá¹pÌ¸9át zp"\YDêH½^É‘@3…Gbi˜ÿÿDÜ!Áö_úÕô‘ItL“04>ÏS(, b“™Sƒøù&å¢±Tá‰óè—ØØ™)£äŒ)¹?3ÿûÀÿ€õ¡Wç½í¢ğ3i½½µ@Ñ2alV:n£#‰Î¨ášÔjd]A'S)“]ÔÆEòšœ¨‰M–[/Í‰…•DòD\¢W/‘Sû—	²dádÀñßÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿV‡˜‡Hİ»mß€.bv‡—5\àdù— 	 ÀKX ÅU b·7/Âˆ"<lÖtŞ·Ñà5`
+Ì¥·üRŸßÎ§-üRô§½÷ŠRøy¹yÒš¬5¯ÙááãéÔJÃcÌ8ñã6<¥4ñæá³Ç¾";xØóQÛßÚw)¨ï"iûøö¥#¼ˆê,8qñ—ñãjMx”ñç‰3Â„Õ­ÇgŒöãâ%+«L·$²2¤¸+¡Ê]òÒ†¡ª)PÕÏ£RëR§ú5?ŒÍ6[ƒJší6©²íZ¹ãqDÊñË”ØóñÇõ·º}gŞ‘„y)zÅˆ‡+•Ñ!+£ÕìX° °Å–#ïYg¤µ£ë9Z±·¢Ú¯s¦xú«7ËÿûÀÿ€á£;ìÒ-²Ó´hüú=¶×¾GÒIkGÃØ¸’9}hÑ Â¥Ş½¤§„µg×»ÚÛPbaõ·½Z7­klFùŒåHú¯õÖ,úıFƒYKÂÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿHªštC Sm7
+#Xš¥ÍôªBÕ*IÁ­?<²Ã<³ærÄ9&C–?ÿÿú»RC ½[„n~(ãg¾óù†{€wbİjÓo.\¦Ò+µäÊìùv&]¼wiÍ­ïëÿ&•í·~¿µ„ıÑÃ™öÎƒs»³tÎg×1U©
+vûİ‡kG'¯$§T³ô¸ïÿ@Íoöq‡2kT­á9ƒH'êà¶^ñû¼i?äµ÷ï»ëPj–wB!SrI±.¥:°5¡¬ŠØĞbÈ’Ñ©%$‘™8øx$RtŸGLœ 
+Ãì˜.ÈŠ“ñ,m?«›ì„–³Hš¶j^–kbÎIQI-mÒ&–E´‰'¢*)8	*ÍF*¡©z\ D×[éÿûÀÿ€a—/§áíºÂ´¡üü1¼JĞ³DA¤Q–Æ¥/¶(E$¨Y¨Ñ)IVVefºÂ©ŠE$B¡ST‰¬BÏ²RÄÖT–š‘şşT7YÙ`j"<WXvÁ/ÿÿÿÿÿÿÿÿÿÿÿüK¡‘ˆ‰5*°·ÜLQEÕt¾Ôİ,àKI¤²i]&’e††N@….Á¡HXd<6]DÖT±Ò…×…Ê+8t©ÄÔ]$Ò]4®®J¤š©&’k8t©ÄÒMb§ĞTÆÆÆ ğtŠ™j9›šBXêİÆ–*páÔ“I3…Ê$º“«¤ÒI9EeK8q5•X©c§I5Š–‡†ƒç¨ºGNÊ#a¼Ú’p{(Šœ:šU³ÿø°¾**,,,,.*d`·ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€•”ÿçÁ-ƒ´S¸ô¥´ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ                                                                                                                   ÿûÀÿ€1€.      %À                                                                                                                                                                                                                                                                                                                                                                                                              ID3    %TFLT     ÿşM P G / 3   COMM   ‚   fraiTunSMPB  00000000 000002a0 fff5fb78 0000000000141048 00000000 000745d7 00000000 00000000 00000000 00000000 00000000 00000000                                                                                                                                                                                                                                                                 ÿûÀ    .      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÆ # .      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿöQµAƒA±8N£RÌö!&V@ı%ä(“¥„L$	/?C¬"äı=N-’ ÃòéĞè˜R•-º{V-¸êş)DîDòàwÿ^ğÅçî P Ã‹$Jÿï9×â–<ÓÈĞ±ÅLC‹ŸŞÿûÀÿ€1€.      %Â€ }K‚W@óµÄ&Ba’Š@ Iyßÿÿş¥Ã—Qj:p<añ`énZÃS<‰‹0rI…ÿÿÎÿ?ıî}T½W¿*í ŞÆ^nà	E•E`	E, .A’…Ïÿÿÿÿÿ9Şs®ú²‰/g‹QùnHàyƒHo@ fÍÀˆ¸†°l¬A54
 ÁC˜"X‡ÿÿÿÿÿÿÿÿÿÿÿÿÿı$ƒ<'3ûíêí»øËçñ§‘òÜşÏáÅƒ_*Ø—î¸L6¦§
 Æ¥ÊZĞ’)LYR_,•°ªËœŒñc¦#ˆ³Ô±Ş‘HU«­-¢â?‹”§ê¶4º„ûÁzß³j¬Í³C3|-EÒ°,-E\¬@ØÒµXÆÃj»*ª¯ú©«òH«‡!é°Ò€¨ğäšÇH)S‰¦iA©Ò´Í$Šµû7*ÌÍğÍ6°,QBÍ+Ğ64:S` ±¥Z›Ğ6†Õr……UU}jEV¿UÕk¹$VÕjI¹Z†ÔU¦¸½UÿûÀÿ€*šAKøü0äH(»€ ¿ÿášÿfÙ¯á¦kšØXÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀ¾€!@.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿûÀÿ€1€.      %À  ÿÿÿÿÿÿÿÿÿÿÿÿõPZš¨0@cÄÆ@+5w““7ôÒBƒo{75³9„á1“`ÇIO½@Ş"cÑšö¦Õhcs$°îİ:nÂƒ ˆ$©‘6fÆ Ñ¡JlĞ†UD 9%»0a@BÀÁòNt‹iôäŠË!ÈÄbYBÖÑQD´½æY-©s*4 <<¹#‰%P2Ì#äe‡´ø1@"ó0@ÀGİËvä³¸RRRs<¡†&ïÚ†#Ãpıù\¿?Î½=¾çŸşó§§§±†óî”œÃ0üóÏóÏ>ë
 L?0çï<óççŸp¤±¹E%Ï<û…=>zÃ>½%gİT±^1,V$Q$’Q)&Òm·$’F œëÂ-,U2RcR·†(h‚Æ,ñZ£Ä6…Q9e²2huø†ZµNÇ+/…`§kŒ©Ë†´.¸†/äe7aD•Ú¶¨ Ò6¨2»w`dÀn^2å‹)ÿûÀÿ€ğ.   $24aæ· )ÜjTÒ£¾òbÿ¿ğD­¶^_&DåÃLÇÄ”Ä¨r1,ŒGçó§·	¤±­
