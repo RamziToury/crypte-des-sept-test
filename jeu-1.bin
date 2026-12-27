@@ -17290,7 +17290,7 @@ export class Boite {
     for (const G of g.besace?.groups?.() ?? []) for (const it of G.items) { const to = it.n > 0 && this.route(it.id); if (to) { (mine[to] ??= []).push(it); may(it.id); } }
     for (const L of Object.values(d.res)) for (const id in L) may(id);
     const res = (id, n, attrs, tip) => ui.res(id, n, `${attrs} data-id="${id}" ${bulle(tip, RES[id].name)}`);
-    const obj = (it, act, tip) => { let icon = '', col = ''; try { icon = iconHTML(it); col = rarityOf(it)?.color ?? ''; } catch { icon = ''; } let t = ''; try { t = texteObjet(it, p, tip); } catch { t = tip; }
+    const obj = (it, act, tip) => { let icon = '', col = ''; try { icon = iconHTML(it); col = rarityOf(it)?.color ?? ''; } catch { icon = ''; } let t = ''; try { t = texteObjet(it, p, tip, !!g.settings?.get('details')); } catch { t = tip; }
       return `<button type="button" class="bz-cell bt-obj" data-do="${act}" data-uid="${int(it.uid)}" ${bulle(t, nomObjet(it))}${col ? ` style="--rar:${esc(col)}"` : ''}>${icon}</button>`; };
     
     const row = (id, name, [who, bad], left, all, right, tip, pick = '') => out.push(`<div class="bt-c gauche">${left}</div>${all}<${pick ? 'button type="button"' : 'span'} class="bt-e${bad ? ' non' : ''}${pick && this.to === pick ? ' sel' : ''}" ${pick ? `data-do="to" data-v="${pick}"` : ''} ${bulle(`<span class="${bad ? 'non' : 'oui'}">${esc(who)}</span>${tip ? `<small>${tip}</small>` : ''}`, name)}><span><img src="${lieu(id)}" alt="">${pico(bad ? 'alerte' : 'oui')}</span><b>${name}</b></${pick ? 'button' : 'span'}><div class="bt-c">${right}</div>`);
@@ -30069,7 +30069,7 @@ export function texteObjet(it, p, pied = '', long = false) {
   const porte = p.equipment[slotOf(it)], ref = porte && porte !== it ? Object.fromEntries(nombres(porte, p).map((o) => [o.id, o])) : {};
   const nb = nombres(it, p).map((o) => { const e = ref[o.id] && o.sens ? Math.round((lu(o) - lu(ref[o.id])) * 10) / 10 : 0; return `<span>${o.i}<b>${o.t}</b>${o.u}${e ? `<span class="${e * o.sens > 0 ? 'oui' : 'non'}">${e > 0 ? '+' : '−'}${String(Math.abs(e)).replace('.', ',')}</span>` : ''}</span>`; });
   const haut = `${tete ? `<small>${tete}</small>` : ''}${nb.length ? `<div class="bo-nbs">${nb.join('')}</div>` : ''}`;
-  if (long) return `${haut}<div class="bo-long">${sansDoublon(lignes(it, p), it).map(ligneLongue).join('')}</div>`; 
+  if (long) return `${haut}<div class="bo-long">${sansDoublon(lignes(it, p), it).map(ligneLongue).join('')}</div>${pied ? `<small>${pied}</small>` : ''}`; 
   return `${haut}${traits(it, p).map((o) => `<div class="bo-li ${TON[o.c] ?? ''}"${TEINTE[o.c] ? ` style="color:${TEINTE[o.c]}"` : ''}>${o.i}${o.n}</div>`).join('')}${pied ? `<small>${pied}</small>` : ''}`;
 }
 export const nomObjet = (it) => it.baseName ?? it.name;
@@ -30250,7 +30250,7 @@ export class ChestWindow {
     const cls = (this.fresh.has(item) ? ' new' : '') + (this.game.skills?.requirements(item).missing > 0 ? ' req' : '');
     return `<div class="ck-cell filled${cls}" data-from="${from}" data-i="${i}" draggable="true" style="--rar:${rarityOf(item).color}" ${bulle(this.dit(item), nomObjet(item))}>${iconHTML(item)}${badgeHTML(item)}</div>`;
   }
-  dit(item) { try { return texteObjet(item, this.player, '', this.maj); } catch { return ''; } } 
+  dit(item) { try { return texteObjet(item, this.player, '', this.maj !== !!this.game.settings?.get('details')); } catch { return ''; } } 
   
   bulles() { for (const c of this.el.querySelectorAll('.ck-cell[data-from]')) { const it = this.itemOf(c); if (it) c.dataset.bulle = this.dit(it); } }
 
@@ -38792,6 +38792,8 @@ export const ICON_ART = {
   note: '.....kk.....|.....kyk....|.....kyyk...|.....kykyk..|.....kykkyk.|.....kyk.kk.|.....kyk....|..kkkkyk....|.kyyyyyk....|.kyyyyYk....|.kYYYYk.....|..kkkk......',
   noteverte: { de: 'note', teintes: { y: 'g', Y: 'G' } },
   notes: '...kkkkkkkk.|...kyyyyyyk.|...kyYYYYyk.|...kykkkkyk.|...kyk..kyk.|...kyk..kyk.|...kyk..kyk.|.kkkykkkkyk.|kyyyykyyyyk.|kyyYkkyyYk..|.kkk..kkk...|............',
+  son: '............|.....kk...y.|....kek.y..y|kkkkeek..y.y|keekeek..y.y|keekeek..y.y|keekeek..y.y|keekqek..y.y|kkkkqqk..y.y|....kqk.y..y|.....kk...y.|............',
+  sonCoupe: '............|.....kk.....|....kek.....|kkkkeek.....|keekeekr...r|keekeek.r.r.|keekeek..r..|keekqek.r.r.|kkkkqqkr...r|....kqk.....|.....kk.....|............',
   haut: '............|.....kk.....|....kggk....|...kggggk...|..kggggggk..|.kgggggGGGk.|kgggGGGGGGGk|kkkkkkkkkkkk|............|............|............|............',
   bas: '............|............|............|kkkkkkkkkkkk|krrrrRRRRRDk|.krrrRRRRDk.|..krrRRRDk..|...krRRDk...|....kRDk....|.....kk.....|............|............',
   droite: '............|...kk.......|...kyk......|...kyyk.....|...kyyyk....|...kyyyYk...|...kyyYYk...|...kyYYk....|...kYYk.....|...kYk......|...kk.......|............',
@@ -54324,7 +54326,7 @@ export function lignes(item, player) {
   if (lame(item)) lines.push(['Deuxième main', `Clic gauche : tes deux armes frappent l'une après l'autre. Clic droit : celle de gauche pare, et au bon moment renvoie le coup.${item.id === 'dague' ? ` ${MANTE.note}` : ''}`, court('jumelles', 'Deuxième main')]); 
   if (item.req) {
     const r = sk.requirements(item);
-    lines.push(['Prérequis', r.list.map((q) => `<span class="${q.ok ? 'req-ok' : 'req-ko'}">${SKILLS[q.id].name} ${q.need}`
+    if (r.list.length) lines.push(['Prérequis', r.list.map((q) => `<span class="${q.ok ? 'req-ok' : 'req-ko'}">${SKILLS[q.id].name} ${q.need}`
       + `${q.ok ? '' : ` (toi : ${q.have})`}</span>`).join(' · ')]);
     if (r.missing) lines.push([`${pico('alerte')} Prérequis manquants`, `<span class="req-ko">−${Math.round((1 - r.dmgMult) * 100)} % dégâts, `
       + `attaques ${Math.round((r.slowMult - 1) * 100)} % plus lentes</span>`]);
@@ -54617,12 +54619,12 @@ export function cartePorte(item, player) {
 }
 
 export const ligneLongue = ([k, v, m]) => `<p>${m && !/px-i|<img/.test(k + (v ?? '')) ? `${m.i[0] === '<' ? m.i : pico(m.i)} ` : ''}<b>${k}</b> ${v}</p>`;
-export function carteLongue(tete, L, nbs = '') {
-  return carte({ ...tete, nbs, cls: `f-longue${L.length > 8 ? ' deux' : ''}`, milieu: `<div class="f-tout">${L.map(ligneLongue).join('')}</div>` });
+export function carteLongue(tete, L, nbs = '', pied = '') {
+  return carte({ ...tete, nbs, bas: pied, cls: `f-longue${L.length > 8 ? ' deux' : ''}`, milieu: `<div class="f-tout">${L.map(ligneLongue).join('')}</div>` });
 }
 
 export const sansDoublon = (L, item = null) => { const c = L.some(([k]) => k === 'Combo'); return L.filter(([k]) => !['Catégorie', 'Maniement', ...(c ? ['Enchaînement', 'Dégâts'] : []), ...(item?.kind === 'armor' ? ['Rareté', 'Classe', 'Protection', 'Vitesse'] : [])].includes(k)); };
-export const longueObjet = (item, player) => carteLongue({ ...icone(item), sous: [item.rarity ? rarityOf(item).name : '', sousTitre(item) || SLOT_LABELS[slotOf(item)] || ''].filter(Boolean).join(' · ') }, sansDoublon(lignes(item, player), item), nombres(item, player).map((o) => nbHTML(o)).join(''));
+export const longueObjet = (item, player, { autre = null, pied = '' } = {}) => { const ref = autre ? Object.fromEntries(nombres(autre, player).map((o) => [o.id, o])) : {}; return carteLongue({ ...icone(item), sous: [item.rarity ? rarityOf(item).name : '', sousTitre(item) || SLOT_LABELS[slotOf(item)] || ''].filter(Boolean).join(' · ') }, sansDoublon(lignes(item, player), item), nombres(item, player).map((o) => nbHTML(o, ref[o.id])).join(''), pied); };
 
 
 
@@ -70614,11 +70616,13 @@ export class InventoryUI {
       if (b.dataset.reset === 'keys') { this.binds.reset(); this.listening = null; }
       else if (b.dataset.reset === 'all') { S.reset(); S.apply(this.game); }
       else if (b.dataset.act) this.listening = { id: b.dataset.act, slot: +b.dataset.slot };
+      else if (b.dataset.muet) { S.coupe(b.dataset.muet); S.apply(this.game); }
       else if (b.dataset.set) { 
-        const def = SETTINGS.find((x) => x.id === b.dataset.set), v = S.get(def.id), d = +(b.dataset.dir ?? 0);
+        const def = SETTINGS.find((x) => x.id === b.dataset.set), v = S.values[def.id], d = +(b.dataset.dir ?? 0);
         if (def.type === 'toggle') S.set(def.id, !v);
         else if (def.type === 'choice') { const i = def.options.findIndex(([k]) => k === v); S.set(def.id, def.options[(i + d + def.options.length) % def.options.length][0]); }
-        else if (def.type === 'range') S.set(def.id, Math.max(def.min, Math.min(def.max, v + d * def.step)));
+        else if (def.type === 'range') { if (S.muet(def.id)) S.coupe(def.id); S.set(def.id, Math.max(def.min, Math.min(def.max, v + d * def.step))); }
+        else if (def.id === 'son') S.coupe();
         else if (def.id === 'fullscreen') { if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
         S.apply(this.game);
       }
@@ -70719,7 +70723,7 @@ export class InventoryUI {
   decore() {
     const q = (s) => this.root.querySelector(s), bull = (el, html, titre = '') => { if (!el) return; el.removeAttribute('title'); el.dataset.bulle = html; if (titre) el.dataset.bulleTitre = titre; };
     const plus = (s, html, id, titre) => q(s)?.insertAdjacentHTML('beforeend', aide(html, id, titre)), S = `<img src="${sourisURL()}" alt=""> `;
-    plus('.inv-bagp h3', `${S}Survol : la fiche<br>${S}Clic : bonus et actions<br>${S}Double-clic ou glisser : équiper, retirer<br>${S}Glisser une arme à une main sur la case de droite : en tenir deux<br><b>Maj</b> : la fiche en toutes lettres`, 'inv-sac', 'Ton sac');
+    plus('.inv-bagp h3', `${S}Survol : la fiche<br>${S}Clic : bonus et actions<br>${S}Double-clic ou glisser : équiper, retirer<br>${S}Glisser une arme à une main sur la case de droite : en tenir deux<br><b>Maj</b> : la fiche en toutes lettres (sans Maj : Paramètres, Interface)`, 'inv-sac', 'Ton sac');
     plus('.inv-hero h3', 'Chaque niveau donne un point de bonus de plus.<br>Survole un dessin pour savoir ce qu\'il fait.', 'inv-perso', 'Ton personnage');
     plus('.inv-skills h3', 'Elles montent toutes seules, en pratiquant.<br>Survole-les : effet, prochain palier, comment progresser.', 'inv-carac', 'Caractéristiques');
     plus('.inv-arts h3', 'Trois sur toi, un par touche. Dix de plus avec la pochette à reliques d\'Hippolyte.<br>Il garde tous les autres, à l\'abri : va le voir pour en changer.<br>Tes outils sont dans la besace.', 'inv-arts', 'Artéfacts');
@@ -70746,14 +70750,16 @@ export class InventoryUI {
   renderOptions(cat) {
     const S = this.game.settings;
     const row = (d) => {
-      const v = S.get(d.id); let ctl = '';
+      const v = S.values[d.id], coupe = S.muet(d.id); let ctl = '';
       if (d.type === 'toggle') ctl = `<button class="otog${v ? ' on' : ''}" data-set="${d.id}">${v ? 'Oui' : 'Non'}</button>`;
       else if (d.type === 'choice') ctl = `<div class="ochoice"><button class="oarr" data-set="${d.id}" data-dir="-1">&lt;</button><span>${d.options.find(([k]) => k === v)?.[1] ?? v}</span><button class="oarr" data-set="${d.id}" data-dir="1">&gt;</button></div>`;
       else if (d.type === 'range') {
         const n = Math.round((d.max - d.min) / d.step), on = Math.round((v - d.min) / d.step);
-        ctl = `<div class="orange"><button class="oarr" data-set="${d.id}" data-dir="-1">-</button><div class="obar">${Array.from({ length: n }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>`
-          + `<button class="oarr" data-set="${d.id}" data-dir="1">+</button><span class="oval">${v}${d.unit ?? ''}</span></div>`;
-      } else ctl = `<button class="otog" data-set="${d.id}">${d.button}</button>`;
+        const son = d.muet ? `<button class="oarr omuet${coupe ? ' on' : ''}" data-muet="${d.id}" aria-pressed="${coupe}" aria-label="${coupe ? 'Remettre' : 'Couper'} : ${d.label}" ${bulle(coupe ? 'Remettre le son.' : 'Couper le son. Ton volume est gardé.')}>${pico(coupe ? 'sonCoupe' : 'son')}</button>` : '';
+        ctl = `<div class="orange${coupe ? ' coupe' : ''}">${son}<button class="oarr" data-set="${d.id}" data-dir="-1">-</button><div class="obar">${Array.from({ length: n }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>`
+          + `<button class="oarr" data-set="${d.id}" data-dir="1">+</button><span class="oval">${coupe ? 'Coupé' : `${v}${d.unit ?? ''}`}</span></div>`;
+      } else if (d.id === 'son') ctl = `<button class="otog oson${S.silence ? ' on' : ''}" data-set="son">${pico(S.silence ? 'sonCoupe' : 'son')} ${S.silence ? 'Remettre' : 'Couper'}</button>`;
+      else ctl = `<button class="otog" data-set="${d.id}">${d.button}</button>`;
       const note = d.id === 'pixel' ? `${d.note} · touche ${this.binds.labelOf('pixel')}` : d.note;
       return `<div class="orow"><span>${d.label}${note ? ` ${aide(note, '', d.label)}` : ''}</span>${ctl}</div>`;
     };
@@ -70897,18 +70903,20 @@ export class InventoryUI {
   }
 
   
+  
+  longue(pinned) { return !pinned && this.game.settings.get('details') ? !this.maj : this.maj; }
   showDetails(item, pinned = this.pinned) {
     if (!item) { this.hideTip(); return; }
     const tip = this.detailsEl; this.vu = { item, pinned };
     tip.className = `itemtip${pinned ? ' pinned' : ''}`;
-    const pied = pinned ? `<p class="f-pied"><span>${touche('Maj')} détails</span></p>` : `<p class="f-pied"><span>${touche('Maj')} détails</span><span><img src="${sourisURL()}" alt="Clic"> actions</span></p>`;
+    const quoi = this.longue(pinned) ? 'résumé' : 'détails', pied = pinned ? `<p class="f-pied"><span>${touche('Maj')} détails</span></p>` : this.maj ? '' : `<p class="f-pied"><span>${touche('Maj')} ${quoi}</span><span><img src="${sourisURL()}" alt="Clic"> actions</span></p>`;
     tip.innerHTML = item.gear ? this.gearDetails(item.gear, pinned, pied) : item.ammoId ? this.ammoDetails(item.ammoId, pinned, pied) : this.itemDetails(item, pinned, pied);
     this.placeTip();
   }
 
   itemDetails(item, pinned, pied) {
-    if (this.maj) return longueObjet(item, this.player);
     const E = this.player.equipment, porte = this.isEquipped(item), autre = porte ? null : E[slotOf(item)] ?? null, deuxMains = this.places(item).length > 1; 
+    if (this.longue(pinned)) return longueObjet(item, this.player, { autre, pied: pinned ? '' : pied }) + (autre ? cartePorte(autre, this.player) : '');
     const mains = (d, g) => `${d ? `<button class="act" data-action="equip" data-main="droite" ${bulle('La prendre dans ta main droite.')}>Droite</button>` : ''}${g ? `<button class="act" data-action="equip" data-main="gauche" ${bulle('La prendre dans ta main gauche : tu frappes des deux, et tu pares au clic droit.')}>Gauche</button>` : ''}`;
     const actes = !pinned ? '' : `<div class="dacts">${porte ? `<button class="act out" data-action="unequip">Retirer</button>${E.gauche && E.melee?.kind === 'melee' ? mains(item === E.gauche, item === E.melee) : ''}`
       : `<button class="act out" data-action="drop" ${bulle('Le pose au sol, à tes pieds.')}>Jeter</button>${deuxMains ? mains(true, true) : '<button class="act" data-action="equip">Équiper</button>'}${estArme(item) && !estRechange(this.player, item) ? `<button class="act" data-action="rechange" ${bulle('Elle reste dans le sac ; en combat, la touche la met dans ta main.', `Touche ${this.binds.labelOf('recharger')}`)}>Rechange</button>` : ''}`}${item.pages ? `<button class="act" data-action="composer" ${bulle('Choisir ses trois sorts.')}>Composer</button>` : ''}</div>`;
@@ -70923,7 +70931,7 @@ export class InventoryUI {
     if (dans && wornBag(QUIVER_OF[id])) { const t = wornBag(QUIVER_OF[id]); L.push([QUIVERS[QUIVER_OF[id]].types[t].name, bagSay(t, bagRank(t))]); }
     const nb = [{ i: `<img class="f-ico" src="${spriteURL(a.sprite ?? 'weapon_arrow')}" alt="">`, t: n, u: `/${ammoMax(id)}`, d: `Pour : ${armes || 'aucune arme'}.`, titre: a.name, etat: n >= ammoMax(id) ? 'bien' : '' },
       { i: pico(a.noRecover || a.tracer ? 'non' : 'boucle'), t: '', u: a.noRecover || a.tracer ? 'usage unique' : 'se ramasse', d: a.noRecover || a.tracer ? 'Un tir, une munition de moins.' : 'Ramasse-la par terre après le tir.', titre: '', etat: '' }];
-    if (this.maj) return carteLongue(tete, L, nb.map((o) => nbHTML(o)).join(''));
+    if (this.longue(pinned)) return carteLongue(tete, L, nb.map((o) => nbHTML(o)).join(''), pinned ? '' : pied);
     const li = (a.desc ? `<div class="f-li large"><span>${a.desc}</span></div>` : '') + (ok ? '' : ligneHTML({ i: pico('alerte'), n: gun ? 'Pas pour ton arme' : 'Aucune arme à distance', c: 'mal' }));
     let suite = '';
     if (pinned && dans && p.quiverTypes().length > 1) suite += `<div class="quiver">${p.quiverTypes().map((k) => `<button class="qtype${p.ammoSlot === k ? ' on' : ''}" data-action="ammo-equip" data-id="${k}" ${p.ammo[k] > 0 ? '' : 'disabled'} ${bulle(p.ammo[k] > 0 ? AMMO[k].desc ?? 'Simple : elle se ramasse.' : '<span class="non">Tu n\'en as plus.</span>', AMMO[k].name)}>${ammoIconHTML(k, p.ammo[k] ?? 0)}</button>`).join('')}</div>`;
@@ -70948,7 +70956,7 @@ export class InventoryUI {
     else if (gear === 'glove') { cle('outil', 'outil suivant'); cle('fenetre', S.ferme ? 'ouvrir' : 'fermer', 'La fenêtre des outils.'); }
     const own = gear === 'glove' ? TOOLS.filter(([id]) => S.has.has(id)) : [], tete = { icone: `<img src="${gearIcon(ailes ? 'ailes' : gear).image.toDataURL()}" alt="">`, nom: W.name, sous: on ? '<span class="req-ok">Porté</span>' : 'Retiré' };
     if (own.length) L.push(['Outils', own.map(([id, n]) => (id === S.tool ? `<span class="req-ok">${n}</span>` : n)).join(', ')]);
-    if (this.maj) return carteLongue(tete, L, nb.map((o) => nbHTML(o)).join(''));
+    if (this.longue(pinned)) return carteLongue(tete, L, nb.map((o) => nbHTML(o)).join(''), pinned ? '' : pied);
     const outils = own.length ? `<div class="quiver">${own.map(([id, n]) => `<button class="qtype${id === S.tool ? ' on' : ''}" ${pinned && on ? `data-tool="${id}"` : 'disabled'} ${bulle(id === S.tool ? '<span class="oui">Affiché</span>' : 'Clic : l\'afficher', n)}><img src="${gearIcon(id).image.toDataURL()}" alt="${n}"></button>`).join('')}</div>` : '';
     const actes = !pinned ? '' : `<div class="dacts">${gear === 'glove' && on ? `<button class="act out" data-tool="fenetre">${S.ferme ? 'Ouvrir' : 'Fermer'} la fenêtre</button>` : ''}`
       + (ailes && S?.owned('jets') ? '<button class="act out" data-action="gear-on">Mettre les fusées</button>' : '') + (gear === 'jets' && !ailes && A.eu ? '<button class="act out" data-action="ailes-on">Mettre les ailes</button>' : '')
@@ -89279,7 +89287,8 @@ export class MusicEngine {
   level() { return this.volume * (this.boss ? 1.2 : 0.8); } 
   setVolume(v) {
     this.volume = v;
-    if (this.ctx) this.master.gain.setTargetAtTime(this.level(), this.ctx.currentTime, 0.2);
+    if (!this.ctx) return; const t = this.ctx.currentTime, g = this.master.gain, x = g.value; g.cancelScheduledValues(t); g.setValueAtTime(x, t); 
+    g.setTargetAtTime(v && !this.muted ? this.level() : 0, t, v ? 0.2 : 0.02); 
   }
 
   ensure() {
@@ -120175,9 +120184,12 @@ export const SETTINGS = [
   { id: 'pauseAuto', cat: 'jeu', label: 'Pause en quittant la fenêtre', type: 'toggle', def: true, note: 'Le jeu s\'arrête dès qu\'une autre fenêtre passe devant' },
   { id: 'guides', cat: 'jeu', label: 'Explications', type: 'toggle', def: true, note: 'La première fois que tu ouvres une fenêtre ou que tu as besoin d\'une touche' },
   
-  { id: 'music', cat: 'audio', label: 'Volume de la musique', type: 'range', def: 60, min: 0, max: 100, step: 10, unit: ' %', note: 'Menu principal, lobby, niveaux et combats de boss' },
-  { id: 'sfx', cat: 'audio', label: 'Volume des bruitages', type: 'range', def: 70, min: 0, max: 100, step: 10, unit: ' %', note: 'Pas, armes, monstres, sorts, pièges, ville, menus' },
+  { id: 'son', cat: 'audio', label: 'Tout le son', type: 'action', note: 'Coupe ou remet la musique et les bruitages d\'un coup' },
+  { id: 'music', cat: 'audio', label: 'Volume de la musique', type: 'range', muet: 'musicMuet', def: 60, min: 0, max: 100, step: 10, unit: ' %', note: 'Menu principal, lobby, niveaux et combats de boss' },
+  { id: 'sfx', cat: 'audio', label: 'Volume des bruitages', type: 'range', muet: 'sfxMuet', def: 70, min: 0, max: 100, step: 10, unit: ' %', note: 'Pas, armes, monstres, sorts, pièges, ville, menus' },
+  { id: 'musicMuet', cat: '', type: 'cache', def: false }, { id: 'sfxMuet', cat: '', type: 'cache', def: false },
   
+  { id: 'details', cat: 'interface', label: 'Détails des objets sans Maj', type: 'toggle', def: false, note: 'Passe la souris sur un objet : toute sa fiche s\'affiche. Maj montre alors la fiche courte' },
   { id: 'hudScale', cat: 'interface', label: 'Taille de l\'interface', type: 'choice', def: 100, options: [[75, '75 %'], [100, '100 %'], [125, '125 %'], [150, '150 %']] },
   { id: 'mapOver', cat: 'interface', label: 'Carte par-dessus l\'écran', type: 'toggle', def: true, note: 'Dans les donjons ; la touche Tab la montre ou la cache' },
   { id: 'mapOpacity', cat: 'interface', label: 'Opacité de cette carte', type: 'range', def: 80, min: 0, max: 100, step: 10, unit: ' %' },
@@ -120190,6 +120202,8 @@ export const SETTINGS = [
 ];
 export const CATEGORIES = [['graphismes', 'Graphismes'], ['jeu', 'Jeu'], ['interface', 'Interface'], ['accessibilite', 'Accessibilité'], ['audio', 'Audio'], ['commandes', 'Commandes']];
 
+const MUETS = Object.fromEntries(SETTINGS.filter((s) => s.muet).map((s) => [s.id, s.muet]));
+
 export class Settings {
   constructor() {
     this.values = Object.fromEntries(SETTINGS.filter((s) => s.type !== 'action').map((s) => [s.id, s.def]));
@@ -120198,7 +120212,12 @@ export class Settings {
       for (const k in saved ?? {}) if (k in this.values) this.values[k] = saved[k];
     } catch {   }
   }
-  get(id) { return this.values[id]; }
+  get(id) { return this.muet(id) ? 0 : this.values[id]; } 
+  muet(id) { const m = MUETS[id]; return !!m && !!this.values[m]; }
+  get silence() { return Object.keys(MUETS).every((id) => this.muet(id)); }
+  coupe(id = null) { 
+    const on = id ? !this.muet(id) : !this.silence; for (const k of id ? [id] : Object.keys(MUETS)) this.values[MUETS[k]] = on; this.save();
+  }
   set(id, v) { this.values[id] = v; this.save(); }
   reset() { for (const s of SETTINGS) if (s.type !== 'action') this.values[s.id] = s.def; this.save(); }
   save() { writeSave(KEY, this.values); }
@@ -120216,7 +120235,7 @@ export class Settings {
     document.documentElement.style.setProperty('--floater-scale', v.textScale / 100);
     document.body.classList.toggle('no-hints', !v.hudHints);
     fpsMeter(v.showFps);
-    g.music?.setVolume(v.music / 100); g.tavern?.setVolume(v.music / 100); g.maison?.setVolume(v.music / 100); g.concert?.music?.setVolume(v.music / 100); g.menuMusic?.setVolume(v.music / 100); g.sfx?.setVolume((v.sfx ?? 70) / 100);
+    const vol = this.get('music') / 100; for (const m of [g.music, g.tavern, g.maison, g.concert?.music, g.menuMusic]) m?.setVolume(vol); g.sfx?.setVolume((this.get('sfx') ?? 70) / 100);
   }
 }
 
@@ -122258,7 +122277,7 @@ export class ShipSfx {
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
   }
-  setVolume(v) { this.volume = v; if (this.ctx) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.1); }
+  setVolume(v) { this.volume = v; if (this.ctx) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, v ? 0.1 : 0.02); }
   loopNoise(type, f, q) {
     const c = this.ctx, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
     s.buffer = this.noise; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0;
@@ -145768,7 +145787,7 @@ const q0 = (i) => Math.round(i * 7);
 #inventory .itemtip { position: fixed; z-index: 60; display: flex; align-items: flex-start; gap: 8px; color: var(--ink); pointer-events: none; animation: tipin .08s steps(2); filter: drop-shadow(0 6px 0 #0009); }
 #inventory .itemtip.hidden { display: none; } #inventory .itemtip.retourne { flex-direction: row-reverse; } #inventory .itemtip.seule .f-porte { display: none; }
 @keyframes tipin { from { opacity: 0; transform: translateY(4px); } }
-#inventory .itemtip.pinned { pointer-events: auto; }
+#inventory .itemtip.pinned { pointer-events: auto; } @media (max-height: 700px) { #inventory .f-longue .f-pied { display: none; } }
 #inventory .fiche { box-sizing: border-box; width: 424px; max-height: calc(100vh - 24px); overflow-y: auto; padding: 6px 8px; border: calc(var(--p) * 5) solid transparent; border-image: var(--k-tip) calc(var(--pn) * 5) fill / calc(var(--p) * 5) / 0 stretch; }
 #inventory .fiche .dhead { display: flex; gap: 12px; align-items: center; } #inventory .fiche .f-nom { flex: 1; min-width: 0; }
 #inventory .fiche .dicon { position: relative; flex: none; box-sizing: border-box; width: 76px; height: 76px; display: grid; place-items: center; border: calc(var(--p) * 4) solid transparent; border-image: var(--k-slot) calc(var(--pn) * 4) fill / calc(var(--p) * 4) / 0 stretch; }
@@ -145854,6 +145873,7 @@ const q0 = (i) => Math.round(i * 7);
 #inventory :is(.kreset, .otog) { padding: 8px 14px 6px; } #inventory .otog { min-width: 84px; }
 #inventory :is(.ochoice, .orange) { display: flex; align-items: center; gap: 8px; flex: none; } #inventory .ochoice span { min-width: 120px; text-align: center; color: var(--gold); } #inventory .oval { min-width: 64px; text-align: right; color: var(--gold); }
 #inventory .oarr { width: 38px; height: 38px; padding: 2px 0 0; }
+#inventory .omuet { width: 42px; margin-right: 6px; padding: 0; } #inventory .omuet .sty { --sty: 24px; vertical-align: middle; } #inventory .omuet.on { border-image-source: var(--k-gold); } #inventory .oson { min-width: 140px; } #inventory .oson .sty { --sty: 24px; margin-right: 4px; vertical-align: -6px; } #inventory .orange.coupe :is(.obar, .oval) { filter: grayscale(1) brightness(.6); }
 #inventory .obar { display: flex; gap: 2px; width: 180px; height: 18px; padding: 2px; box-sizing: border-box; background: var(--k); box-shadow: 0 0 0 2px #8a5f22; }
 #inventory .obar i { flex: 1; background: #221b2c; } #inventory .obar i.on { background: linear-gradient(#fff0c0 0 4px, #e2b866 4px 10px, #a87a34 10px); }
 #inventory .obtns { display: flex; justify-content: flex-end; margin-top: 16px; }
