@@ -54598,13 +54598,13 @@ import { FRUIT } from './mur.js';
 const LARG = 11, HAUT = 13, RECUL = 1.0;
 
 export const TETES = [
-  { cle: 'dragon', nom: 'Le Dragon des Cendres', x: 45.6, y: 11.0, e: 0.94, vaincu: (c) => c[1] > 0 },
-  { cle: 'druide', nom: 'Le Druide des Gorges', x: 55.4, y: 11.4, e: 0.94, vaincu: (c) => c[2] > 0 },
-  { cle: 'kraken', nom: 'Le Kraken', x: 65.4, y: 11.2, e: 0.96, vaincu: (c) => c[3] > 0 },
-  { cle: 'zeus', nom: 'Zeus', x: 76.0, y: 12.8, e: 1.06, vaincu: (c, t) => t.deicide > 0 },
-  { cle: 'demon', nom: "Le Démon de l'Éclipse", x: 86.6, y: 11.2, e: 0.96, vaincu: (c) => c[5] > 0 },
-  { cle: 'demiurge', nom: 'Le Démiurge', x: 96.6, y: 11.4, e: 0.94, vaincu: (c, t) => c[6] > 0 || t.demiurge > 0 },
-  { cle: 'huitieme', nom: 'Le Septième', x: 106.4, y: 11.0, e: 0.94, vaincu: (c, t) => t.finA > 0 },
+  { cle: 'dragon', b: 0, nom: 'Le Dragon des Cendres', x: 45.6, y: 11.0, e: 0.94, vaincu: (c) => c[1] > 0 },
+  { cle: 'druide', b: 1, nom: 'Le Druide des Gorges', x: 55.4, y: 11.4, e: 0.94, vaincu: (c) => c[2] > 0 },
+  { cle: 'kraken', b: 2, nom: 'Le Kraken', x: 65.4, y: 11.2, e: 0.96, vaincu: (c) => c[3] > 0 },
+  { cle: 'demon', b: 4, nom: "Le Démon de l'Éclipse", x: 76.0, y: 12.8, e: 1.06, vaincu: (c) => c[5] > 0 },
+  { cle: 'demiurge', b: 5, nom: 'Le Démiurge', x: 86.6, y: 11.2, e: 0.96, vaincu: (c, t) => c[6] > 0 || t.demiurge > 0 },
+  { cle: 'zeus', b: 3, nom: 'Zeus', x: 96.6, y: 11.4, e: 0.94, vaincu: (c, t) => t.deicide > 0 },
+  { cle: 'huitieme', b: 6, nom: 'Le Septième', x: 106.4, y: 11.0, e: 0.94, vaincu: (c, t) => t.finA > 0 },
 ];
 const lisse = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const plan = (y) => -0.45 + FRUIT * y + RECUL;           
@@ -54619,12 +54619,12 @@ export class Tetes {
   
   pose(cols) {
     TETES.forEach((t, i) => {
-      const c = cols.reduce((a, b) => (Math.abs(b.x - t.x) < Math.abs(a.x - t.x) && b.oz < -0.8 ? b : a)), nx = Math.round(LARG * 5), ny = Math.round(HAUT * 5), g = new THREE.PlaneGeometry(LARG, HAUT, nx, ny), n = g.attributes.position.count, aT = new Float32Array(n * 3), aD = new Float32Array(n * 2), aI = new Float32Array(n).fill(i); for (let k = 0; k < n; k++) { aT[k * 3] = 1; aD[k * 2] = 1; aD[k * 2 + 1] = 9; }
+      const c = cols.reduce((a, b) => (Math.abs(b.x - t.x) < Math.abs(a.x - t.x) && b.oz < -0.8 ? b : a)), nx = Math.round(LARG * 5), ny = Math.round(HAUT * 5), g = new THREE.PlaneGeometry(LARG, HAUT, nx, ny), n = g.attributes.position.count, aT = new Float32Array(n * 3), aD = new Float32Array(n * 2), aI = new Float32Array(n).fill(t.b); for (let k = 0; k < n; k++) { aT[k * 3] = 1; aD[k * 2] = 1; aD[k * 2 + 1] = 9; }
       g.setAttribute('aT', new THREE.BufferAttribute(aT, 3)); g.setAttribute('aD', new THREE.BufferAttribute(aD, 2)); g.setAttribute('aI', new THREE.BufferAttribute(aI, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 2), 10);
       const m = new THREE.Mesh(g, roTete()); m.position.set(c.x + c.ox * plan(t.y), t.y, c.z + c.oz * plan(t.y)); m.rotation.order = 'YXZ'; m.rotation.y = Math.atan2(-c.ox, -c.oz); m.rotation.x = -Math.atan(FRUIT); m.scale.setScalar(t.e); m.receiveShadow = true; m.userData.bk = false; m.name = 'tete ' + t.cle; m.visible = false; m.updateMatrixWorld(true); this.F.group.add(m); this.T.push({ ...t, i, m });
     });
   }
-  regle(i, k) { LUI.k.value[i] = k; this.T[i].m.visible = k > 0; }                 
+  regle(i, k) { LUI.k.value[this.T[i].b] = k; this.T[i].m.visible = k > 0; }                 
   
   point(i, u, v, d, V = new THREE.Vector3()) { return this.T[i].m.localToWorld(V.set(u * LARG / 2, v * HAUT / 2, d)); }
 }
