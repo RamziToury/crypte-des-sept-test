@@ -37866,27 +37866,12 @@ export const DUO = {
   marge: 0.35, 
   duree: [0.15, 0.34], touche: 0.42,  
   
+  
   parade: { window: 0.24, blockPct: 0, pressCooldown: 0.5, critMult: 2, moveSlow: 0.6 },
+  
+  croix: { angle: 0.95, large: 0.5, avant: 0.22, leve: -0.35, vite: 30 }, ouvre: 0.3,
   baisse: 0.1, 
   renvoi: { speedMult: 1.5, dmgMult: 2 }, 
-};
-
-
-
-const SALTO = { name: 'Salto arrière', type: 'back', salto: true, damage: 20, side: -1, range: 2.2, arc: Math.PI * 1.1, swingTime: 0.34, hitAt: 0.12, cooldown: 0.4, knockback: 0, vreach: 1.6,
-  hitstop: 0.07, shake: 0.16, moveSlow: 0, invuln: true, big: true, comboIndex: 4, dart: { dist: 2.2, from: 0.14, to: 0.85, back: true } };
-const ACCROCHE = { name: 'Accroché', type: 'accroche', duo: true, damage: 8, plus: 0.7, coups: 6, range: 2.2, swingTime: 0.6, cooldown: 0.85, knockback: 0, vreach: 1.6, 
-  hitstop: 0.02, shake: 0.08, moveSlow: 0, steady: 0.5, comboIndex: 3, dart: null, invuln: false, then: SALTO }; 
-export const MANTE = {
-  note: 'Deux dagues : tu bondis, tu restes accroché à l’ennemi, six coups, puis tu repars en salto.',
-  combo: [
-    { name: 'Entailles', damage: 8, side: 1, approach: 3.2, knockback: 2, swingTime: 0.18, hitAt: 0.55, cooldown: 0.24 },
-    { name: 'Ciseaux', damage: 12, side: -1, approach: 0.9, knockback: 2, swingTime: 0.18, hitAt: 0.5, cooldown: 0.27, ensemble: true, hitstop: 0.05, shake: 0.1 }, 
-    { name: 'Bond', type: 'pounce', damage: 12, range: 1.9, arc: Math.PI * 0.9, reach: 3.4, swingTime: 0.28, hitAt: 0.8, cooldown: 0.42, knockback: 0, hitstop: 0.06, shake: 0.18, moveSlow: 0, big: true, vreach: 1.4, ensemble: true,
-      dart: { dist: 2, from: 0, to: 0.8 }, then: ACCROCHE, siTouche: true },
-  ],
-  
-  airAttack: { name: 'Double plongée', type: 'plunge', damage: 40, plus: 3, fallBonus: 6, radius: 1.7, slamSpeed: 21, steer: 3, cooldown: 0.36, knockback: 3, hitstop: 0.09, shake: 0.28, big: true, vreach: 1.3 },
 };
 import { BETES } from './betes.js';
 
@@ -51253,13 +51238,13 @@ export const ATTAQUES = [{
 
 
 import * as THREE from 'three';
-import { DUO, MANTE } from './data/duo.js';
-import { WEAPONS } from './data/weapons.js';
+import { DUO } from './data/duo.js';
 import { BONUSES } from './data/bonuses.js';
 import { activeBonuses } from './items.js';
 import { lame, sceptre } from './mains.js';
 import { reel } from './grimoire.js';
 import { buildWeaponModel } from './weaponModels.js';
+import { star } from './batter.js';
 import { Cleaver } from './cleaver.js';
 import * as son from './bruitsJeu.js';
 
@@ -51270,23 +51255,14 @@ export const enDuo = (p) => lame(p.equipment.gauche) && !!droite(p);
 const longueur = (p, L = p.equipment.gauche) => L.range / (p.equipment.melee.range || L.range); 
 
 export const pres = (p, w, d) => (enDuo(p) && p.swingWeapon === p.equipment.melee ? Math.min(d, Math.max(0.5, (w.portee ?? w.range) * longueur(p) - DUO.marge)) : d);
-export const dagues = (p) => p.equipment.gauche?.id === 'dague' && p.equipment.melee?.id === 'dague';
 
-
-const plusDe = (w) => Math.max(0, (w.combo?.[0]?.damage ?? 0) - (WEAPONS[w.id]?.combo?.[0]?.damage ?? 0)), CACHE = new WeakMap(); 
-function mante(w) {
-  const n = plusDe(w); let C = CACHE.get(w); if (C?.n === n) return C;
-  const fort = (s) => ({ ...s, damage: Math.round(s.damage + n * (s.plus ?? 1)), ...(s.then ? { then: fort(s.then) } : {}) });
-  C = { n, combo: MANTE.combo.map(fort), airAttack: fort(MANTE.airAttack) }; CACHE.set(w, C); return C;
-}
-export const coups = (p, w) => (w === p.equipment.melee && dagues(p) ? mante(w) : null); 
 
 export function bilan(p) {
-  const w = droite(p), L = p.equipment.gauche; if (!w || !lame(L)) return null; const C = mante2(p, w), un = (s) => (s.damage ?? w.damage) * fois(s); let d = 0, t = 0;
-  for (const s of C) { d += un(s) + partDe(w, L, un(s)); t += Math.max(s.cooldown ?? w.cooldown, s.swingTime ?? w.swingTime); for (let n = s.then; n; n = n.then) { d += n.coups ? n.damage * n.coups : un(n) + partDe(w, L, un(n)); t += n.then ? n.swingTime : n.cooldown; } }
+  const w = droite(p), L = p.equipment.gauche; if (!w || !lame(L)) return null; const C = w.combo ?? [w], un = (s) => (s.damage ?? w.damage) * fois(s); let d = 0, t = 0;
+  for (const s of C) { d += un(s) + partDe(w, L, un(s)); t += Math.max(s.cooldown ?? w.cooldown, s.swingTime ?? w.swingTime); for (let n = s.then; n; n = n.then) { d += un(n) + partDe(w, L, un(n)); t += n.then ? n.swingTime : n.cooldown; } }
   return { degats: d, temps: t, parSeconde: d / t };
 }
-const mante2 = (p, w) => coups(p, w)?.combo ?? w.combo ?? [w], partDe = (w, L, total) => DUO.part * moyenne(L) * clamp(total / Math.max(1, moyenne(w)), ...DUO.poids);
+const partDe = (w, L, total) => DUO.part * moyenne(L) * clamp(total / Math.max(1, moyenne(w)), ...DUO.poids);
 
 
 
@@ -51294,19 +51270,20 @@ function etape(p, w, step) {
   const L = p.equipment.gauche, n = step.twirl || step.type === 'thrust' ? fois(step) : 1, k = longueur(p), R = step.radius ?? step.portee ?? step.range ?? p.equipment.melee.range, leve = step.type === 'rise' || step.juggle, tour = step.type === 'spin' || step.type === 'plunge';
   return { ...L, name: step.name ?? L.name, type: ['thrust', 'throw'].includes(step.type) ? step.type : tour ? 'spin' : undefined, croix: step.type === 'slashX' ? -step.tilt : 0, fan: step.type === 'thrust' ? step.fan?.map((a) => -a) : null, down: step.down, cleaver: step.cleaver, combo: step.combo ?? w.combo, comboIndex: step.comboIndex, facon: step.facon, proie: step.proie,
     damage: Math.max(1, Math.round(partDe(w, L, step.damage * fois(step)) / n)), range: R * k, arc: tour ? Math.PI * 2 : Math.max(step.arc ?? 0, step.type === 'thrust' ? 0 : L.arc),
-    side: -(p.swingSide || 1), vreach: step.vreach ?? (step.facon === 'plongeon' ? 1.8 : undefined), juggle: leve || undefined, knockback: leve ? 0 : Math.min(step.knockback ?? 0, L.knockback) * 0.6, hitstop: step.ensemble ? step.hitstop : 0.02, shake: 0.06, big: !!step.big, crit: step.crit, ambush: step.cache ? L.vanish?.ambushMult : undefined, cache: step.cache && !!L.vanish,
+    side: -(p.swingSide || 1), vreach: step.vreach ?? (step.facon === 'plongeon' ? 1.8 : undefined), juggle: leve || undefined, knockback: leve ? 0 : Math.min(step.knockback ?? 0, L.knockback) * 0.6, hitstop: 0.02, shake: 0.06, big: !!step.big, crit: step.crit, ambush: step.cache ? L.vanish?.ambushMult : undefined, cache: step.cache && !!L.vanish,
     cuts: L.wound ? 1 : undefined, backstab: step.type === 'pass' ? null : L.backstab, secondaire: true, sprintAttack: null, airAttack: null, then: null, dart: null, lunge: 0, approach: 0 };
 }
 export function lance(p, w, step) { 
   const S = p.second; if (S?.st && S.times && S.parti && !S.vise) while (S.i < S.times.length) { S.i++; touche(p, S); } 
-  p.second = null; if (!enDuo(p) || w !== p.equipment.melee || step.duo) return;
-  const g = p.game, L = p.equipment.gauche, st0 = etape(p, w, step), st = g.gear.tuneStep(L, st0), [a, b] = DUO.duree, T = step.swingTime, retard = step.ensemble ? 0 : clamp(T * DUO.ecart, ...DUO.ecarts);
+  p.second = null; if (!enDuo(p) || w !== p.equipment.melee) return;
+  if (step.facon === 'riposte') { p.second = { ouvre: true, t: 0 }; return; } 
+  const g = p.game, L = p.equipment.gauche, st0 = etape(p, w, step), st = g.gear.tuneStep(L, st0), [a, b] = DUO.duree, T = step.swingTime, retard = clamp(T * DUO.ecart, ...DUO.ecarts);
   g.gear.onSwing(p, L, st, T * (step.hitTimes?.[0] ?? step.hitAt ?? 0.4) + retard); 
   if (step.type === 'pass') { p.second = { st, t: 0, life: step.swingTime, tenue: true }; return; } 
   if (step.twirl) { p.second = { st, t: 0, life: step.swingTime, tours: step.turns, times: step.hitTimes.map((k) => k * step.swingTime + step.swingTime / step.turns / 2), i: 0 }; return; }
   const life = clamp(T, a, b), quand = T * (step.hitTimes?.at(-1) ?? step.hitAt ?? 0.4) + retard, depart = Math.max(0, quand - life * DUO.touche), H = step.type === 'thrust' ? step.hitTimes : null;
   if (H?.length > 1) p.second = { st, t: 0, life: T + retard, geste: 'pique', pas: (H[1] - H[0]) * T, times: H.map((k) => k * T + retard), i: 0 }; 
-  else p.second = { st, t: -depart, life, geste: ['rise', 'back'].includes(step.type) ? 'monte' : ['pounce', 'feast'].includes(step.type) ? 'plante' : step.type === 'thrust' ? 'pique' : step.type === 'spin' ? 'tour' : 'coupe', times: [quand - depart], i: 0, x: step.ensemble };
+  else p.second = { st, t: -depart, life, geste: ['rise', 'back'].includes(step.type) ? 'monte' : ['pounce', 'feast'].includes(step.type) ? 'plante' : step.type === 'thrust' ? 'pique' : step.type === 'spin' ? 'tour' : 'coupe', times: [quand - depart], i: 0 };
   if (activeBonuses(st).has('frappeFantome') && Math.random() < BONUSES.frappeFantome.chance) g.queueGhost(st, p.attackDir, BONUSES.frappeFantome.delay + quand); 
 }
 export function plonge(p, w, st, damage) { 
@@ -51332,33 +51309,13 @@ function part(p, S) {
 }
 
 
-export function suite(p, w) { 
-  if (w.siTouche && !(p.swingHits > 0)) return null; const s = w.then; if (s?.type !== 'accroche') return s;
-  const g = p.game, d = (e) => Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) - e.radius; let e = w.aimE; if (!e || e.dead || d(e) > 1.6) e = g.enemies.filter((o) => !o.dead && !o.intangible && d(o) < 1.6 && Math.abs(o.pos.y - p.pos.y) < 1.6).sort((a, b) => d(a) - d(b))[0];
-  return e ? { ...s, proie: e, hitAt: 0.08, hitTimes: Array.from({ length: s.coups }, (_, i) => (i + 0.5) / s.coups) } : s.then; 
-}
-export function accroche(p, w, t, dt) { 
-  const g = p.game, e = w.proie, n = w.coups, k = t * n, i = Math.min(n - 1, Math.floor(k)), u = k % 1, bras = (on) => (on ? (u < 0.5 ? lerp(-1.3, 0.75, (u * 2) ** 2) : lerp(0.75, -0.2, u * 2 - 1)) : lerp(-0.2, -1.3, u));
-  p.chopPitch = bras(i % 2 === 0); p.pivot.rotation.y = -0.18; p.pivot.position.z = i % 2 ? 0.05 : 0.4; p.second = { bras: bras(i % 2 === 1), z: i % 2 ? 0.4 : 0.05 };
-  if (!e || e.dead || e.fall || Math.abs(e.pos.y - p.pos.y) > 2.4) { p.swingT = 1; return; }
-  const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, d = Math.hypot(dx, dz), loin = d - e.radius - 0.65; if (loin > 3) { p.swingT = 1; return; }
-  p.attackDir = p.aimFacing = Math.atan2(dx, dz); if (!g.moves.heavy(e)) { if (e.state !== 'stun') e.t = 0; e.state = 'stun'; e.stunT = Math.max(e.stunT ?? 0, 0.2); e.kb.set(0, 0, 0); }
-  if (loin > 0.05) g.moves.push(p, p.attackDir, Math.min(loin, 11 * dt), { ...w, safe: true }); p.sprite.sy = 0.94 + 0.08 * Math.abs(Math.sin(k * Math.PI));
-}
-export function pique(p, w) { 
-  const g = p.game, i = p.hitIdx - 1, L = p.equipment.gauche, e = w.proie; if (!e || e.dead || !L) return; const gauche = i % 2 === 1, A = gauche ? L : p.equipment.melee, d = gauche ? mante(L).combo[2].then.damage : w.damage;
-  const st = { ...w, ...(gauche ? { ...A, name: w.name, type: w.type, comboIndex: w.comboIndex, knockback: 0, hitstop: w.hitstop, shake: w.shake, then: null } : {}), damage: d, combo: p.equipment.melee.combo, backstab: null }, kd = { x: Math.sin(p.attackDir), z: Math.cos(p.attackDir) };
-  g.strike(p, st, [{ e, kd }], d); son.fend(g, p, A, { swingTime: 0.1, damage: 0 }); g.moves.blood(e, 2);
-  g.moves.slash(p.pos, p.attackDir, { ...st, range: 1.5, arc: Math.PI * 0.6, swingTime: 0.12 }, 'down', gauche ? -1 : 1);
-}
-export function saute(p) { 
-  const g = p.game; if (g.moves.medium(p) === 'sol' && !(p.whirlStuck > 0 || p.quickStuck > 0)) { p.vy = 3.6 * Math.sqrt(g.level.gravity ?? 1); p.grounded = false; } g.bruits?.joue('heros/saut', null, { v: 0.8, r: 1.15 });
-}
-
-
 export function parade(p) { 
-  const { melee, gauche, ranged } = p.equipment; if (!lame(gauche)) return gauche || ranged ? null : melee?.parry ?? null; const D = DUO.parade, R = gauche.parry; if (!R) return D;
+  const { melee, gauche, ranged } = p.equipment; if (!lame(gauche)) return gauche || ranged ? null : melee?.parry ?? null; const D = DUO.parade, R = (lame(melee) && melee.parry) || gauche.parry; if (!R) return D; 
   return { ...R, window: Math.max(D.window, R.window), blockPct: D.blockPct, pressCooldown: Math.min(D.pressCooldown, R.pressCooldown), critMult: Math.max(D.critMult, R.critMult), moveSlow: Math.max(D.moveSlow, R.moveSlow ?? 0) };
+}
+export const croise = (p) => p.guarding && enDuo(p); 
+export function eclat(p) { 
+  const C = DUO.croix, d = C.avant + C.large / Math.tan(C.angle), a = p.aimFacing; star(p.game, new THREE.Vector3(p.pos.x + Math.sin(a) * d, p.pos.y + 0.75, p.pos.z + Math.cos(a) * d), 1.1); p.game.bruits?.joue('armes/metal', null, { v: 0.7, r: 1.2 });
 }
 export function riposteSeule(p, parry) { 
   const L = p.equipment.gauche, s = L.parry?.step ?? L.combo?.[0] ?? {}, st = { ...L, ...s, name: 'Riposte', facon: 'riposte', damage: Math.round((s.damage ?? L.damage) * parry.critMult), crit: true, big: true, dart: null, then: null, approach: 0, lunge: 0, hitTimes: null };
@@ -51369,8 +51326,8 @@ export function pointe(p, w, c) {
   p.second = { st: { ...g.gear.tuneStep(w, c), side: -1, secondaire: true }, t: 0, life: c.swingTime + 0.06, geste: 'pique', times: [c.swingTime * c.hitAt], i: 0 }; return true;
 }
 export function renvoie(p, tir) { 
-  if (p.renvoiA !== p.game.time) return false; const o = tir.owner?.pos, v = tir.vel, l = Math.hypot(v.x, v.z) || 1; let dx = -v.x / l, dz = -v.z / l; if (o && !tir.owner.dead) { const x = o.x - p.pos.x, z = o.z - p.pos.z, d = Math.hypot(x, z); if (d > 0.1) { dx = x / d; dz = z / d; } }
-  tir.reflect({ x: dx, z: dz }, DUO.renvoi, { weapon: (p.equipment.gauche ?? p.equipment.melee)?.id ?? 'epee', weaponName: (p.equipment.gauche ?? p.equipment.melee)?.baseName ?? 'Épée', method: 'Renvoi' }); return true;
+  if (p.renvoiA !== p.game.time) return false; const arme = droite(p) ?? p.equipment.gauche ?? p.equipment.melee, o = tir.owner?.pos, v = tir.vel, l = Math.hypot(v.x, v.z) || 1; let dx = -v.x / l, dz = -v.z / l; if (o && !tir.owner.dead) { const x = o.x - p.pos.x, z = o.z - p.pos.z, d = Math.hypot(x, z); if (d > 0.1) { dx = x / d; dz = z / d; } }
+  tir.reflect({ x: dx, z: dz }, DUO.renvoi, { weapon: arme?.id ?? 'epee', weaponName: arme?.baseName ?? 'Épée', method: 'Renvoi' }); return true;
 }
 
 
@@ -51385,9 +51342,10 @@ function aGauche(p) {
   return lame(D) && p.shownWeapon !== B.item ? B.item : D;
 }
 export function anime(p, dt) { 
-  const L = p.equipment.gauche ?? null; montre(p, aGauche(p)); if (!L) { p.second = null; return; } const P = p.pivot2, S = p.second; let y = 0.9, x = 0, z = 0, vite = 12, net = false;
-  if (S && (p.rolling || p.stowed || !p.alive)) p.second = null;
-  else if (S?.bras != null) { y = 0.18; x = S.bras; z = S.z; net = true; if (p.swingStep?.type !== 'accroche' || p.swingT < 0) p.second = null; }
+  const L = p.equipment.gauche ?? null; montre(p, aGauche(p)); if (!L) { p.second = null; p.pivot.position.x = 0; return; } const P = p.pivot2, S = p.second; let y = 0.9, x = 0, z = 0, vite = 12, net = false; const X = croise(p), C = DUO.croix;
+  p.pivot.position.x = p.swingT >= 0 ? 0 : vers(p.pivot.position.x, X ? -C.large : 0, dt * C.vite); P.position.x = vers(P.position.x, X ? C.large : 0.12, dt * C.vite);
+  if (S && (p.rolling || p.stowed || !p.alive || S.tours && p.grounded && p.swingT < 0)) p.second = null; 
+  else if (S?.ouvre) { S.t += dt; const t = S.t / DUO.ouvre; y = lerp(-C.angle, 1.6, sortieDouce(t * 1.6)); z = C.avant; net = true; if (t >= 1) p.second = null; } 
   else if (S) {
     S.t += dt; const t = clamp(S.t / S.life, 0, 1);
     if (S.t >= 0) {
@@ -51403,7 +51361,8 @@ export function anime(p, dt) {
       while (S.times && S.i < S.times.length && S.t >= S.times[S.i]) { S.i++; touche(p, S); if (p.second !== S) return; }
     } else { y = S.geste === 'coupe' ? 0.9 + (S.st.side * S.st.arc / 2 - 0.9) * 0.5 : 0.9; vite = 18; } 
     if (S.t >= S.life && !(S.times && S.i < S.times.length)) p.second = null;
-  } else if (p.guarding) { y = -1.25; z = 0.42; x = -0.35; vite = 28; } 
+  } else if (X) { y = -C.angle; z = C.avant; x = C.leve; vite = C.vite; } 
+  else if (p.guarding) { y = -1.25; z = 0.42; x = -0.35; vite = 28; } 
   else if (p.castT2 > 0) { y = 0.1; z = 0.2; vite = 22; } 
   else if (p.plunge || p.leap) { y = 0.1; x = p.leap || p.plunge.poise > 0 ? -Math.PI / 2 : Math.PI / 2; z = 0.35; vite = 20; }
   const k = net ? 1 : dt * vite; if (!net && Math.abs(P.rotation.y) > Math.PI * 1.2) P.rotation.y = Math.atan2(Math.sin(P.rotation.y), Math.cos(P.rotation.y));
@@ -55185,7 +55144,6 @@ import { spriteURL } from './sprites.js';
 import { slotOf, WEAPON_LEVELS, levelDamageBonus, WEAPON_CLASS_NAMES } from './data/weapons.js';
 import { lourdeur } from './items.js';
 import { estArme, lame, libre } from './mains.js';
-import { MANTE } from './data/duo.js';
 import { AMMO } from './data/items.js';
 import { BONUSES } from './data/bonuses.js';
 import { THEMES, gearOf } from './data/gear.js';
@@ -55257,7 +55215,7 @@ export function lignes(item, player) {
   }
   for (const id of sertisDe(item)) lines.push([`${pico(SERTIS[id].icone)} ${SERTIS[id].nom}`, `<small>(${CRISTAUX[id].name})</small> ${SERTIS[id].desc}`, court(SERTIS[id].icone, SERTIS[id].nom, 'cristal')]); 
   if (item.hands) lines.push(['Maniement', item.hands !== 2 ? 'Une main' : item.kind === 'ranged' ? 'Deux mains. Une arme à une main peut aller avec : celle des deux qui ne sert pas est rangée, il faut un instant pour en changer.' : 'Deux mains : seule. De très gros coups, et tu peux bloquer.', item.kind === 'ranged' && item.hands === 2 ? court('echange', 'Dans le dos') : undefined]);
-  if (lame(item)) lines.push(['Deuxième main', `Clic gauche : ton arme de droite décide des coups, en courant et en l'air aussi. Celle de gauche les suit avec ses dégâts, sa portée et ses effets à elle. Clic droit, juste avant le coup : celle de gauche le pare et le renvoie. Elle ne bloque pas. Avec un sceptre à droite, elle ne fait que parer.${item.id === 'dague' ? ` ${MANTE.note}` : ''}`, court('jumelles', 'Deuxième main')]); 
+  if (lame(item)) lines.push(['Deuxième main', "Clic gauche : ton arme de droite décide des coups, en courant et en l'air aussi. Celle de gauche les suit avec ses dégâts, sa portée et ses effets à elle. Clic droit, juste avant le coup : tes deux lames se croisent et l'arrêtent, puis celle de droite riposte. Elles ne bloquent pas. Avec un sceptre à droite, celle de gauche ne fait que parer.", court('jumelles', 'Deuxième main')]); 
   if (item.kind === 'magic') lines.push(['Dans la main gauche', 'Clic droit au lieu du clic gauche : les mêmes gestes, pendant que ta main droite frappe ou lance les siens. Deux sceptres partagent ton mana, chacun garde ses recharges.', court('sceptreLourd', 'Un par main')]);
   if (item.req) {
     const r = sk.requirements(item);
@@ -77559,14 +77517,6 @@ export default {
   "Une statue de bois à six bras frappe autour d’elle.": "A wooden statue with six arms strikes all around it.",
   "Des ronces attachent les ennemis le long du trait.": "Brambles tie down enemies along the line.",
   
-  "Salto arrière": "Backflip",
-  "Accroché": "Latched on",
-  "Deux dagues : tu bondis, tu restes accroché à l’ennemi, six coups, puis tu repars en salto.": "Two daggers: you leap, latch onto the enemy, strike six times, then backflip away.",
-  "Entailles": "Gashes",
-  "Ciseaux": "Scissors",
-  "Bond": "Leap",
-  "Double plongée": "Double plunge",
-  
   "Goule": "Ghoul",
   "Gobelin": "Goblin",
   "Petit zombie": "Small zombie",
@@ -79042,6 +78992,7 @@ export default {
   "Chaque coup ouvre des plaies (5 au plus) qui saignent ; la Curée les referme toutes en un gros coup.": "Each hit opens wounds (5 at most) that bleed; Feeding frenzy closes them all in one big hit.",
   "Déchirure": "Rend",
   "Lancer": "Throw",
+  "Bond": "Leap",
   "Lancer plongeant": "Plunging throw",
   "Couperet du boucher": "Butcher's cleaver",
   "Couperet des âmes": "Soul cleaver",
@@ -79426,7 +79377,7 @@ export default {
   "Deux mains. Une arme à une main peut aller avec : celle des deux qui ne sert pas est rangée, il faut un instant pour en changer.": "Two hands. A one-handed weapon can go with it: whichever of the two isn't in use is put away, and switching takes a moment.",
   "Deux mains : seule. De très gros coups, et tu peux bloquer.": "Two hands: on its own. Very big hits, and you can block.",
   "Deuxième main": "Off hand",
-  "Clic gauche : ton arme de droite décide des coups, en courant et en l'air aussi. Celle de gauche les suit avec ses dégâts, sa portée et ses effets à elle. Clic droit, juste avant le coup : celle de gauche le pare et le renvoie. Elle ne bloque pas. Avec un sceptre à droite, elle ne fait que parer.{0}": "Left click: your right-hand weapon decides the moves, while sprinting and in the air too. The left one follows them with its own damage, reach and effects. Right click, just before the blow: the left one parries it and sends it back. It can't block. With a scepter in your right hand, it only parries.{0}",
+  "Clic gauche : ton arme de droite décide des coups, en courant et en l'air aussi. Celle de gauche les suit avec ses dégâts, sa portée et ses effets à elle. Clic droit, juste avant le coup : tes deux lames se croisent et l'arrêtent, puis celle de droite riposte. Elles ne bloquent pas. Avec un sceptre à droite, celle de gauche ne fait que parer.": "Left click: your right-hand weapon decides the moves, while sprinting and in the air too. The left one follows them with its own damage, reach and effects. Right click, just before the blow: your two blades cross and stop it, then the right one ripostes. They can't block. With a scepter in your right hand, the left one only parries.",
   "Dans la main gauche": "In your left hand",
   "Clic droit au lieu du clic gauche : les mêmes gestes, pendant que ta main droite frappe ou lance les siens. Deux sceptres partagent ton mana, chacun garde ses recharges.": "Right click instead of left click: the same gestures, while your right hand strikes or casts its own. Two scepters share your mana, each keeps its own cooldowns.",
   "Un par main": "One per hand",
@@ -122714,7 +122665,7 @@ export class Player {
     this.updateImpaled(dt);
     if (this.pendingThen && (this.pendingThen.t -= dt) <= 0) { 
       const { w, step } = this.pendingThen; this.pendingThen = null;
-      if (this.alive && !this.rolling && !(step.duo && !this.equipment.gauche)) { this.attackCd = 0; this.startSwing(w, { ...w, ...step }); }
+      if (this.alive && !this.rolling) { this.attackCd = 0; this.startSwing(w, { ...w, ...step }); }
     }
 
     
@@ -122777,8 +122728,7 @@ export class Player {
         this.pivot.rotation.y = 0; this.pivot.position.z = t < w.dart.from ? -0.35 * (t / w.dart.from) : 0.8;
       } else if (w.type === 'slide') { 
         this.pivot.rotation.y = 2.3; this.pivot.position.z = 0;
-      } else if (w.type === 'accroche') duo.accroche(this, w, t, dt); 
-      else if (['chop', 'quake', 'feast', 'pounce', 'smash', 'maul'].includes(w.type)) {
+      } else if (['chop', 'quake', 'feast', 'pounce', 'smash', 'maul'].includes(w.type)) {
         this.pivot.rotation.y = 0;
         if (t < w.hitAt) { 
           const k = t / w.hitAt;
@@ -122844,7 +122794,7 @@ export class Player {
       if (w.type === 'dashSlash') { this.pivot.rotation.y = -0.9; this.pivot.position.z = 0.2; } 
       const times = w.hitTimes ?? [w.hitAt]; 
       while (this.hitIdx < times.length && t >= times[this.hitIdx]) {
-        this.hitIdx++; if (w.type === 'accroche') { duo.pique(this, w); continue; }
+        this.hitIdx++;
         if (w.type === 'barrage') { 
           const last = this.hitIdx === times.length, side = this.hitIdx % 2 ? 1 : -1;
           const fx = Math.sin(this.attackDir), fz = Math.cos(this.attackDir);
@@ -122908,7 +122858,7 @@ export class Player {
       if (this.bruitCoup && t >= (w.hitAt ?? 0)) { g.makeNoise(this.pos, this.bruitCoup); this.bruitCoup = 0; }
       if (this.swingT >= 1) {
         this.swingT = -1;
-        const apres = w.then && duo.suite(this, w); if (apres) this.pendingThen = { w: this.swingWeapon, step: apres, t: apres.gap ?? 0 }; 
+        if (w.then) this.pendingThen = { w: this.swingWeapon, step: w.then, t: w.then.gap ?? 0 }; 
         if (w.riseAfter && (this.swingHits > 0 || input.mouse.left)) { 
           const up = w.combo[2]; this.pendingThen = { w: this.swingWeapon, step: { ...up, comboIndex: null }, t: 0 };
           this.comboIdx = 3; this.comboResetT = up.cooldown + w.comboWindow;
@@ -122916,8 +122866,9 @@ export class Player {
       }
     } else if (this.guarding) {
       
-      this.pivot.rotation.y += (this.aimFacingLocal() - this.pivot.rotation.y) * Math.min(1, dt * 25);
-      this.pivot.position.z = 0.15;
+      const croix = duo.croise(this) ? DUO.croix : null; if (croix && this.pivot.rotation.y > Math.PI) this.pivot.rotation.y -= Math.PI * 2; 
+      this.pivot.rotation.y += ((croix ? croix.angle : this.aimFacingLocal()) - this.pivot.rotation.y) * Math.min(1, dt * (croix ? croix.vite : 25));
+      this.pivot.position.z = croix ? croix.avant : 0.15;
     } else if (this.dive) {
       this.pivot.rotation.y = 0; this.pivot.position.z = 0.4; 
     } else if (this.leap) {
@@ -122939,8 +122890,8 @@ export class Player {
       this.pivot.rotation.y += (this.idleAngle() - this.pivot.rotation.y) * Math.min(1, dt * 12);
       this.pivot.position.z += (0 - this.pivot.position.z) * Math.min(1, dt * 15);
     }
-    const chopping = this.swingT >= 0 && (this.swingStep?.type === 'chop' || ['rise', 'lob', 'plant', 'rip', 'quake', 'feast', 'pounce', 'smash', 'maul', 'pry', 'hurl', 'accroche'].includes(this.swingStep?.type));
-    const pitch = chopping ? this.chopPitch : this.pin && this.swingT < 0 ? PLANT_PITCH : this.plunge ? (this.plunge.poise > 0 ? -Math.PI / 2 : Math.PI / 2) : this.leap ? -Math.PI / 2 : this.dive?.step.pike ? 0.6 : 0; 
+    const chopping = this.swingT >= 0 && (this.swingStep?.type === 'chop' || ['rise', 'lob', 'plant', 'rip', 'quake', 'feast', 'pounce', 'smash', 'maul', 'pry', 'hurl'].includes(this.swingStep?.type));
+    const pitch = chopping ? this.chopPitch : duo.croise(this) ? DUO.croix.leve : this.pin && this.swingT < 0 ? PLANT_PITCH : this.plunge ? (this.plunge.poise > 0 ? -Math.PI / 2 : Math.PI / 2) : this.leap ? -Math.PI / 2 : this.dive?.step.pike ? 0.6 : 0; 
     if (chopping) this.pivot.rotation.x = pitch; 
     else this.pivot.rotation.x += (pitch - this.pivot.rotation.x) * Math.min(1, dt * 20);
     duo.anime(this, dt); degaine.anime(this, dt); 
@@ -123008,7 +122959,6 @@ export class Player {
         if (k >= 0) { s.spin = (s.flip ? -1 : 1) * Math.min(1, k) * Math.PI * 2; this.pivot.visible = false; }
       }
       if (this.swingT >= 0 && this.swingStep?.type === 'slide') s.spin = (s.flip ? -1 : 1) * 1.4 * Math.min(1, this.swingT / 0.15, (1 - this.swingT) / 0.15); 
-      if (this.swingT >= 0 && this.swingStep?.salto) s.spin = (s.flip ? -1 : 1) * Math.PI * 2 * Math.min(1, this.swingT / 0.85); 
       if (this.hurtT > 0) s.play('hit');
       else s.play(moving && !W?.vole && !NU ? 'run' : 'idle');
       s.speed = this.sprinting ? 1.6 : this.crouching ? Math.max(0.6, this.pasAccroupi ?? 0) : 1;
@@ -123054,7 +123004,7 @@ export class Player {
   attack(slot) {
     const w = this.equipment[slot] ?? (slot === 'melee' && !this.game.vrai ? crosse(this.equipment.ranged) : null); 
     if (!w) return; 
-    const paire = duo.coups(this, w), enAir = paire?.airAttack ?? w.airAttack; 
+    const enAir = w.airAttack; 
 
     
     
@@ -123088,7 +123038,7 @@ export class Player {
       }
     }
 
-    const steps = paire?.combo ?? w.combo ?? [{}];
+    const steps = w.combo ?? [{}];
     if (this.comboResetT <= 0) this.comboIdx = 0;
     const step = { ...w, comboIndex: this.comboIdx, ...steps[this.comboIdx % steps.length] };
     this.comboIdx = (this.comboIdx + 1) % steps.length;
@@ -123167,7 +123117,7 @@ export class Player {
     this.showWeapon(w);
     this.dashFrom = this.pos.clone(); 
     if (step.invuln) this.invuln = Math.max(this.invuln, step.swingTime * (step.dash?.to ?? 1) + 0.05);
-    if (step.adapt) this.game.moves.start(this, step); duo.lance(this, w, step); if (step.salto) duo.saute(this);
+    if (step.adapt) this.game.moves.start(this, step); duo.lance(this, w, step);
     if (step.adapt) {   } else if (step.type === 'slashX') this.game.effects.slashLine(this.pos, this.attackDir, step, step.tilt);
     else if (step.type !== 'thrust' && step.type !== 'dashSlash' && step.type !== 'chop' && step.type !== 'barrage') this.game.effects.swingArc(this.pos, this.attackDir, step);
   }
@@ -123706,7 +123656,7 @@ export class Player {
     const g = this.game;
     if (this.parryArmed && this.guardT <= parry.window) {
       this.parryArmed = false; this.guarding = false; this.gardeBas = !(parry.blockPct > 0); this.renvoiA = g.time; 
-      g.effects.floater('Parade !', this.pos, '#ffd36b', true); g.bruits.joue('heros/parade_parfaite', null);
+      if (duo.enDuo(this)) duo.eclat(this); g.effects.floater('Parade !', this.pos, '#ffd36b', true); g.bruits.joue('heros/parade_parfaite', null);
       g.style?.onParry();
       g.effects.sparks(this.pos.clone().setY(this.pos.y + 0.7), 0xffe2a8, 14);
       g.hitstop = 0.12;
@@ -135462,7 +135412,7 @@ export class Skills {
     if (up) {
       const g = this.game;
       g.effects.floater(`${SKILLS[id].icon} ${SKILLS[id].court ?? SKILLS[id].name} ${s.level}${s.level === PLEIN ? ' : maîtrise' : ''} !`, g.player.pos.clone().setY(g.player.pos.y + 0.8), '#9fe07a', true);
-      const p = g.player, { swingT, comboIdx } = p; p.onEquipmentChanged?.(); 
+      const p = g.player, { swingT, comboIdx, second } = p; p.onEquipmentChanged?.(); p.second = second; 
       p.swingT = swingT; p.comboIdx = comboIdx; 
       this.save();
     }
