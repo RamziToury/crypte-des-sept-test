@@ -30181,8 +30181,8 @@ import { AMMO } from './data/items.js';
 import { rarityOf } from './data/rarities.js';
 import { slotOf } from './data/weapons.js';
 import { pico } from './data/icones.js';
-import { iconHTML, badgeHTML, ammoIconHTML, countActiveBonuses } from './inventory.js';
-import { nombres, traits, lignes, ligneLongue, sansDoublon } from './fiche.js';
+import { iconHTML, badgeHTML, ammoIconHTML } from './inventory.js';
+import { nombres, traits, lignes, ligneLongue, sansDoublon, repose } from './fiche.js';
 import { bulle, aide } from './bulle.js';
 import { ironKit } from './ironKit.js';
 import { make, pen, noise } from './gameBar.js';
@@ -30350,11 +30350,7 @@ export class ChestWindow {
     return '';
   }
   
-  rest(item) {
-    let over = countActiveBonuses(this.player) - (this.game.progress?.bonusCap ?? Infinity), n = 0;
-    for (let k = (item.bonusSlots?.length ?? 0) - 1; k >= 0 && over > 0; k--) if (item.bonusSlots[k].chosen !== null) { item.bonusSlots[k].chosen = null; over--; n++; }
-    return n;
-  }
+  rest(item) { return repose(this.game, item); }
   restedText() { const n = this.rested; return n ? `${n} bonus au repos : ton niveau en permet ${this.game.progress.bonusCap}.` : ''; }
 
   give(item, from) {
@@ -55033,6 +55029,14 @@ export function countActiveBonuses(player) {
 }
 
 
+export function repose(game, item) {
+  let over = countActiveBonuses(game.player) - (game.progress?.bonusCap ?? Infinity), n = 0;
+  for (let k = (item.bonusSlots?.length ?? 0) - 1; k >= 0 && over > 0; k--) { const s = item.bonusSlots[k]; if (s && s.chosen != null) { s.chosen = null; over--; n++; } }
+  if (n && Object.values(game.player.equipment).includes(item)) game.player.onEquipmentChanged();
+  return n;
+}
+
+
 
 const mesure = (it, p) => { const l = nombres(it, p); return l.find((o) => o.id === 'dps') ?? l[0]; };
 export function mieux(item) {
@@ -70573,6 +70577,8 @@ import { rarityOf } from './data/rarities.js';
 import { slotOf } from './data/weapons.js';
 import { libre, deux, estArme } from './mains.js';
 import { resSprite } from './resources.js';
+import { repose } from './fiche.js';
+import { pico } from './data/icones.js';
 
 const tmp = new THREE.Vector3();
 const FLY_TIME = 0.45;
@@ -70643,12 +70649,14 @@ export class WeaponPickup extends GroundItem {
     const { ammo, ammoBundle } = this.item; if (!ammo || !ammoBundle) return;
     const before = p.ammo[ammo] ?? 0; if (p.addAmmo(ammo, ammoBundle)) this.game.loot.ammo(ammo, p.ammo[ammo] - before);
   }
+  
+  bonus(p) { const n = repose(this.game, this.item); if (n) this.game.effects.floater(`${pico('etoile')} ${n} bonus au repos`, p.pos, '#e8b64a'); }
   onIdle(time) { this.sprite.tint(this.rarColor, 0.6 + Math.sin(time * 5 + this.phase) * 0.35); } 
   tryCollect(p) {
     
     const slot = libre(p.equipment, this.item); 
     if (slot) {
-      p.equip(this.item);
+      p.equip(this.item); this.bonus(p);
       this.game.loot.item(this.item);
       this.giveAmmoBundle(p);
       const how = this.item.kind === 'armor' ? `+${this.item.mods.armor} armure` : slot === 'ranged' ? (this.item.rightLabel ?? 'Clic droit maintenu : tirer').replace(/Clic droit( maintenu)? : /, '<kbd>Clic droit$1</kbd> ').replace('R maintenu : ', '{recharger} maintenu ').replace('T : ', '{munition} ') : '<kbd>Clic gauche</kbd> Frapper';
@@ -70660,7 +70668,7 @@ export class WeaponPickup extends GroundItem {
       if (this.game.time > this.fullT) { this.game.effects.floater('Sac plein', p.pos, '#ff9a7a'); this.fullT = this.game.time + 1.5; }
       return false;
     }
-    this.item.neuf = 1; p.inventory.push(this.item); if (!this.jete && !p.equipment[slotOf(this.item)] && !p.equipment.gauche && estArme(this.item)) this.game.hud.showMessage(`<span style="color:${this.rar.color}">${this.item.name}</span><br><small>${deux(this.item) ? 'Il faut tes deux mains' : 'Tes deux mains sont prises'} : dans ton sac · [I] Équiper</small>`, 3500);
+    this.item.neuf = 1; p.inventory.push(this.item); this.bonus(p); if (!this.jete && !p.equipment[slotOf(this.item)] && !p.equipment.gauche && estArme(this.item)) this.game.hud.showMessage(`<span style="color:${this.rar.color}">${this.item.name}</span><br><small>${deux(this.item) ? 'Il faut tes deux mains' : 'Tes deux mains sont prises'} : dans ton sac · [I] Équiper</small>`, 3500);
     this.game.loot.item(this.item);
     this.giveAmmoBundle(p);
     return true;
@@ -71447,11 +71455,11 @@ export class InventoryUI {
   
   dropItem(item) {
     if (!item || !this.game.dropFromBag(item)) return;
-    const name = item.ammoId ? AMMO[item.ammoId]?.name : item.baseName ?? item.name;
+    const name = item.ammoId ? AMMO[item.ammoId]?.name : item.baseName ?? item.name, n = (item.bonusSlots ?? []).filter((s) => s.chosen !== null).length; 
     this.game.bruits?.joue('interface/range_', null, { echo: 0, r: 0.86 });
     this.selected = null; this.pinned = false; this.hideTip();
     this.render();
-    this.tipMessage(`${name} : au sol.`, this.dropEl);
+    this.tipMessage(`${name} : au sol.${n ? `<br>${pico('etoile')} +${n} point${n > 1 ? 's' : ''} de bonus` : ''}`, this.dropEl);
   }
 
   isEquipped(item) { return Object.values(this.player.equipment).includes(item); }
