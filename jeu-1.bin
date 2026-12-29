@@ -11377,9 +11377,9 @@ export class Coast {
       const kind = d < 1.5 ? (rnd() < 0.5 ? 'flat' : 'cluster') : rnd() < 0.45 ? 'cluster' : rnd() < 0.5 ? 'flat' : 'block';
       const pal = ['pale', 'grey', 'brown', 'pale'][Math.floor(rnd() * 4)], wet = d < 3;
       if (kind === 'flat') { 
-        const r = 0.9 + rnd() * 0.8, m = makePeak(r, 0.35 + rnd() * 0.35, 900 + n, { kind: 'mesa', pal, strata: 1, top: 'algae', mossT: wet ? 0.45 : 0.7, lean: [(rnd() - 0.5) * 0.4, (rnd() - 0.5) * 0.4] });
+        const r = 0.9 + rnd() * 0.8, haut = 0.35 + rnd() * 0.35, m = makePeak(r, haut, 900 + n, { kind: 'mesa', pal, strata: 1, top: 'algae', mossT: wet ? 0.45 : 0.7, lean: [(rnd() - 0.5) * 0.4, (rnd() - 0.5) * 0.4] });
         m.position.set(x, Math.min(y, 0) - 0.12, z); m.rotation.y = rnd() * 6.28; g.add(m);
-        if (d > 0.5) L.rockObs.push({ x, z, r: r * 0.7 });
+        if (d > 0.5 && Math.min(y, 0) - 0.12 + haut > y + 0.22) L.rockObs.push({ x, z, r: r * 0.7 }); 
       } else if (kind === 'cluster') { 
         const c = 2 + Math.floor(rnd() * 4);
         for (let k = 0; k < c; k++) {
@@ -40708,7 +40708,7 @@ export const SKILL_FX = {
 export const REQ_PENALTY = { dmgPerLevel: 0.12, minDmg: 0.4, slowPerLevel: 0.1, maxSlow: 1.6 };
 
 
-export const SOL_VILLE = { fichier: 'assets/sols/ville.png', empreinte: '78588d73' };
+export const SOL_VILLE = { fichier: 'assets/sols/ville.png', empreinte: 'cd1596c8' };
 
 
 
@@ -65743,7 +65743,8 @@ export class GameBar {
       (k[0] === 's' ? this.sides[k[1] > 2 ? 1 : 0] : el).append(d); const [img, , key, n, big] = d.children; this.slots[k] = { el: d, img, key, n, big };
     }
     const R = this.rech = document.createElement('div'); R.className = 'gb-rech'; R.innerHTML = `<canvas></canvas><div>${pico('echange')}</div><span class="gb-key"></span>`; el.append(R); this.dessineRech(R.firstChild); 
-    this.lvEl = el.querySelector('.gb-lv'); this.xp = this.xpGoal(); this.hold = this.attend = this.eclat = this.grains = 0; this.fx = new LevelUp(game);
+    this.lvEl = el.querySelector('.gb-lv'); this.xp = this.xpGoal(); this.hold = this.attend = this.eclat = this.grains = 0; this.fete = game.progress.level; this.passe = false; 
+    this.fx = new LevelUp(game);
     this.hpEl = el.querySelector('.gb-hp'); this.mpEl = el.querySelector('.gb-mp'); this.slots.potion.img.src = barIcon('potion');
     const bub = (s) => Array.from({ length: 6 }, (_, k) => { const f = (a) => { const q = Math.sin((k + 1) * a + s) * 999; return q - Math.floor(q); }; return { x: f(12.9) * 1.2 - 0.6, v: 0.1 + f(4.1) * 0.16, p: f(7.7), big: k % 3 === 0 }; });
     this.bub = [bub(1), bub(5)];
@@ -65802,19 +65803,22 @@ export class GameBar {
   }
 
   
+  auBout() { if (this.g.progress.level > this.fete) this.g.levelHeal?.(); this.fx.stop(); this.xp = this.xpGoal(); this.hold = this.attend = 0; this.passe = false; this.fete = this.g.progress.level; }
+
+  
   updateXp(dt) {
-    const goal = this.xpGoal(), st = this.g.state;
+    const goal = this.xpGoal(), st = this.g.state, vrai = this.g.progress.level; if (vrai < this.fete) this.fete = vrai; 
     this.eclat = Math.max(0, this.eclat - dt);
     if (goal < this.xp) this.xp = goal;
     else if (this.hold > 0) { this.hold -= dt; if (this.hold <= 0) this.xp = Math.floor(this.xp + 0.5); } 
     else if (this.attend > 0) { if ((this.attend -= dt) <= 0) this.eclat = 0.4; } 
     else if (st !== 'results' && this.xp < goal) {
       const level = Math.floor(this.xp), v = this.xp + Math.max(0.5, (goal - this.xp) * 1.6) * dt;
-      if (v >= level + 1) { 
-        this.xp = level + 0.999; this.hold = 0.45; this.g.levelHeal?.();
-        if (!this.fx.on) this.fx.play(this.g.progress.level, this.g.progress.level - level);
-      } else this.xp = Math.min(goal, v);
+      if (goal >= level + 1 && v >= level + 1) { this.xp = level + 0.999; this.hold = vrai - level > 1 ? 0.18 : 0.45; this.passe = true; } 
+      else this.xp = Math.min(goal, v);
     }
+    
+    if (this.passe && (!this.fx.on || this.fx.ouverte)) { this.passe = false; const n = vrai - this.fete; if (n > 0) { this.fete = vrai; this.g.levelHeal?.(); if (this.fx.on) this.fx.plus(vrai, n); else this.fx.play(vrai, n); } }
     this.fx.update(dt);
     const n = Math.floor(this.xp); if (n !== this.lv) { this.lv = n; this.lvEl.textContent = `Niv. ${n}`; }
   }
@@ -86016,7 +86020,7 @@ export class Level {
   bankHeight(x, z) { return (this.mounds ? this.mounds(x, z) : 0) + (this.relief ? this.relief(x, z) : 0); }
   shotGround(x, z) {
     const A = this.abri?.(x, z) ?? -1; if (A > 0) return A; 
-    if (this.vide?.(x, z)) return -40; 
+    if (typeof this.vide === 'function' && this.vide(x, z)) return -40; 
     if (this.lavaWalls?.size && this.lavaWalls.has(Math.floor(x / TILE) + ',' + Math.floor(z / TILE))) return this.bankHeight(x, z) - 0.3;
     if (this.gouffre?.has(Math.floor(x / TILE), Math.floor(z / TILE)) && this.gouffre.open(x, z)) return -40; 
     return this.voids.size && this.voids.has(Math.floor(x / TILE) + ',' + Math.floor(z / TILE)) && !this.gouffre?.has(Math.floor(x / TILE), Math.floor(z / TILE)) ? -40 : this.solTir(x, z);
@@ -86078,8 +86082,8 @@ export class Level {
   rocksNear(x, z) {
     const R = this.rockObs; if (R.length < 60) return R;
     let G = this.rockGrid;
-    if (!G || G.src !== R || G.n !== R.length) {
-      G = this.rockGrid = { src: R, n: R.length, cells: new Map(), none: [] };
+    if (!G || G.src !== R || G.n !== R.length || G.fin !== R[R.length - 1]) { 
+      G = this.rockGrid = { src: R, n: R.length, fin: R[R.length - 1], cells: new Map(), none: [] };
       for (const r of R) for (let a = Math.floor((r.x - r.r) / 4); a <= Math.floor((r.x + r.r) / 4); a++) for (let b = Math.floor((r.z - r.r) / 4); b <= Math.floor((r.z + r.r) / 4); b++) { const k = a * 4096 + b; if (!G.cells.has(k)) G.cells.set(k, []); G.cells.get(k).push(r); }
     }
     return G.cells.get(Math.floor(x / 4) * 4096 + Math.floor(z / 4)) ?? G.none;
@@ -87212,7 +87216,7 @@ export default {
   
   city: {
     pave: [
-      { round: [38, 21], r: 5.3, kind: 'ring' },
+      { round: [38.5, 21.3], r: 5.3, kind: 'ring' },
       { rect: [38, 15.6, 9.8, 3.2], kind: 'flag', corner: 1 },
       { street: [[11.4, 21.1], [20, 20.9], [28, 21.1], [33.4, 21]], w: 4.8 },
       { street: [[42.6, 21], [48, 21.1], [56, 20.9], [64.9, 21.1]], w: 4.8 },
@@ -90074,10 +90078,14 @@ export class LevelUp {
     const r = Math.random;
     this.motes = Array.from({ length: 46 }, () => ({ x: r(), d: r() * 0.22, b: r() * 2 - 1, s: r() < 0.3 ? 2 : 1 }));
     this.rise = Array.from({ length: 110 }, () => ({ a: r() * 6.28, r: 0.35 + r() * 0.9, v: 0.5 + r() * 1.1, d: r() * 1.3, w: 2 + r() * 3, s: r() < 0.25 ? 2 : 1 }));
-    this.text.innerHTML = `<b>Niveau ${level}</b><small>+${ups} bonus d'arme à activer</small>`;
+    this.total = ups; this.ecrit(level);
     this.text.style.display = 'none'; this.cv.style.display = '';
     this.file = false; this.g.bruits?.joue('heros/niveau_monte', null, { dr: 0, echo: 0.3 }); 
   }
+
+  ecrit(level) { this.text.innerHTML = `<b>Niveau ${level}</b><small>+${this.total} bonus d'arme à activer</small>`; }
+  get ouverte() { return this.on && this.t < STAR_GO; } 
+  plus(level, ups) { this.total += ups; this.ups = Math.min(5, this.total); this.ecrit(level); }
 
   stop() { this.on = false; this.cv.style.display = this.text.style.display = 'none'; }
 
@@ -91855,6 +91863,7 @@ import { Hammer, stormState, strikeBolt, stormSpellInfo } from './stormMagic.js'
 import { ArcBolt, ArcCapture, fireAtWalls, deflectArc, arcSpellInfo } from './arcMagic.js';
 import { ElectricLaps, chainTargets, skyDive, voltSpellInfo } from './voltMagic.js';
 import { Tsunami, Typhoon, waterSpellInfo } from './waterMagic.js';
+import { solNu } from './nappe.js';
 import { FrostWave, DeepFreeze, IceThrower, iceSpellInfo } from './iceMagic.js';
 import { bubbleField, BubbleJet, throwBubbles, foamSpellInfo } from './foamMagic.js';
 import { Meteor, Stretch, airQuake, quakeSpellInfo } from './quakeMagic.js';
@@ -92998,7 +93007,7 @@ export class SpellCaster {
       return;
     }
     if (c.kind === 'typhoon') { 
-      const g = this.game, gy = g.level.groundAt(g.aim.x, g.aim.z);
+      const g = this.game, gy = solNu(g.level, g.aim.x, g.aim.z); 
       g.spells.push(new Typhoon(g, this.p, w, new THREE.Vector3(g.aim.x, Number.isFinite(gy) ? gy : this.p.pos.y, g.aim.z), c));
       this.fired = true; return;
     }
@@ -94654,7 +94663,7 @@ class Game {
     if (performance.now() - this.resultsAt < 600) return; 
     this.finEtage.ferme();
     this.input.releaseAll(); this.input.pressed.clear();
-    if (this.levelled) { this.levelled = false; this.levelHeal(); this.state = 'levelup'; this.resultsAt = performance.now(); return; } 
+    if (this.levelled) { this.levelled = false; this.state = 'levelup'; this.resultsAt = performance.now(); return; } 
     this.state = 'playing';
     this.leaveFloor();
   }
@@ -95174,7 +95183,7 @@ class Game {
       if (['Enter', 'Escape', 'KeyE', 'Space'].some((k) => this.input.pressedOnce(k))) this.closeResults();
     } else if (this.state === 'levelup') { 
       this.effects.update(dt);
-      if (!this.bar.levelling || (performance.now() - this.resultsAt > 900 && ['Enter', 'Escape', 'KeyE', 'Space'].some((k) => this.input.pressedOnce(k)))) { this.bar.fx.stop(); this.state = 'playing'; this.input.releaseAll(); this.leaveFloor(); }
+      if (!this.bar.levelling || (performance.now() - this.resultsAt > 900 && ['Enter', 'Escape', 'KeyE', 'Space'].some((k) => this.input.pressedOnce(k)))) { this.bar.auBout(); this.state = 'playing'; this.input.releaseAll(); this.leaveFloor(); }
     } else if (this.state === 'levelselect') {
       this.portailFen.keys();
     } else if (this.state === 'inventory') {
@@ -96782,17 +96791,19 @@ function cityPave(level) {
   const shapeV = (o, x, z) => {
     if (o.t === 0) {
       let best = 1e9;
-      for (let k = 0; k + 1 < o.pts.length; k++) { const [ax, az] = o.pts[k], [bx, bz] = o.pts[k + 1], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)), ex = x - ax - dx * t, ez = z - az - dz * t, d = ex * ex + ez * ez; if (d < best) { best = d; const len = Math.sqrt(l2); tu = o.acc[k] + t * len; tl = (ex * dz - ez * dx) / len; } }
+      for (let k = 0; k + 1 < o.pts.length; k++) { const [ax, az] = o.pts[k], [bx, bz] = o.pts[k + 1], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)), ex = x - ax - dx * t, ez = z - az - dz * t, d = ex * ex + ez * ez; if (d < best) { best = d; const len = Math.sqrt(l2), b = ((x - ax) * dx + (z - az) * dz) / l2; tu = o.acc[k] + ((k === 0 && b < 0) || (k + 2 === o.pts.length && b > 1) ? b : t) * len; 
+        tl = (ex * dz - ez * dx) / len; } }
       return o.hw - Math.sqrt(best);
     }
-    if (o.t === 1) { const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz), a = Math.atan2(dz, dx); tu = a; tl = d; return Math.min(z - o.nord, o.r * (1 + 0.03 * Math.sin(a * 5 + o.n) + 0.02 * Math.sin(a * 9 + 1)) - d); }
+    if (o.t === 1) { const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz), a = Math.atan2(dz, dx); tu = a; tl = d; const onde = o.kind === 'ring' ? 0.35 : 1; return Math.min(z - o.nord, o.r * (1 + onde * (0.03 * Math.sin(a * 5 + o.n) + 0.02 * Math.sin(a * 9 + 1))) - d); } 
     const lx = (x - o.x) * o.c - (z - o.z) * o.s, lz = (x - o.x) * o.s + (z - o.z) * o.c, qx = Math.abs(lx) - (o.hx - o.cr), qz = Math.abs(lz) - (o.hz - o.cr); tu = lx; tl = lz;
     return o.cr - (Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0));
   };
   const at = (x, z) => {
     const l = cells[Math.floor(z / CS) * gw + Math.floor(x / CS)]; if (!l) return -9;
-    let v = -9; for (const o of l) { const w = shapeV(o, x, z); if (w > v) { v = w; cur.o = o; cur.u = tu; cur.l = tl; } }
-    return v - (vnoise(x * 0.8, z * 0.8, 161) - 0.5) * 0.34 - (vnoise(x * 2.3, z * 2.3, 163) - 0.5) * 0.12;
+    const usure = (vnoise(x * 0.8, z * 0.8, 161) - 0.5) * 0.34 + (vnoise(x * 2.3, z * 2.3, 163) - 0.5) * 0.12; let v = -9;
+    for (const o of l) { const w = shapeV(o, x, z); if (o.kind === 'ring' && w > usure) { v = w; cur.o = o; cur.u = tu; cur.l = tl; break; } if (w > v) { v = w; cur.o = o; cur.u = tu; cur.l = tl; } } 
+    return v - usure;
   };
   const tone = (P, k) => P[Math.max(1, Math.min(P.length - 1, k))];
   const joint = (P, v, hp) => (v < 1.1 && hp < (1.1 - v) * 0.55 ? MOSS[hp < 0.12 ? 2 : hp < 0.3 ? 1 : 0] : P[0]);
@@ -110000,6 +110011,65 @@ export class MysticGrove {
 
 
 
+import * as THREE from 'three';
+import { TILE } from './config.js';
+
+export function solNu(L, x, z) { const avant = L.noRocks; L.noRocks = true; const y = L.groundAt(x, z); L.noRocks = avant; return y; }
+export const creux = (L, x, z) => { 
+  if (L.gouffre?.open?.(x, z) || (typeof L.vide === 'function' && L.vide(x, z))) return true; if (!L.voids?.size) return false; const i = Math.floor(x / TILE), j = Math.floor(z / TILE); return L.voids.has(i + ',' + j) && !L.gouffre?.has(i, j);
+};
+
+
+export function pose(L, x, z, marge = 0, haut = false) {
+  let h = null; for (const r of L.near ?? L.rocksNear?.(x, z) ?? []) { 
+    if (Math.hypot(x - r.x, z - r.z) >= (r.r ?? Math.sqrt(r.r2)) + marge) continue; if (!haut) return 0;
+    if (r.top === undefined && L.obstacleTop) r.top = L.obstacleTop(r); h = Math.max(h ?? -Infinity, r.top ?? Infinity);
+  }
+  return h;
+}
+
+
+export function lieu(L, x, z, y0, monte = 1.3) {
+  const s = solNu(L, x, z); if (creux(L, x, z) || s < y0 - 8) return { y: y0, mur: !L.gouffre?.open?.(x, z) && Number.isFinite(s) === false, dessous: !L.space && !L.spaceDeep, creux: true }; 
+  const plein = !Number.isFinite(s), colonne = plein && L.char?.(Math.floor(x / TILE), Math.floor(z / TILE)) === 'c', mur = plein && !colonne || s > y0 + monte;
+  return { y: plein || mur ? y0 : s, mur, dessous: mur || colonne || pose(L, x, z, 0.3) !== null, creux: false };
+}
+
+export const SOL_GLSL =  `
+uniform highp sampler2D uSol; uniform vec3 uCarte;                 // coin (x, z), 1 / maille
+vec2 solDe(vec2 q) {                                               // hauteur du sol, et 1 s'il y a de quoi porter l'eau
+  ivec2 n = textureSize(uSol, 0); vec2 u = clamp((q - uCarte.xy) * uCarte.z, vec2(0.0), vec2(n) - 1.001); ivec2 i = ivec2(u); vec2 f = u - floor(u);
+  return mix(mix(texelFetch(uSol, i, 0).rg, texelFetch(uSol, i + ivec2(1, 0), 0).rg, f.x), mix(texelFetch(uSol, i + ivec2(0, 1), 0).rg, texelFetch(uSol, i + ivec2(1, 1), 0).rg, f.x), f.y);
+}`;
+
+const COTES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+export class Carte {
+  
+  constructor(L, x, y, z, R, maille = 0.4) {
+    const n = this.n = Math.min(48, Math.ceil(R * 2 / maille) + 1), c = this.c = R * 2 / (n - 1), D = this.D = new Float32Array(n * n * 2), vu = new Uint8Array(n * n);
+    this.x = x - R; this.z = z - R; const m = Math.round((n - 1) / 2), file = [m * n + m]; vu[file[0]] = 1; D[file[0] * 2] = y; D[file[0] * 2 + 1] = 1;
+    for (let q = 0; q < file.length; q++) {
+      const k = file[q], i = k % n, j = (k - i) / n, h = D[k * 2];
+      for (const [a, b] of COTES) {
+        const u = i + a, v = j + b, w = v * n + u; if (u < 0 || v < 0 || u >= n || v >= n || vu[w]) continue; vu[w] = 1; file.push(w);
+        const X = this.x + u * c, Z = this.z + v * c, s = solNu(L, X, Z), trou = creux(L, X, Z) || s < h - 6, d = s - h;
+        D[w * 2] = !trou && d <= 0.25 + 0.8 * c && d >= -2.6 ? s : h; D[w * 2 + 1] = trou ? 0 : 1;
+      }
+    }
+    this.tex = new THREE.DataTexture(D, n, n, THREE.RGFormat, THREE.FloatType); this.tex.needsUpdate = true;
+    this.uniforms = { uSol: { value: this.tex }, uCarte: { value: new THREE.Vector3(this.x, this.z, 1 / c) } };
+  }
+  hauteur(x, z) {
+    const { n, D } = this, u = Math.min(n - 1.001, Math.max(0, (x - this.x) / this.c)), v = Math.min(n - 1.001, Math.max(0, (z - this.z) / this.c)), i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, k = (j * n + i) * 2;
+    return (D[k] * (1 - f) + D[k + 2] * f) * (1 - g) + (D[k + n * 2] * (1 - f) + D[k + n * 2 + 2] * f) * g;
+  }
+  dispose() { this.tex.dispose(); }
+}
+
+
+
+
+
 
 
 
@@ -112789,12 +112859,14 @@ const free = (ent, x, z, level, step) => level.footprintGround(x, z, ent.radius,
 
 const PAS = 0.09;
 export function moveAndCollide(ent, dx, dz, level) {
+  if (ent.slides && ent.grounded && suit(ent, dx, dz, level)) return;
   const n = ent.slides ? Math.min(12, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / PAS)) : 1;
   for (let k = 0; k < Math.max(1, n); k++) avance(ent, dx / Math.max(1, n), dz / Math.max(1, n), level);
 }
 function avance(ent, dx, dz, level) {
   const step = ent.grounded ? STEP : AIR_STEP, x0 = ent.pos.x, z0 = ent.pos.z;
   axisMove(ent, dx, dz, level, step);
+  if (ent.effort?.fige > 0) return; 
   if (!ent.slides && !ent.contourne) return; 
   const want = Math.hypot(dx, dz); if (want < 1e-6) return;
   if (Math.hypot(ent.pos.x - x0, ent.pos.z - z0) >= want * 0.6) { if (ent.slideHold > 0) ent.slideHold--; else ent.slideSide = 0; return; } 
@@ -112813,7 +112885,7 @@ function avance(ent, dx, dz, level) {
   }
   
   
-  if (!rock) return;
+  if (!rock || ent.effort?.aide > 0) return; 
   const s = side || 1, d = Math.hypot(x0 - rock.x, z0 - rock.z) || 1e-3, ang = Math.atan2(z0 - rock.z, x0 - rock.x);
   const turn = (-Math.sin(ang) * -dz + Math.cos(ang) * dx) * s > 0 ? 1 : -1; 
   for (const R of [d, rock.r + ent.radius * 1.2, rock.r + ent.radius * 1.45]) {
@@ -112821,6 +112893,51 @@ function avance(ent, dx, dz, level) {
     if (free(ent, x, z, level, step)) { ent.pos.x = x; ent.pos.z = z; ent.slideSide = s; ent.slideHold = 20; return; }
   }
 }
+
+
+
+const FENETRE = 0.5, GAGNE = 0.3, LOIN = 1.3, M = 0.1, DROIT = [0.15, 0.35, 0.55, 0.75, 0.95, 1.1, 1.22, 1.3], HUIT = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+function suit(ent, dx, dz, level) { 
+  const want = Math.hypot(dx, dz), P = ent.pos; if (want < 1e-6) { ent.effort = null; return false; }
+  const ux = dx / want, uz = dz / want; let E = ent.effort;
+  if (!E || E.ux * ux + E.uz * uz < 0.995 || Math.hypot(P.x - E.px, P.z - E.pz) > 1) E = ent.effort = { ux, uz, x: P.x, z: P.z, px: P.x, pz: P.z, voulu: 0, fait: 0, fige: 0, aide: 0, trace: null }; 
+  E.fait += Math.hypot(P.x - E.px, P.z - E.pz); E.px = P.x; E.pz = P.z; E.voulu += want; E.aide -= want;
+  if (E.fige > 0) { 
+    if (Math.hypot(P.x - E.x, P.z - E.z) > 0.25) { E.fige = 0; E.x = P.x; E.z = P.z; E.voulu = E.fait = 0; return false; }
+    if ((E.fige -= want) > 0) return false; E.trace = chemin(ent, ux, uz, level); if (!E.trace) { E.fige = 1.3; return false; } E.fige = 0;
+  }
+  if (!E.trace) {
+    const net = Math.hypot(P.x - E.x, P.z - E.z), fini = E.voulu >= (E.aide > 0 ? 0.3 : FENETRE); if (!fini) return false;
+    const peine = net < E.voulu * 0.12 || E.fait > net * 2; E.x = P.x; E.z = P.z; E.voulu = E.fait = 0; if (!peine) return false;
+    E.trace = chemin(ent, ux, uz, level); if (!E.trace) { E.fige = 1.3; return false; }
+  }
+  let reste = want * 0.9; while (reste > 1e-6 && E.trace.length) { 
+    const [x, z] = E.trace[0], d = Math.hypot(x - P.x, z - P.z), k = Math.min(reste, d, PAS); if (d < 1e-4) { E.trace.shift(); continue; }
+    const nx = P.x + (x - P.x) / d * k, nz = P.z + (z - P.z) / d * k; if (!free(ent, nx, nz, level, STEP)) { E.trace = null; break; } 
+    P.x = nx; P.z = nz; reste -= k; if (k >= d - 1e-6) E.trace.shift();
+  }
+  E.px = P.x; E.pz = P.z; if (!E.trace?.length) { E.trace = null; E.x = P.x; E.z = P.z; E.voulu = E.fait = 0; E.aide = 8; } return true;
+}
+
+function chemin(ent, ux, uz, level) {
+  const x = ent.pos.x, z = ent.pos.z;
+  for (const a of DROIT) for (const s of [1, -1]) { const c = Math.cos(a), n = Math.sin(a) * s, l = Math.max(0.35, GAGNE / c), B = [x + (ux * c - uz * n) * l, z + (ux * n + uz * c) * l]; if (droit(ent, [x, z], B, level)) return [B]; } 
+  const N = Math.round(LOIN / M), W = 2 * N + 1, vu = new Map([[N * W + N, -1]]), file = [[0, 0, ent.pos.y]];
+  for (let q = 0; q < file.length; q++) {
+    const [a, b, y] = file[q], k = (b + N) * W + a + N;
+    if ((a * ux + b * uz) * M >= GAGNE) { 
+      const C = []; for (let c = k; c >= 0; c = vu.get(c)) C.push([x + (c % W - N) * M, z + (Math.floor(c / W) - N) * M]); C.reverse(); const T = []; let i = 0;
+      while (i < C.length - 1) { let j = C.length - 1; while (j > i + 1 && !droit(ent, C[i], C[j], level)) j--; T.push(C[j]); i = j; } return T;
+    }
+    for (const [u, v] of HUIT) {
+      const c = a + u, d = b + v, n = (d + N) * W + c + N; if (Math.hypot(c, d) > N || vu.has(n) || (c * ux + d * uz) * M < -0.3) continue;
+      const h = level.footprintGround(x + c * M, z + d * M, ent.radius, ent); if (!(h <= y + STEP) || h < y - STEP || level.gouffre?.open?.(x + c * M, z + d * M) || level.avoid?.(x + c * M, z + d * M, ent)) continue;
+      vu.set(n, k); file.push([c, d, h]);
+    }
+  }
+  return null;
+}
+const droit = (ent, A, B, level) => { const d = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.ceil(d / 0.07); let y = level.footprintGround(A[0], A[1], ent.radius, ent); for (let i = 1; i <= n; i++) { const h = level.footprintGround(A[0] + (B[0] - A[0]) * i / n, A[1] + (B[1] - A[1]) * i / n, ent.radius, ent); if (!(h <= y + STEP) || h < y - STEP) return false; y = h; } return !level.gouffre?.open?.(B[0], B[1]); };
 function axisMove(ent, dx, dz, level, step) {
   if (dx) {
     const nx = ent.pos.x + dx;
@@ -112917,10 +113034,11 @@ export function enferme(ent, level, x = ent.pos.x, z = ent.pos.z, y = ent.pos.y)
   return true;
 }
 
-export function sortie(ent, level) {
+
+export function sortie(ent, level, cap = 0) {
   if (!enferme(ent, level)) return null;
-  for (let r = 0.15; r < 2.4; r += 0.15) for (let k = 0; k < 16; k++) {
-    const x = ent.pos.x + Math.sin(k * Math.PI / 8) * r, z = ent.pos.z + Math.cos(k * Math.PI / 8) * r, y = level.footprintGround(x, z, ent.radius, ent);
+  for (let r = 0.15; r < 4.6; r += r < 2.4 ? 0.15 : 0.3) for (let k = 0; k < 16; k++) {
+    const a = cap + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8, x = ent.pos.x + Math.sin(a) * r, z = ent.pos.z + Math.cos(a) * r, y = level.footprintGround(x, z, ent.radius, ent);
     if (Number.isFinite(y) && Math.abs(y - ent.pos.y) < 1.2 && !level.gouffre?.open(x, z) && !enferme(ent, level, x, z, y)) return { x, y, z };
   }
   return null;
@@ -116580,7 +116698,8 @@ export class BiteBurst {
 import * as THREE from 'three';
 import { moule, moules } from './moules.js';
 import { motes } from './pixelBlackHole.js';
-import { SPRAY } from './pixelTsunami.js';
+import { SPRAY, NOISE, seaUniforms } from './pixelTsunami.js';
+import { solNu, creux } from './nappe.js';
 
 const SKIN = ['#12294a', '#1f4c7a', '#3270a6', '#58a0d4'];   
 const BELLY = ['#6f9fba', '#a9d4e6'], RIMC = '#9ad4ea', EYE = '#5ad0ff', MOUTH = '#3a0c18', TOOTH = '#f2f8ff';
@@ -116595,9 +116714,9 @@ const K = { skin: 0, belly: 1, fin: 2, tooth: 3, eye: 4, gill: 5, mouth: 6 };
 const VS =  `
 uniform float uT, uAmp, uFin;
 attribute float kind;
-varying vec3 vW; varying float vK;
+varying vec3 vW; varying float vK; varying vec3 vD;
 void main() {
-  vec3 p = position;
+  vec3 p = position; vD = vec3(p.xy, kind > 1.5 && kind < 2.5 && p.y > 0.2 && p.x > -0.5 && p.x < 0.56 ? 1.0 : 0.0); // l'aileron dorsal
   if (kind > 1.5 && kind < 2.5 && p.y > 0.26 && p.x > -0.5 && p.x < 0.5) p.y = 0.26 + (p.y - 0.26) * uFin; // aileron dorsal qui se replie
   float w = smoothstep(0.4, -1.6, p.x);               // l'arrière ondule, la tête reste fixe
   p.z += sin(uT * 7.0 - p.x * 2.6) * uAmp * w * w;
@@ -116607,8 +116726,8 @@ void main() {
 }`;
 const FS =  `
 uniform vec3 uS0, uS1, uS2, uS3, uB0, uB1, uRim, uEye, uMouth, uTooth;
-uniform float uFlash;
-varying vec3 vW; varying float vK;
+uniform float uFlash, uSeul;
+varying vec3 vW; varying float vK; varying vec3 vD;
 float bayer(vec2 c) {
   vec2 q = mod(floor(c), 4.0);
   float i = q.x + q.y * 4.0;
@@ -116616,6 +116735,7 @@ float bayer(vec2 c) {
 }
 vec3 skin(float l) { return l < 0.5 ? uS0 : l < 1.5 ? uS1 : l < 2.5 ? uS2 : uS3; }
 void main() {
+  bool dos = vD.z > 0.99; if (uSeul > 0.5 && !dos) discard;    // hors de la morsure, on ne voit que son aileron, même sur une pente
   vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
   vec3 vd = normalize(cameraPosition - vW);
   if (dot(n, vd) < 0.0) n = -n;
@@ -116625,6 +116745,7 @@ void main() {
   vec3 c;
   if (k < 0.5) c = skin(lv);
   else if (k < 1.5) c = d + b * 0.35 > 0.6 ? uB1 : uB0;
+  else if (dos) { float h = (vD.y - 0.22) / 1.02; c = vD.x > 0.42 - 0.2 * h - 0.45 * h * h ? uRim : skin(clamp(floor(0.9 + 2.1 * h + b * 0.9 + (dot(n, vec3(0.5, 0.3, 0.8)) - 0.4) * 0.8), 0.0, 3.0)); } // l'aileron : sombre au pied, clair en haut, un bord d'attaque lumineux
   else if (k < 2.5) c = skin(lv);
   else if (k < 3.5) c = uTooth;
   else if (k < 4.5) c = uEye;
@@ -116633,6 +116754,32 @@ void main() {
   float f = 1.0 - abs(dot(n, vd));
   if (k < 2.5 && f > 0.8 + b * 0.12) c = mix(c, uRim, 0.65);  // contour lumineux
   gl_FragColor = vec4(mix(c, vec3(1.0), uFlash), 1.0);
+}`;
+
+
+
+const REMOUS_R = 1.9;
+const REMOUS_VS =  `
+uniform vec3 uAt; uniform vec4 uPentes; uniform vec2 uCap; uniform float uGonfle; varying vec2 vQ;
+void main() {
+  vQ = vec2(position.x, position.z) * ${REMOUS_R.toFixed(1)} - vec2(0.55, 0.0); vec2 e = max(vec2(vQ), 0.0), f = max(-vQ, 0.0);
+  float sol = e.x * uPentes.x + f.x * uPentes.y + e.y * uPentes.z + f.y * uPentes.w, d = length(vQ * vec2(1.0, 1.5));
+  vec2 w = uAt.xz + uCap * vQ.x + vec2(-uCap.y, uCap.x) * vQ.y;
+  gl_Position = projectionMatrix * viewMatrix * vec4(w.x, uAt.y + sol + 0.1 + uGonfle * 0.3 * exp(-d * d * 1.6), w.y, 1.0);
+}`;
+const REMOUS_FS = NOISE +  `
+uniform float uT, uGonfle; uniform vec3 uSea[8]; uniform vec3 uFoam[4]; varying vec2 vQ;
+void main() {
+  vec2 q = (floor(vQ / 0.07) + 0.5) * 0.07; float t = floor(uT * 12.0) / 12.0, n = vnoise(q * 5.0 + vec2(t * 7.0, 0.0)), av = -q.x;
+  float d = length(q * vec2(1.0, 2.1)) + (n - 0.5) * 0.22;                                     // autour de l'aileron
+  float v = abs(abs(q.y) - 0.16 - max(0.0, av) * 0.42), large = 0.1 + 0.07 * max(0.0, av);      // les deux sillons
+  float loin = 1.0 - smoothstep(0.9, 2.3, av); vec3 c; float a = 0.0;
+  if (d < 0.55) { a = 1.0; c = d > 0.4 ? uFoam[3] : n > 0.6 ? uFoam[1] : uSea[5]; }
+  else if (d < 0.72 && n > 0.42) { a = 1.0; c = uFoam[2]; }
+  else if (av > 0.0 && v < large && n > 0.3) { a = loin; c = n > 0.55 ? uFoam[3] : uFoam[1]; }
+  else if (av > 0.0 && abs(q.y) < 0.16 + av * 0.42) { a = loin * 0.75; c = n > 0.72 ? uFoam[0] : uSea[int(4.0 + 3.0 * n)]; } // l'eau remuée entre les deux
+  if (bayer(gl_FragCoord.xy) >= a * uGonfle) discard;
+  gl_FragColor = vec4(c, 1.0);
 }`;
 
 
@@ -116712,12 +116859,13 @@ function buildJaw() {
   return B.build();
 }
 
-export function prepareRequin() { moules('requin', 1, buildBody); moules('mâchoire', 1, buildJaw); } 
+const remous = () => new THREE.RingGeometry(0.001, 1, 28, 9).rotateX(-Math.PI / 2);
+export function prepareRequin() { moules('requin', 1, buildBody); moules('mâchoire', 1, buildJaw); moules('remous', 1, remous); } 
 export class Shark {
   constructor(g, size = 1.3) {
     this.g = g; this.size = size; this.t = Math.random() * 5; this.biteT = -1; this.inAir = false; this.bitSplash = false; this.aim = { x: 1, z: 0 }; this.wakeT = 0; this.yaw = 0; this.flash = 0;
     const c = (h) => new THREE.Color(h);
-    this.U = { uT: { value: 0 }, uAmp: { value: 0.1 }, uFin: { value: 1 }, uFlash: { value: 0 }, uS0: { value: c(SKIN[0]) }, uS1: { value: c(SKIN[1]) }, uS2: { value: c(SKIN[2]) }, uS3: { value: c(SKIN[3]) },
+    this.U = { uT: { value: 0 }, uAmp: { value: 0.1 }, uFin: { value: 1 }, uFlash: { value: 0 }, uSeul: { value: 1 }, uS0: { value: c(SKIN[0]) }, uS1: { value: c(SKIN[1]) }, uS2: { value: c(SKIN[2]) }, uS3: { value: c(SKIN[3]) },
       uB0: { value: c(BELLY[0]) }, uB1: { value: c(BELLY[1]) }, uRim: { value: c(RIMC) }, uEye: { value: c(EYE) }, uMouth: { value: c(MOUTH) }, uTooth: { value: c(TOOTH) } };
     this.mat = new THREE.ShaderMaterial({ uniforms: this.U, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide });
     this.jawMat = new THREE.ShaderMaterial({ uniforms: { ...this.U, uAmp: { value: 0 } }, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide });
@@ -116727,8 +116875,9 @@ export class Shark {
     this.jaw.add(new THREE.Mesh(moule('mâchoire', 1, buildJaw), this.jawMat));
     this.group.scale.set(size, size * YS, size); g.scene.add(this.group);
     
-    this.ripple = new THREE.Mesh(new THREE.RingGeometry(0.75, 1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: RIMC, transparent: true, alphaHash: true, opacity: 0.55, depthWrite: false }));
-    this.ripple.renderOrder = 3; g.scene.add(this.ripple);
+    this.R = { uAt: { value: new V() }, uPentes: { value: new THREE.Vector4() }, uCap: { value: new THREE.Vector2(1, 0) }, uGonfle: { value: 1 }, uT: this.U.uT, ...seaUniforms() };
+    this.ripple = new THREE.Mesh(moule('remous', 1, remous), new THREE.ShaderMaterial({ uniforms: this.R, vertexShader: REMOUS_VS, fragmentShader: REMOUS_FS, side: THREE.DoubleSide, toneMapped: false }));
+    this.ripple.frustumCulled = false; this.ripple.renderOrder = 3; g.scene.add(this.ripple); this.cache = 0;
   }
 
   
@@ -116736,13 +116885,14 @@ export class Shark {
     if (this.biteT >= 0) return false;
     const dx = target.x - at.x, dz = target.z - at.z, l = Math.hypot(dx, dz);
     this.aim = l > 0.05 ? { x: dx / l, z: dz / l } : { x: Math.cos(this.yaw), z: -Math.sin(this.yaw) };
+    this.saut = Math.max(0, Math.min(3, target.y - at.y - 0.7)); 
     this.biteT = 0; this.bitSplash = false; this.diveSplash = false; return true;
   }
   get locked() { return this.biteT >= 0 && this.biteT < BITE.lock; }
   leapSpeed() { const t = this.biteT; return t >= BITE.snap && t < BITE.dive ? BITE.leap * Math.sin(Math.PI * (t - BITE.snap) / (BITE.dive - BITE.snap)) * 1.4 : 0; }
 
   
-  update(dt, at, dir) {
+  update(dt, at, dir, dessous = false) {
     const g = this.g, q = this.group, S = this.size;
     this.t += dt;
     
@@ -116773,7 +116923,9 @@ export class Shark {
     if (h < 0.05 && this.inAir) this.inAir = false;
     this.flash = Math.max(0, this.flash - dt * 4); this.U.uFlash.value = this.flash;
     
-    const y = at.y - 0.55 * S * YS + S * raise;
+    const avant = this.cache; this.cache += ((dessous && !biting ? 1 : 0) - this.cache) * Math.min(1, dt * 18); if (avant < 0.5 !== this.cache < 0.5 && (this.gerbe ?? 0) <= 0) { this.gerbe = 0.25; this.splash(at, dir, 7); } this.gerbe = (this.gerbe ?? 0) - dt;
+    this.bas = (this.bas ?? 0.4) + ((biting ? 0.58 : 0.4) - (this.bas ?? 0.4)) * Math.min(1, dt * 22); 
+    const y = at.y - (this.bas + 0.75 * this.cache) * S * YS + S * raise + (biting ? (this.saut ?? 0) * h : 0);
     q.position.set(at.x + hd.x * lunge, y, at.z + hd.z * lunge);
     q.rotation.y = this.yaw;
     q.rotation.z = pitch; 
@@ -116782,15 +116934,15 @@ export class Shark {
     q.rotation.x = -0.55 * side + 0.08 * Math.sin(this.t * 1.3);
     const sh = (at.y - y) * Math.tan(q.rotation.x); 
     q.position.x -= Math.sin(this.yaw) * sh; q.position.z -= Math.cos(this.yaw) * sh;
-    this.U.uT.value = this.t; this.U.uAmp.value = 0.1; this.U.uFin.value = fin;
+    this.U.uT.value = this.t; this.U.uAmp.value = 0.1; this.U.uFin.value = fin; this.U.uSeul.value = biting ? 0 : 1;
     this.jaw.rotation.z = -open;
     
     const fx = at.x - Math.cos(this.yaw) * 0.05, fz = at.z + Math.sin(this.yaw) * 0.05;
-    this.ripple.position.set(fx, at.y + 0.03, fz); this.ripple.rotation.y = this.yaw;
-    this.ripple.scale.set((0.75 + 0.3 * h + 0.06 * Math.sin(this.t * 8)) * S, 1, (0.28 + 0.6 * h) * S);
-    if (h < 0.3 && (this.wakeT -= dt) <= 0) { 
+    const cx = Math.cos(this.yaw), cz = -Math.sin(this.yaw), L = g.level, pente = (u, v, d) => { const x = fx + (cx * u - cz * v) * d, z = fz + (cz * u + cx * v) * d, s = creux(L, x, z) ? NaN : solNu(L, x, z) - at.y; return s > -1.3 && s < 1.3 ? s / d : 0; };
+    this.R.uAt.value.set(fx, at.y, fz); this.R.uCap.value.set(cx, cz); this.R.uPentes.value.set(pente(1, 0, 0.9), pente(-1, 0, 1.8), pente(0, 1, 0.9), pente(0, -1, 0.9)); this.R.uGonfle.value = Math.max(0, 1 - this.cache * 1.3) * (1 - 0.5 * h);
+    if (h < 0.3 && this.cache < 0.4 && (this.wakeT -= dt) <= 0) { 
       this.wakeT = 0.035; const M = motes(g), sd = Math.random() < 0.5 ? 1 : -1;
-      M.add(new V(fx - dir.x * 0.3, at.y + 0.05, fz - dir.z * 0.3), new V(-dir.z * sd * 1.6 - dir.x * 0.8, 1.2 + Math.random() * 1.2, dir.x * sd * 1.6 - dir.z * 0.8), 0.4, { pal: SPRAY, grav: 8, drag: 2, size: 0.07 });
+      M.add(new V(fx - dir.x * 0.3, at.y + 0.3, fz - dir.z * 0.3), new V(-dir.z * sd * 1.6 - dir.x * 0.8, 1.2 + Math.random() * 1.2, dir.x * sd * 1.6 - dir.z * 0.8), 0.4, { pal: SPRAY, grav: 8, drag: 2, size: 0.09 });
     }
   }
 
@@ -120674,7 +120826,7 @@ export class PlanetLevel {
     if (this.space) return this.vide ?? -60; 
     const R = this.R, r2 = x * x + z * z;
     if (r2 > R * R * 0.81) return -1e4;
-    for (const o of this.near) if ((x - o.x) ** 2 + (z - o.z) ** 2 < o.r2 && !(o.soft && this.shooting)) return Infinity;
+    if (!this.noRocks) for (const o of this.near) if ((x - o.x) ** 2 + (z - o.z) ** 2 < o.r2 && !(o.soft && this.shooting)) return Infinity;
     const dl = this.localDir(x, z); let h = this.relief(dl).h; if (this.surf) h = this.surf(dl, h);
     return Math.sqrt(Math.max(0, (R + h) ** 2 - r2)) - R;
   }
@@ -122497,7 +122649,7 @@ import { createItem, activeBonuses } from './items.js';
 import { BONUSES } from './data/bonuses.js';
 import { computeStats } from './stats.js';
 import { meal } from './meal.js'; 
-import { moveAndCollide, applyGravity, swimGravity, floatGravity, sortie } from './physics.js';
+import { moveAndCollide, applyGravity, swimGravity, floatGravity, sortie, placeLibre } from './physics.js';
 import { buildWeaponModel } from './weaponModels.js';
 import { Orbit, throwCrescent } from './spectre.js';
 import { crater } from './quake.js';
@@ -123026,10 +123178,18 @@ export class Player {
   elementMult(element) { const m = this.armorMatSet(); return m?.element === element ? m.elementMult : 1; }
 
   
-  decoince(dt, veut) {
-    const L = this.game.level, P = this.pos, A = this.coinA ??= { x: 1e9, z: 0, t: 0 };
-    if (!veut || !this.grounded || this.quickStuck > 0 || this.whirlStuck > 0 || !L.rows || Math.hypot(P.x - A.x, P.z - A.z) > 0.35) { A.x = P.x; A.z = P.z; A.t = 0; return; }
-    if ((A.t += dt) < 0.8) return; A.t = 0; const q = sortie(this, L); if (q) { P.set(q.x, q.y, q.z); this.vy = 0; }
+  
+  decoince(dt, veut, cap = null) {
+    const L = this.game.level, P = this.pos, A = this.coinA ??= { x: 1e9, z: 0, t: 0, mur: 0, pas: null }, S = A.pas;
+    if (S) { 
+      S.t += dt; const k = Math.min(1, S.t / 0.14), e = 1 - (1 - k) * (1 - k); if (Math.hypot(P.x - S.vx, P.z - S.vz) > 1) { A.pas = null; return; } 
+      P.set(S.de.x + (S.a.x - S.de.x) * e, S.de.y + (S.a.y - S.de.y) * e, S.de.z + (S.a.z - S.de.z) * e); S.vx = P.x; S.vz = P.z; this.vy = 0; if (k >= 1) { A.pas = null; this.grounded = true; } return;
+    }
+    if (!L.rows || this.quickStuck > 0 || this.whirlStuck > 0) { A.t = A.mur = 0; return; }
+    const part = (q) => { if (q) A.pas = { de: P.clone(), a: q, t: 0, vx: P.x, vz: P.z }; };
+    if (Number.isFinite(L.footprintGround(P.x, P.z, this.radius, this))) A.mur = 0; else if ((A.mur += dt) > 0.1) { A.mur = 0; part(placeLibre(this, L, cap ?? 0, 5)); return; }
+    if (!veut || !this.grounded || Math.hypot(P.x - A.x, P.z - A.z) > 0.35) { A.x = P.x; A.z = P.z; A.t = 0; return; }
+    if ((A.t += dt) < 0.35) return; A.t = 0; part(sortie(this, L, cap ?? 0));
   }
 
   
@@ -123212,9 +123372,9 @@ export class Player {
         const zv = this.zv ??= new THREE.Vector3(), k = 1 - Math.exp(-(moving ? 5 : 2.4) * dt);
         zv.x += (mv.x * sp - zv.x) * k; zv.z += (mv.z * sp - zv.z) * k;
         if (this.shove) { zv.x += this.shove.x * dt; zv.z += this.shove.z * dt; this.shove = null; }
-        moveAndCollide(this, zv.x * dt, zv.z * dt, g.level);
+        moveAndCollide(this, zv.x * dt, zv.z * dt, g.level); this.decoince(dt, moving && sp > 0, moving ? Math.atan2(mv.x, mv.z) : null);
       } else if (W?.vole) W.glisse(dt, mv, sp); 
-      else { moveAndCollide(this, mv.x * sp * dt, mv.z * sp * dt, g.level); this.decoince(dt, moving && sp > 0); }
+      else { moveAndCollide(this, mv.x * sp * dt, mv.z * sp * dt, g.level); this.decoince(dt, moving && sp > 0, moving ? Math.atan2(mv.x, mv.z) : null); }
 
       
       if (this.swingT >= 0 && this.swingStep?.type === 'whirl' && this.swingWeapon?.whirlCancel && this.grounded && input.pressedOnce('Space')) {
@@ -124619,8 +124779,7 @@ function floorTex(angles) {
       if (k === 4) c = r - rings[4] < 1 || rings[5] - r < 1 ? '#8a7440' : VIO[1 + Math.floor(hash(x >> 1, y >> 1) * 2.2)]; 
       else {
         const n = count[k], f = ((a / (Math.PI * 2) + 1 + k * 0.137) % 1) * n, id = Math.floor(f), arc = Math.min(f - id, 1 - (f - id + 1e-6)) * (Math.PI * 2 * r / n);
-        if (k === 5 && hash(id, 7) < 0.17) continue; 
-        if (k === 5 && r > edge - 1.2 - hash(id, 3) * 4) continue;
+        if (k === 5 && r > edge - 0.4 - hash(id, 3) * 1.8) continue; 
         const joint = arc < 0.55 || r - rings[k] < 0.8, tone = 1 + Math.floor(hash(id, k) * 3), moss = k >= 3 && hash(id, k + 20) < 0.25 && hash(x, y) < 0.45;
         c = joint ? OLD[0] : moss ? ['#2f5c22', '#3c7229', '#4e8a31'][Math.floor(hash(x, y, 2) * 3)] : hash(x, y, 1) < 0.07 ? OLD[tone - 1] : r - rings[k] < 1.8 ? OLD[Math.min(4, tone + 1)] : OLD[tone];
       }
@@ -149066,6 +149225,7 @@ import { WAVE_PIXEL_FS, NOISE, seaUniforms, SPRAY, foamBall, puffs, Rain } from 
 import { motes } from './pixelBlackHole.js';
 import { Shark } from './pixelShark.js';
 import { placeLibre } from './physics.js';
+import { Carte, SOL_GLSL, solNu, creux, pose, lieu } from './nappe.js';
 const V = THREE.Vector3;
 
 const DEEP = 0x1a5a9a, WATER = 0x3aa0e0, FOAM = 0xe8f8ff, LIGHT = 0x9fdcff;
@@ -149077,7 +149237,11 @@ const waterMat = (opacity = 0.8) => new THREE.MeshStandardMaterial({ color: WATE
 
 
 const WAVE_VS = `
-  uniform float uTime, uH, uL, uW, uCurl; varying float vS; varying float vX;
+  uniform float uTime, uH, uL, uW, uCurl, uPied[27]; varying float vS; varying float vX;
+  float pied(vec2 q) { // le sol sous la vague : 9 points en largeur, 3 rangées (dos, milieu, front)
+    vec2 u = clamp(vec2((q.x / uW + 0.5) * 8.0, (q.y / uL + 1.0) * 1.3), vec2(0.0), vec2(7.999, 1.999)); int i = int(u.x) + 9 * int(u.y); vec2 f = fract(u);
+    return mix(mix(uPied[i], uPied[i + 1], f.x), mix(uPied[i + 9], uPied[i + 10], f.x), f.y);
+  }
   void main() {
     float s = uv.y, x = position.x;
     float rip = sin(x * 2.2 + uTime * 4.0) * 0.12 + sin(x * 5.3 - uTime * 6.5) * 0.05 + sin(uTime * 2.0) * 0.05;
@@ -149089,7 +149253,7 @@ const WAVE_VS = `
     p.z += sin(x * 1.3 + uTime * 3.0) * 0.12 * s;                     // la crête avance et recule par endroits
     float xn = x / (uW * 0.5); p.z += (1.0 - xn * xn) * uH * 0.45 * s;  // croissant : le milieu de la crête est en avance sur les bords
     float edge = 1.0 - pow(min(1.0, abs(x) / (uW * 0.5)), 3.0);        // les bords sont plus bas
-    p.y *= max(0.12, edge);
+    p.y = p.y * max(0.12, edge) + pied(p.xz);
     vS = s; vX = x / (uW * 0.5);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   }`;
@@ -149111,7 +149275,7 @@ const WAVE_FS = `
 export function buildWave(width, height) {
   const g = new THREE.Group();
   
-  const mat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: Math.random() * 10 }, uH: { value: height }, uL: { value: height * 1.1 }, uW: { value: width }, uOpacity: { value: 0.95 }, uCurl: { value: 0.68 }, ...seaUniforms() },
+  const mat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: Math.random() * 10 }, uH: { value: height }, uL: { value: height * 1.1 }, uW: { value: width }, uOpacity: { value: 0.95 }, uCurl: { value: 0.68 }, uPied: { value: new Float32Array(27) }, ...seaUniforms() },
     vertexShader: WAVE_VS, fragmentShader: WAVE_PIXEL_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
   const sheet = new THREE.Mesh(new THREE.PlaneGeometry(width, 1, 28, 20), mat);
   sheet.frustumCulled = false; sheet.renderOrder = 3;
@@ -149145,47 +149309,59 @@ class Wake {
 }
 
 
+
+const flotte = (g, e) => !!(e.def?.swim || g.zeroG || g.suit?.inSpace?.(e));
+const atteint = (g, e, y, ecart, haut) => { const d = e.pos.y - y; return d >= -ecart && d <= (flotte(g, e) ? Math.max(ecart, haut) : ecart); };
+
+
+
+
+const DETOURS = [0, 0.5, 1, 1.4];
 export class OrbitWave {
   constructor(game, p, w) {
     this.game = game; this.p = p; this.w = w; this.cfg = w.waterWave;
-    this.a = 0; this.state = 'orbit'; this.pos = p.pos.clone(); this.dir = { x: 1, z: 0 }; this.touch = new Map(); this.hit = new Set();
-    this.shark = new Shark(game); 
+    this.a = 0; this.state = 'orbit'; this.pos = p.pos.clone(); this.dir = { x: 1, z: 0 }; this.touch = new Map(); this.hit = new Set(); this.cote = 1; this.dessous = false;
+    this.shark = new Shark(game); prepareEau(game); 
   }
   orbitPoint() { const c = this.cfg, p = this.p.pos; return new THREE.Vector3(p.x + Math.sin(this.a) * c.radius, p.y, p.z + Math.cos(this.a) * c.radius); }
   follow(to) { if (this.state !== 'follow') { this.state = 'follow'; } this.target = to.clone(); }
   recall() { if (this.state === 'orbit') return; this.game.bruits?.joue('magie/vague', this.pos, { v: 0.7 }); this.state = 'return'; this.hit = new Set(); }
+  va(x, z, l) { this.pos.x = x; this.pos.z = z; this.sol = l.y; this.dessous = l.dessous; }
+  
+  nage(dx, dz, l, step, murs) {
+    const L = this.game.level, y0 = this.p.pos.y, a0 = Math.atan2(dx, dz);
+    for (const e of DETOURS) for (const s of e ? [this.cote, -this.cote] : [1]) {
+      const a = a0 + e * s, x = this.pos.x + Math.sin(a) * step, z = this.pos.z + Math.cos(a) * step, q = lieu(L, x, z, y0); if (q.mur && murs) continue;
+      if (e && Math.hypot(dx - Math.sin(a) * step, dz - Math.cos(a) * step) > l - step * 0.1) continue; 
+      if (e) this.cote = s; return this.va(x, z, q);
+    }
+  }
   update(dt) {
     const g = this.game, c = this.cfg, p = this.p;
-    let goal, speed, l = Infinity, dx = 0, dz = 0;
+    let goal, speed, l = Infinity, dx = 0, dz = 0; this.sol = this.pos.y;
     if (this.shark.locked) {
       
       if (this.state !== 'follow') this.a += dt * c.orbitSpeed;
-      const v = this.shark.leapSpeed(), A = this.shark.aim;
-      if (v > 0) {
-        const nx = this.pos.x + A.x * v * dt, nz = this.pos.z + A.z * v * dt, gy = g.level.groundAt(nx, nz);
-        if (Number.isFinite(gy) && gy < p.pos.y + 1.3) { this.pos.x = nx; this.pos.z = nz; this.pos.y = gy; } 
-      }
+      const v = this.shark.leapSpeed(), A = this.shark.aim; this.dessous = false;
+      if (v > 0) { const x = this.pos.x + A.x * v * dt, z = this.pos.z + A.z * v * dt, q = lieu(g.level, x, z, p.pos.y); if (!q.mur) { this.va(x, z, q); this.dessous = false; } } 
       this.dir.x = A.x; this.dir.z = A.z;
     } else {
     if (this.state === 'orbit') { this.a += dt * c.orbitSpeed; goal = this.orbitPoint(); speed = 40; }
     else if (this.state === 'follow') { goal = this.target; speed = c.followSpeed; }
     else { goal = this.orbitPoint(); speed = c.returnSpeed; this.a += dt * c.orbitSpeed; }
-    dx = goal.x - this.pos.x; dz = goal.z - this.pos.z; l = Math.hypot(dx, dz); const step = Math.min(l, speed * dt);
-    if (l > 0.05) {
-      const nx = this.pos.x + dx / l * step, nz = this.pos.z + dz / l * step, gy = g.level.groundAt(nx, nz);
-      if (Number.isFinite(gy) && gy < p.pos.y + 1.3) { this.pos.x = nx; this.pos.z = nz; this.pos.y = gy; } 
-      else if (this.state !== 'follow') { this.pos.x = nx; this.pos.z = nz; this.pos.y = p.pos.y; } 
-    }
+    dx = goal.x - this.pos.x; dz = goal.z - this.pos.z; l = Math.hypot(dx, dz);
+    if (l > 0.05) this.nage(dx, dz, l, Math.min(l, speed * dt), this.state === 'follow');
     
     const mv = this.state === 'orbit' ? { x: Math.cos(this.a), z: -Math.sin(this.a) } : (l > 0.05 ? { x: dx / l, z: dz / l } : this.dir);
     this.dir.x += (mv.x - this.dir.x) * Math.min(1, dt * 12); this.dir.z += (mv.z - this.dir.z) * Math.min(1, dt * 12);
     }
-    this.shark.update(dt, this.pos, this.dir); if (this.state === 'follow') g.bruits?.tourne('magie/eau_tourne', this.pos, { v: 0.6, r: 1.2, cle: 'requin' });
+    this.pos.y += (this.sol - this.pos.y) * Math.min(1, dt * 16); 
+    this.shark.update(dt, this.pos, this.dir, this.dessous); if (this.state === 'follow') g.bruits?.tourne('magie/eau_tourne', this.pos, { v: 0.6, r: 1.2, cle: 'requin' });
     if (this.state === 'return' && l < 0.6) this.state = 'orbit';
     
     const ret = this.state === 'return', targets = [];
     for (const e of g.enemies) {
-      if (e.dead || Math.abs(e.pos.y - this.pos.y) > 1.4) continue;
+      if (e.dead || !atteint(g, e, this.pos.y, 1.4, 4)) continue; 
       const ex = e.pos.x - this.pos.x, ez = e.pos.z - this.pos.z, d = Math.hypot(ex, ez);
       if (d > e.radius + c.hitRadius) continue;
       if (ret) { if (this.hit.has(e)) continue; this.hit.add(e); }
@@ -149212,12 +149388,16 @@ export function updateWater(g, p, dt) {
 }
 
 
+
+
+const PASSE = 1.9; 
 export class Tsunami {
   constructor(game, p, w, dir, cfg) {
     this.game = game; this.p = p; this.w = w; this.cfg = cfg; this.dead = false; this.t = 0;
     const l = Math.hypot(dir.x, dir.z) || 1; this.dir = { x: dir.x / l, z: dir.z / l };
-    this.front = p.pos.clone(); this.traveled = 0; this.carried = new Map(); this.hit = new Set();
-    this.mesh = buildWave(cfg.width, cfg.height); this.mesh.rotation.y = Math.atan2(this.dir.x, this.dir.z);
+    this.front = p.pos.clone(); this.traveled = 0; this.carried = new Map(); this.hit = new Set(); this.cote = 1; this.vue = Math.atan2(this.dir.x, this.dir.z);
+    const s0 = solNu(game.level, p.pos.x, p.pos.z); this.sol = Number.isFinite(s0) && Math.abs(s0 - p.pos.y) < 6 ? s0 : p.pos.y; this.sur = p.pos.clone(); 
+    this.mesh = buildWave(cfg.width, cfg.height); this.mesh.rotation.y = this.vue;
     this.mesh.scale.set(0.6, 1, 1); game.scene.add(this.mesh); this.U = this.mesh.userData.mat.uniforms;
     
     
@@ -149229,8 +149409,23 @@ export class Tsunami {
     splash(game, p.pos.clone().setY(p.pos.y + 0.5), 20); game.bruits?.joue('magie/tsunami', p.pos); 
     game.shake = Math.max(game.shake, 0.3);
   }
+  
+  devant(x, z, serre = false, de = this.sol) { 
+    const L = this.game.level, s = solNu(L, x, z); if (!Number.isFinite(s) || s > de + 0.7 || s < this.sol - 8 || creux(L, x, z)) return 'mur';
+    const h = serre ? null : pose(L, x, z, 0.25, true); return h !== null && !(h - s < PASSE) ? 'haut' : s;
+  }
+  
+  avance(step) {
+    const a0 = Math.atan2(this.dir.x, this.dir.z), F = this.front, serre = this.devant(F.x, F.z) === 'haut'; let max = 1.45; 
+    for (let e = 0; e <= max; e += 0.24) for (const s of e ? [this.cote, -this.cote] : [1]) {
+      const a = a0 + e * s, x = Math.sin(a), z = Math.cos(a), y = this.devant(F.x + x * step, F.z + z * step, serre), mi = this.devant(F.x + x * 0.28, F.z + z * 0.28, serre), loin = typeof mi === 'string' ? mi : this.devant(F.x + x * 0.55, F.z + z * 0.55, serre && !e, mi);
+      if (!e && (loin === 'mur' || y === 'mur')) max = 1.1; if (typeof loin === 'string' || typeof y === 'string') continue;
+      if (e) this.cote = s; F.x += x * step; F.z += z * step; this.sol = y; this.traveled += step; return a;
+    }
+    return null;
+  }
   update(dt) {
-    if (this.dead) return; const g = this.game, c = this.cfg, p = this.p;
+    if (this.dead) return; const g = this.game, c = this.cfg, p = this.p, L = g.level;
     this.t += dt;
     
     const t = this.t, RISE = 0.45, SLAM = 0.7;
@@ -149243,35 +149438,25 @@ export class Tsunami {
     this.U.uH.value = this.H; this.U.uL.value = this.H * 1.1; this.U.uCurl.value = curl;
     if (t >= SLAM && !this.slammed) this.slam(); if (t > RISE) g.bruits?.tourne('magie/tsunami_tourne', this.front, { v: grow });
     
-    const mv = g.input.moveVector();
-    if (mv.x || mv.z) {
-      const cur = Math.atan2(this.dir.x, this.dir.z), want = Math.atan2(mv.x, mv.z);
-      const diff = Math.atan2(Math.sin(want - cur), Math.cos(want - cur)), turn = Math.sign(diff) * Math.min(Math.abs(diff), c.turnRate * dt);
-      const a = cur + turn; this.dir = { x: Math.sin(a), z: Math.cos(a) };
-      this.mesh.rotation.y = a;
-    }
-    
-    
-    const step = c.speed * dt * grow, free = (x, z) => { const gy = g.level.groundAt(x, z); return Number.isFinite(gy) && gy <= this.front.y + 0.7 ? gy : null; };
-    const tries = [[this.dir.x * step, this.dir.z * step], [this.dir.x * step, 0], [0, this.dir.z * step]];
-    let moved = 0;
-    for (const [mx, mz] of tries) {
-      if (Math.abs(mx) + Math.abs(mz) < 1e-4) continue;
-      const gy = free(this.front.x + mx, this.front.z + mz);
-      if (gy !== null) { this.front.set(this.front.x + mx, gy, this.front.z + mz); this.traveled += moved = Math.hypot(mx, mz); break; }
-    }
-    this.stuckT = moved > step * 0.25 ? 0 : (this.stuckT ?? 0) + dt; 
-    const blocked = this.stuckT > 0.35 || t > c.distance / c.speed * 2;
-    this.mesh.position.copy(this.front); this.mesh.scale.set(0.6 + 0.4 * Math.min(1, t / RISE), 1, 1);
+    const mv = g.input.moveVector(), vers = (de, a, v) => { const d = Math.atan2(Math.sin(a - de), Math.cos(a - de)); return de + Math.sign(d) * Math.min(Math.abs(d), v * dt); };
+    if (mv.x || mv.z) { const a = vers(Math.atan2(this.dir.x, this.dir.z), Math.atan2(mv.x, mv.z), c.turnRate); this.dir = { x: Math.sin(a), z: Math.cos(a) }; }
+    const step = c.speed * dt * grow, pris = this.avance(step);
+    if (pris !== null && !(mv.x || mv.z)) { const a = vers(Math.atan2(this.dir.x, this.dir.z), pris, 1.6); this.dir = { x: Math.sin(a), z: Math.cos(a) }; } 
+    this.vue = vers(this.vue, pris ?? Math.atan2(this.dir.x, this.dir.z), 7); this.mesh.rotation.y = this.vue; 
+    this.stuckT = pris !== null ? 0 : (this.stuckT ?? 0) + dt; 
+    const blocked = this.stuckT > 0.25 || t > c.distance / c.speed * 2;
+    this.front.y += Math.max(-9 * dt, Math.min(9 * dt, this.sol - this.front.y)); 
+    this.mesh.position.copy(this.front); this.mesh.scale.set(0.6 + 0.4 * Math.min(1, t / RISE), 1, 1); this.epouse();
     animateWave(this.mesh, g.time);
     this.updateFoam(dt);
+    if (this.posable(this.front.x, this.front.z)) this.sur.copy(this.front);
     
     p.pos.set(this.front.x + this.dir.x * this.H * 0.25, this.front.y + this.H * 0.92, this.front.z + this.dir.z * this.H * 0.25); p.vy = 0; 
     p.facing = p.aimFacing = Math.atan2(this.dir.x, this.dir.z);
     
     const side = { x: -this.dir.z, z: this.dir.x };
     for (const e of g.enemies) {
-      if (e.dead || e.intangible || this.carried.has(e) || Math.abs(e.pos.y - this.front.y) > 1.5) continue;
+      if (e.dead || e.intangible || this.carried.has(e) || !atteint(g, e, this.front.y, 1.5, this.H + 2.2)) continue;
       const ex = e.pos.x - this.front.x, ez = e.pos.z - this.front.z, along = ex * this.dir.x + ez * this.dir.z, lat = ex * side.x + ez * side.z;
       if (along < -1 || along > 1 + e.radius || Math.abs(lat) > c.width / 2 + e.radius) continue;
       this.carried.set(e, lat);
@@ -149280,16 +149465,35 @@ export class Tsunami {
     }
     for (const [e, lat] of this.carried) {
       if (e.dead) { this.carried.delete(e); continue; }
-      const x = this.front.x + this.dir.x * 0.9 + side.x * lat, z = this.front.z + this.dir.z * 0.9 + side.z * lat, ey = g.level.footprintGround(x, z, e.radius, e); 
-      if (Number.isFinite(ey) && ey <= this.front.y + 0.7) { e.pos.x = x; e.pos.z = z; }
-      e.pos.y = this.front.y + 0.4; e.vy = 0; e.kb.set(0, 0, 0); e.state = 'stun'; e.stunT = Math.max(e.stunT ?? 0, 0.3);
+      
+      for (const k of [1, 0.5, 0]) {
+        const x = this.front.x + this.dir.x * 0.9 + side.x * lat * k, z = this.front.z + this.dir.z * 0.9 + side.z * lat * k; L.noRocks = true; const ey = L.footprintGround(x, z, e.radius, e); L.noRocks = false; 
+        if (Number.isFinite(ey) && ey <= this.front.y + 0.9) { e.pos.x = x; e.pos.z = z; break; }
+      }
+      if (Math.hypot(e.pos.x - this.front.x, e.pos.z - this.front.z) > c.width / 2 + 2.5) { this.carried.delete(e); this.lache(e); continue; } 
+      e.pos.y = this.front.y + (flotte(g, e) ? this.H * 0.4 : 0.4); e.vy = 0; e.kb.set(0, 0, 0); e.state = 'stun'; e.stunT = Math.max(e.stunT ?? 0, 0.3);
     }
     if (blocked || this.traveled >= c.distance) this.crash();
+  }
+  posable(x, z) { const g = this.game, y = g.level.footprintGround(x, z, this.p.radius, this.p); return y > this.front.y - 4 && y < this.front.y + 1.3 && !creux(g.level, x, z) && !g.moves?.lavaAt?.(x, z, y); }
+  
+  epouse() {
+    const L = this.game.level, P = this.U.uPied.value, W = this.cfg.width, UL = this.U.uL.value, s = Math.sin(this.vue), c = Math.cos(this.vue);
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 9; i++) {
+      const u = (i / 8 - 0.5) * W, v = (j / 1.3 - 1) * UL, x = this.front.x + u * c + v * s, z = this.front.z - u * s + v * c, y = creux(L, x, z) ? NaN : solNu(L, x, z) - this.front.y;
+      const cible = y > -1.6 && y < 1 ? y : 0; P[j * 9 + i] += (cible - P[j * 9 + i]) * 0.35; 
+    }
+  }
+  
+  lache(e) {
+    const L = this.game.level; e.pos.y = this.front.y + 0.4;
+    if (!Number.isFinite(L.footprintGround(e.pos.x, e.pos.z, e.radius, e))) { const q = placeLibre(e, L, this.vue + Math.PI); if (q) { e.pos.x = q.x; e.pos.z = q.z; } }
+    const y = L.groundAt(e.pos.x, e.pos.z), sol = Number.isFinite(y) ? y : this.front.y; e.pos.y = flotte(this.game, e) ? sol + 0.6 : sol; 
   }
   
   coupe() {
     const g = this.game; this.dead = true; this.p.tsunami = null; g.scene.remove(this.mesh); this.rain.stop(); for (const o of this.balls) { g.scene.remove(o.b); o.b.material.dispose(); }
-    for (const e of this.carried.keys()) { const y = g.level.groundAt(e.pos.x, e.pos.z); if (!e.dead && Number.isFinite(y)) e.pos.y = y; }
+    for (const e of this.carried.keys()) if (!e.dead) this.lache(e);
   }
   
   slam() {
@@ -149309,8 +149513,9 @@ export class Tsunami {
     for (const o of this.balls) {
       const xn = o.f * 2, edge = Math.max(0.12, 1 - Math.pow(Math.min(1, Math.abs(xn)), 3)), l = o.f * c.width * 0.9;
       let fw, y;
-      if (o.foot) { fw = H * 0.55 + 0.25; y = 0.15 + 0.15 * Math.abs(Math.sin(t * 7 + o.r * 6)); }
-      else { fw = H * 0.45 * (1 - xn * xn) + H * 0.25 * curl; y = H * edge * (0.85 + 0.1 * o.r) + 0.08 * Math.sin(t * 9 + o.r * 12); }
+      const P = this.U.uPied.value, u = (o.f * 0.9 + 0.5) * 8, i = Math.min(7, Math.floor(u)), sol = (n) => P[n + i] + (P[n + i + 1] - P[n + i]) * (u - i); 
+      if (o.foot) { fw = H * 0.55 + 0.25; y = sol(18) + 0.2 + 0.15 * Math.abs(Math.sin(t * 7 + o.r * 6)); }
+      else { fw = H * 0.45 * (1 - xn * xn) + H * 0.25 * curl; y = sol(9) + H * edge * (0.85 + 0.1 * o.r) + 0.08 * Math.sin(t * 9 + o.r * 12); }
       o.b.visible = t > (o.foot ? 0.7 : 0.3);
       o.b.position.set(this.front.x + side.x * l + this.dir.x * fw, this.front.y + y, this.front.z + side.z * l + this.dir.z * fw);
       o.b.scale.setScalar((o.foot ? 0.22 : 0.3) * (0.8 + 0.4 * o.r) * Math.sqrt(H / c.height) * (1 + 0.1 * Math.sin(t * 6 + o.r * 5)));
@@ -149333,7 +149538,7 @@ export class Tsunami {
       PF.add(new THREE.Vector3(this.front.x + side.x * l, this.front.y + 0.2, this.front.z + side.z * l), new THREE.Vector3(-this.dir.x * (0.8 + Math.random()), 1.5 + Math.random() * 2.5, -this.dir.z * (0.8 + Math.random())), r, 0.6 + Math.random() * 0.4);
     }
     p.tsunami = null; p.attackCd = 0.3; p.vy = 2;
-    if (!Number.isFinite(g.level.footprintGround(p.pos.x, p.pos.z, p.radius, p))) { const l = placeLibre(p, g.level, Math.atan2(-this.dir.x, -this.dir.z)); if (l) { p.pos.x = l.x; p.pos.z = l.z; } } 
+    if (!this.posable(p.pos.x, p.pos.z)) { const y = p.pos.y; p.pos.y = this.front.y; const l = placeLibre(p, g.level, Math.atan2(-this.dir.x, -this.dir.z)), q = l && this.posable(l.x, l.z) ? l : this.sur; p.pos.set(q.x, y, q.z); } 
     const gy = g.level.groundAt(p.pos.x, p.pos.z); if (Number.isFinite(gy)) p.pos.y = Math.max(gy, p.pos.y - 0.5);
     
     for (let k = 0; k < 18; k++) { 
@@ -149343,7 +149548,7 @@ export class Tsunami {
     splash(g, this.front.clone().setY(this.front.y + 0.5), 30);
     g.shake = Math.max(g.shake, 0.45); g.makeNoise(this.front, 10, { ring: false }); g.bruits?.joue('magie/tsunami_brise', this.front); 
     const targets = [...this.carried.keys()].filter((e) => !e.dead).map((e) => ({ e, kd: this.dir }));
-    for (const { e } of targets) { e.pos.y = g.level.groundAt(e.pos.x, e.pos.z); if (!Number.isFinite(e.pos.y)) e.pos.y = this.front.y; }
+    for (const { e } of targets) this.lache(e);
     if (targets.length) g.strike(p, { ...this.w, name: 'Lame de fond', knockback: c.crashKnockback, hitstop: 0.08, shake: 0.4, big: true }, targets, this.w.damage * c.crashPct, { big: true });
     
     g.spells.push(new SpreadWave(g, p, this.w, this.front.clone(), c.spread));
@@ -149356,17 +149561,28 @@ export class Tsunami {
 
 
 
-const SPREAD_FS = NOISE +  `
-  uniform float uTime, uOpacity, uR; uniform vec3 uSea[8]; uniform vec3 uFoam[4]; varying vec2 vP;
+
+const SPREAD_BORD =  `
   float h1(float n) { return fract(sin(n) * 43758.5453); }
   float noise1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f); }
   // bruit qui boucle sur le tour (pas de raccord visible) : on l'échantillonne sur le cercle
   float pn(float ang, float k, float t) { return 0.5 * (noise1(sin(ang) * k + t) + noise1(cos(ang) * k + t + 17.0)); }
+  float bord(float ang, float t) { return 1.0 + 0.08 * sin(ang * 5.0 + t * 2.3) + 0.05 * sin(ang * 11.0 - t * 3.1) + 0.1 * (pn(ang, 2.0, t * 1.5) - 0.5); } // front irrégulier : plusieurs bosses qui bougent`;
+const SPREAD_VS = SOL_GLSL + SPREAD_BORD +  `
+  uniform float uTime, uR, uHaut; uniform vec3 uCentre; varying vec2 vP; varying float vEau;
   void main() {
+    vP = vec2(position.x, -position.z); vec2 q = uCentre.xz + position.xz * uR; vec2 s = solDe(q); vEau = s.y;
+    float r = length(vP), ang = atan(vP.y, vP.x), rr = r / bord(ang, floor(uTime * 12.0) / 12.0);
+    float h = 0.1 + uHaut * smoothstep(0.5, 0.88, rr) * (1.0 - smoothstep(0.92, 1.04, rr));
+    gl_Position = projectionMatrix * viewMatrix * vec4(q.x, s.x + h, q.y, 1.0);
+  }`;
+const SPREAD_FS = NOISE + SPREAD_BORD +  `
+  uniform float uTime, uOpacity, uR; uniform vec3 uSea[8]; uniform vec3 uFoam[4]; varying vec2 vP; varying float vEau;
+  void main() {
+    if (vEau < 0.5) discard;                                       // au-dessus d'un gouffre : pas d'eau
     vec2 q = (floor(vP * uR / 0.075) + 0.5) * 0.075 / uR;          // gros pixels (~7 cm au sol, quelle que soit la taille)
     float ang = atan(q.y, q.x), r = length(q), t = floor(uTime * 12.0) / 12.0;
-    // front irrégulier : plusieurs bosses qui bougent
-    float edge = 1.0 + 0.08 * sin(ang * 5.0 + t * 2.3) + 0.05 * sin(ang * 11.0 - t * 3.1) + 0.1 * (pn(ang, 2.0, t * 1.5) - 0.5);
+    float edge = bord(ang, t);
     float back = 0.42 + 0.22 * pn(ang, 2.5, -t * 1.2) + 0.08 * sin(ang * 9.0 + t * 2.0);  // arrière effiloché
     float rr = r / edge;
     if (rr > 1.0) discard;
@@ -149384,41 +149600,39 @@ const SPREAD_FS = NOISE +  `
     if (bayer(gl_FragCoord.xy) >= a) discard;
     gl_FragColor = vec4(col, 1.0);
   }`;
+const matAnneau = (uniforms) => new THREE.ShaderMaterial({ uniforms, vertexShader: SPREAD_VS, fragmentShader: SPREAD_FS, side: THREE.DoubleSide, toneMapped: false });
 class SpreadWave {
   constructor(game, p, w, at, cfg) {
     this.game = game; this.p = p; this.w = w; this.cfg = cfg; this.dead = false; this.t = 0;
-    this.c = at.clone(); this.carried = new Set();
-    this.mat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uOpacity: { value: 1 }, uR: { value: 1 }, ...seaUniforms() },
-      vertexShader: 'varying vec2 vP; void main(){ vP = vec2(position.x, -position.z); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: SPREAD_FS, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    this.c = at.clone(); this.carried = new Set(); this.carte = new Carte(game.level, at.x, at.y, at.z, cfg.radius * 1.3, 0.45);
+    this.mat = matAnneau({ uTime: { value: 0 }, uOpacity: { value: 1 }, uR: { value: 1 }, uHaut: { value: 0 }, uCentre: { value: this.c }, ...this.carte.uniforms, ...seaUniforms() });
     
-    const geo = new THREE.RingGeometry(0.1, 1.25, 128, 6); 
+    const geo = new THREE.RingGeometry(0.1, 1.25, 128, 22); 
     const pos = geo.attributes.position, uv = geo.attributes.uv;
     for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), r = Math.hypot(x, y); uv.setXY(i, (Math.atan2(y, x) / (Math.PI * 2) + 0.5), r); }
-    this.sheet = new THREE.Mesh(geo.rotateX(-Math.PI / 2), this.mat); this.sheet.renderOrder = 3;
-    for (const m of [this.sheet]) { m.position.set(at.x, at.y + 0.06, at.z); this.game.scene.add(m); }
+    this.sheet = new THREE.Mesh(geo.rotateX(-Math.PI / 2), this.mat); this.sheet.renderOrder = 3; this.sheet.frustumCulled = false; this.game.scene.add(this.sheet);
   }
   update(dt) {
     const g = this.game, c = this.cfg;
     this.t += dt;
     const k = Math.min(1, this.t / c.time), R = 0.6 + (c.radius - 0.6) * (1 - Math.pow(1 - k, 2)); 
     const thick = Math.min(R * 0.8, c.thickness);
-    this.sheet.scale.setScalar(R); 
     const fade = k > 0.75 ? (1 - k) / 0.25 : 1;
-    this.mat.uniforms.uTime.value = this.t; this.mat.uniforms.uOpacity.value = fade; this.mat.uniforms.uR.value = R;
+    this.mat.uniforms.uTime.value = this.t; this.mat.uniforms.uOpacity.value = fade; this.mat.uniforms.uR.value = R; const haut = this.mat.uniforms.uHaut.value = (1.1 - 0.55 * k) * Math.min(1, this.t / 0.12) * (0.4 + 0.6 * fade);
     
     if (fade > 0.4) {
       const PF = puffs(g), M = motes(g);
       for (let i = 0; i < 2; i++) {
         const a = Math.random() * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
-        if (Math.random() < 0.55) PF.add(new V(this.c.x + ca * R * 0.97, this.c.y + 0.15, this.c.z + sa * R * 0.97), new V(ca * 2.5, 0.8 + Math.random(), sa * 2.5), 0.25 + Math.random() * 0.25, 0.45);
-        M.add(new V(this.c.x + ca * R, this.c.y + 0.1, this.c.z + sa * R), new V(ca * 2.2, 2 + Math.random() * 2, sa * 2.2), 0.45, { pal: SPRAY, grav: 9, drag: 1.5, size: 0.06 });
+        const x = this.c.x + ca * R * 0.94, z = this.c.z + sa * R * 0.94, y = this.carte.hauteur(x, z) + haut;
+        if (Math.random() < 0.55) PF.add(new V(x, y, z), new V(ca * 2.5, 0.8 + Math.random(), sa * 2.5), 0.25 + Math.random() * 0.25, 0.45);
+        M.add(new V(x, y, z), new V(ca * 2.2, 2 + Math.random() * 2, sa * 2.2), 0.45, { pal: SPRAY, grav: 9, drag: 1.5, size: 0.06 });
       }
     }
     
     const hits = [];
     for (const e of g.enemies) {
-      if (e.dead || Math.abs(e.pos.y - this.c.y) > 1.5) continue;
+      if (e.dead || !atteint(g, e, this.carte.hauteur(e.pos.x, e.pos.z), 1.5, 4)) continue; 
       const dx = e.pos.x - this.c.x, dz = e.pos.z - this.c.z, d = Math.hypot(dx, dz) || 0.01;
       if (!this.carried.has(e) && d <= R + e.radius && d >= R - thick - e.radius) { this.carried.add(e); hits.push({ e, kd: { x: dx / d, z: dz / d } }); }
       if (this.carried.has(e) && k < 1) {
@@ -149430,7 +149644,7 @@ class SpreadWave {
     if (hits.length) g.strike(this.p, { ...this.w, name: c.name, knockback: 0, hitstop: 0.02, shake: 0.12 }, hits, this.w.damage * c.dmgPct);
     if (this.t >= c.time) { 
       for (const e of this.carried) if (!e.dead) { const dx = e.pos.x - this.c.x, dz = e.pos.z - this.c.z, d = Math.hypot(dx, dz) || 1; e.kb.set(dx / d * 6, 0, dz / d * 6); }
-      this.dead = true; g.scene.remove(this.sheet); this.sheet.geometry.dispose(); this.mat.dispose();
+      this.dead = true; g.scene.remove(this.sheet); this.sheet.geometry.dispose(); this.mat.dispose(); this.carte.dispose();
     }
   }
 }
@@ -149453,9 +149667,21 @@ function swirl() {
 
 
 
-const VORTEX_FS = NOISE +  `
-  uniform float uTime, uOpacity; uniform vec3 uSea[8]; uniform vec3 uFoam[4]; varying vec2 vUv;
+
+const BORD = 0.55; 
+const cuve = (r) => { const s = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; return 0.1 + BORD * s(0.1, 0.78, r) * (1 - s(0.82, 0.97, r)); };
+const VORTEX_VS = SOL_GLSL +  `
+  uniform float uTime, uR, uK; uniform vec3 uCentre; varying vec2 vUv; varying float vEau;
   void main() {
+    vec2 p = vec2(position.x, -position.z), q = uCentre.xz + position.xz * uR; vUv = p * 0.5 + 0.5; vec2 s = solDe(q); vEau = s.y;
+    float r = length(p), t = floor(uTime * 12.0) / 12.0, bras = sin(atan(p.y, p.x) * 4.0 + log(r + 0.03) * 7.0 + t * 6.0);
+    float h = 0.1 + uK * smoothstep(0.1, 0.78, r) * (1.0 - smoothstep(0.82, 0.97, r)) * (${BORD.toFixed(2)} + 0.1 * bras);
+    gl_Position = projectionMatrix * viewMatrix * vec4(q.x, s.x + h, q.y, 1.0);
+  }`;
+const VORTEX_FS = NOISE +  `
+  uniform float uTime, uOpacity; uniform vec3 uSea[8]; uniform vec3 uFoam[4]; varying vec2 vUv; varying float vEau;
+  void main() {
+    if (vEau < 0.5) discard;                                       // au-dessus d'un gouffre : pas d'eau
     vec2 p = (floor(vUv * 72.0) + 0.5) / 72.0 * 2.0 - 1.0;           // gros pixels
     float r = length(p), t = floor(uTime * 12.0) / 12.0;
     float edge = 0.9 + 0.06 * vnoise(vec2(atan(p.y, p.x) * 3.0 + t * 4.0, t));   // bord bosselé
@@ -149475,25 +149701,31 @@ const VORTEX_FS = NOISE +  `
     if (bayer(gl_FragCoord.xy) >= uOpacity) discard;              // tramé seulement à l'apparition / disparition
     gl_FragColor = vec4(col, 1.0);
   }`;
+const matCuve = (uniforms) => new THREE.ShaderMaterial({ uniforms, vertexShader: VORTEX_VS, fragmentShader: VORTEX_FS, side: THREE.DoubleSide, toneMapped: false });
+
+function prepareEau(g) {
+  if (g.eauPrete || !g.allege?.demande) return; g.eauPrete = true; const G = new THREE.PlaneGeometry(1, 1);
+  g.allege.demande([new THREE.Mesh(G, matAnneau({})), new THREE.Mesh(G, matCuve({})), buildWave(1, 1).userData.sheet]);
+}
 export class Typhoon {
   constructor(game, p, w, at, cfg) {
     this.game = game; this.p = p; this.w = w; this.cfg = cfg; this.dead = false; this.t = 0; this.acc = 0; this.sprayT = 0;
-    this.pos = at.clone(); this.bubbles = [];
-    this.mat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, ...seaUniforms() },
-      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: VORTEX_FS, depthWrite: false, toneMapped: false });
-    this.disc = new THREE.Mesh(new THREE.CircleGeometry(cfg.visualRadius, 64).rotateX(-Math.PI / 2), this.mat);
-    this.disc.position.set(at.x, at.y + 0.04, at.z); this.disc.renderOrder = 2;
+    this.pos = at.clone(); this.bubbles = []; this.carte = new Carte(game.level, at.x, at.y, at.z, cfg.visualRadius * 1.05, 0.32);
+    this.mat = matCuve({ uTime: { value: 0 }, uOpacity: { value: 0 }, uR: { value: 1 }, uK: { value: 0 }, uCentre: { value: this.pos }, ...this.carte.uniforms, ...seaUniforms() });
+    this.disc = new THREE.Mesh(new THREE.RingGeometry(0.001, 1, 72, 18).rotateX(-Math.PI / 2), this.mat); this.disc.frustumCulled = false; this.disc.renderOrder = 2;
     game.scene.add(this.disc);
     this.burst(14, 1); game.bruits?.joue('magie/vague', at, { r: 0.8 });
   }
+  
+  eau(x, z, r, k = 1) { return this.carte.hauteur(x, z) + 0.1 + (cuve(r) - 0.1) * k; }
   
   burst(n, out) {
     const g = this.game, R = this.cfg.visualRadius, P = puffs(g), M = motes(g);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, r = R * (0.3 + 0.6 * Math.random());
-      P.add(new V(this.pos.x + Math.cos(a) * r, this.pos.y + 0.2, this.pos.z + Math.sin(a) * r), new V(Math.cos(a) * out, 1.2 + Math.random(), Math.sin(a) * out), 0.35 + Math.random() * 0.3, 0.7);
-      M.add(new V(this.pos.x + Math.cos(a) * r, this.pos.y + 0.1, this.pos.z + Math.sin(a) * r), new V(Math.cos(a) * 2 * out, 2.5 + Math.random() * 2, Math.sin(a) * 2 * out), 0.6, { pal: SPRAY, grav: 9, drag: 1.5, size: 0.07 });
+      const x = this.pos.x + Math.cos(a) * r, z = this.pos.z + Math.sin(a) * r, y = this.eau(x, z, r / R);
+      P.add(new V(x, y + 0.15, z), new V(Math.cos(a) * out, 1.2 + Math.random(), Math.sin(a) * out), 0.35 + Math.random() * 0.3, 0.7);
+      M.add(new V(x, y, z), new V(Math.cos(a) * 2 * out, 2.5 + Math.random() * 2, Math.sin(a) * 2 * out), 0.6, { pal: SPRAY, grav: 9, drag: 1.5, size: 0.07 });
     }
   }
   update(dt) {
@@ -149501,7 +149733,7 @@ export class Typhoon {
     this.t += dt;
     const k = Math.max(0, Math.min(1, this.t / 0.4, (c.duration - this.t) / 0.5));
     this.mat.uniforms.uTime.value = this.t; this.mat.uniforms.uOpacity.value = k;
-    this.disc.scale.setScalar(0.3 + 0.7 * k); this.disc.rotation.y = 0; g.bruits?.tourne('magie/eau_tourne', this.pos, { v: 1.6 * k, r: 0.8, cle: 'typhon' });
+    const ouvert = 0.3 + 0.7 * k; this.mat.uniforms.uR.value = R * ouvert; this.mat.uniforms.uK.value = k; g.bruits?.tourne('magie/eau_tourne', this.pos, { v: 1.6 * k, r: 0.8, cle: 'typhon' });
     if (!this.closing && c.duration - this.t < 0.5) { this.closing = true; g.bruits?.joue('magie/vague', this.pos, { v: 0.6 }); this.burst(10, -1); } 
     
     if (k > 0.3 && Math.random() < dt * 22) {
@@ -149510,7 +149742,7 @@ export class Typhoon {
     }
     for (const b of this.bubbles) {
       b.a += dt * (2 + 6 / Math.max(0.3, b.r)); b.r -= dt * (0.9 + 1.5 / Math.max(0.4, b.r)); 
-      b.m.position.set(this.pos.x + Math.cos(b.a) * b.r, this.pos.y + 0.12, this.pos.z + Math.sin(b.a) * b.r);
+      const x = this.pos.x + Math.cos(b.a) * b.r, z = this.pos.z + Math.sin(b.a) * b.r; b.m.position.set(x, this.eau(x, z, b.r / (R * ouvert), k) + 0.08, z);
       b.m.scale.setScalar(b.s * Math.max(0.3, b.r / R) * (0.3 + 0.7 * k));
       if (b.r < 0.3) { b.dead = true; g.scene.remove(b.m); b.m.material.dispose(); }
     }
@@ -149518,14 +149750,14 @@ export class Typhoon {
     
     if (k > 0.5 && (this.sprayT -= dt) <= 0) {
       this.sprayT = 0.03; const a = Math.random() * Math.PI * 2, rr = R * k * (0.85 + 0.1 * Math.random());
-      motes(g).add(new V(this.pos.x + Math.cos(a) * rr, this.pos.y + 0.1, this.pos.z + Math.sin(a) * rr), new V(-Math.sin(a) * 3 + Math.cos(a) * 0.6, 1.5 + Math.random() * 1.5, Math.cos(a) * 3 + Math.sin(a) * 0.6), 0.45, { pal: SPRAY, grav: 8, drag: 2, size: 0.06 });
+      const x = this.pos.x + Math.cos(a) * rr, z = this.pos.z + Math.sin(a) * rr; motes(g).add(new V(x, this.eau(x, z, 0.78, k), z), new V(-Math.sin(a) * 3 + Math.cos(a) * 0.6, 1.5 + Math.random() * 1.5, Math.cos(a) * 3 + Math.sin(a) * 0.6), 0.45, { pal: SPRAY, grav: 8, drag: 2, size: 0.06 });
     }
     
     const targets = [];
     for (const e of g.enemies) {
-      if (e.dead || Math.abs(e.pos.y - this.pos.y) > 2) continue;
+      if (e.dead || !atteint(g, e, this.pos.y, 2, 5)) continue;
       const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 0.01;
-      if (d > c.pullRadius) continue;
+      if (d > c.pullRadius) continue; if (flotte(g, e) && !e.def?.boss) { const bas = this.carte.hauteur(e.pos.x, e.pos.z) + 0.5; if (e.pos.y > bas) e.pos.y += (bas - e.pos.y) * Math.min(1, dt * 7 * k); } 
       if (d > 0.6) { const f = c.pull * k * (0.4 + 0.6 * (1 - d / c.pullRadius)); e.kb.set((-dx / d - dz / d * 0.6) * f, 0, (-dz / d + dx / d * 0.6) * f); }
       if (d <= c.radius) targets.push({ e, kd: { x: 0, z: 0 } });
     }
@@ -149533,7 +149765,7 @@ export class Typhoon {
       this.acc -= c.tick;
       if (targets.length) g.strike(this.p, { ...this.w, name: c.name, knockback: 0, hitstop: 0, shake: 0.05 }, targets, this.w.damage * c.dpsPct * c.tick);
     }
-    if (this.t >= c.duration) { this.dead = true; g.scene.remove(this.disc, ...this.bubbles.map((b) => b.m)); this.disc.geometry.dispose(); this.mat.dispose(); for (const b of this.bubbles) b.m.material.dispose(); }
+    if (this.t >= c.duration) { this.dead = true; g.scene.remove(this.disc, ...this.bubbles.map((b) => b.m)); this.disc.geometry.dispose(); this.mat.dispose(); this.carte.dispose(); for (const b of this.bubbles) b.m.material.dispose(); }
   }
 }
 
@@ -158386,7 +158618,8 @@ export class Atelier {
   
   
   mur(n, x, y, z, yaw, k = 1, t = 1, av = 0.03) { const r = this.P.R[n]; if (!r) return; const w = r[4] / 32 * k, h = r[5] / 16 * k, u = cos(yaw), v = -sin(yaw), a = sin(yaw), b = cos(yaw), X = x + a * av, Z = z + b * av; this.im.quad([[X - u * w, y, Z - v * w], [X + u * w, y, Z + v * w], [X + u * w, y + h, Z + v * w], [X - u * w, y + h, Z - v * w]], r, t, [a, 0, b]); }
-  sol(n, x, z, rot = 0, k = 1, t = 1, y = null, liste = this.im) { const r = this.P.R[n]; if (!r) return; const w = r[4] / 32 * k, h = r[5] / 32 * k, u = cos(rot), v = sin(rot), Y = (y ?? this.c.sol(x, z)) + 0.014 + (this.ny = (this.ny + 1) % 12) * 0.0022, P = (a, b) => [x + a * w * u + b * h * v, Y, z - a * w * v + b * h * u]; liste.quad([P(-1, 1), P(1, 1), P(1, -1), P(-1, -1)], r, t, [0, 1, 0]); }
+  
+  sol(n, x, z, rot = 0, k = 1, t = 1, y = null, liste = this.im) { const r = this.P.R[n]; if (!r) return; const w = r[4] / 32 * k, h = r[5] / 32 * k, u = cos(rot), v = sin(rot), Y = (y ?? this.c.sol(x, z)) + (liste === this.lu ? 0.06 + (this.nl = ((this.nl ?? 0) + 1) % 6) * 0.004 : 0.014 + (this.ny = (this.ny + 1) % 12) * 0.0022), P = (a, b) => [x + a * w * u + b * h * v, Y, z - a * w * v + b * h * u]; liste.quad([P(-1, 1), P(1, 1), P(1, -1), P(-1, -1)], r, t, [0, 1, 0]); }
   clair(x, z, k = 1, col = 0xffd890, f = 0.35, y = null) { const q = new THREE.Color(col).multiplyScalar(f); this.sol('halo', x, z, 0, k, [q.r, q.g, q.b], y, this.lu); }
   
   rai(x, z, { w = 3, h = 9, d = 2.4, col = 0xffd890, f = 0.32, y = null, pied = 1 } = {}) { const r = this.P.R.rai, q = new THREE.Color(col).multiplyScalar(f), y0 = y ?? this.c.sol(x, z), a = w / 2; this.lu.quad([[x - a, y0, z], [x + a, y0, z], [x + d + a * 0.55, y0 + h, z - 0.1], [x + d - a * 0.55, y0 + h, z - 0.1]], r, [q.r, q.g, q.b], [0, 0, 1]); if (pied) this.clair(x, z, w / 7 * pied, col, f * 1.15, y0); }
