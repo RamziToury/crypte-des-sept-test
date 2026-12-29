@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2026-12-29-aeec';</script>
+  <script>window.VERSION_JEU = '2026-12-29-d4ac';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -37842,6 +37842,8 @@ export function completion(read) {
 
 
 
+
+
 import * as THREE from 'three';
 import { readSave, writeSave } from './save.js';
 import { Client, ui } from './commerce.js';
@@ -37849,8 +37851,9 @@ import { deDos } from './sprites.js';
 import { CLIENT_LOOKS } from './data/commerce.js';
 import { dayName } from './data/jobs.js';
 import { effet } from './data/courant.js';
-import { HALL, PRICES, ADS, NOTICE, FAME, TASTE, TIPS, MORCEAUX, MORCEAUX_ORDRE } from './data/concert.js';
+import { HALL, PRICES, ADS, NOTICE, FAME, TASTE, TIPS, TAVERNE, MORCEAUX, MORCEAUX_ORDRE } from './data/concert.js';
 import { MUSIQUES } from './concerts/index.js';
+import { TaverneMusic } from './musicTaverne.js';
 import { affiche, setAffiche } from './concertHall.js';
 import { pico } from './data/icones.js';
 import { barIcon } from './gameBar.js';
@@ -37869,7 +37872,7 @@ const LOOKS = [...CLIENT_LOOKS, ...CLIENT_LOOKS, 'commis', 'pecheur', 'pecheuse'
 function clean(raw) {
   const s = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}, N = s.next, ok = (id) => !!MORCEAUX[id];
   return {
-    v: 1, deal: !!s.deal, fame: clamp(int(s.fame), 0, FAME.max), count: Math.max(0, int(s.count)), day: Math.max(-99, int(s.day, -99)),
+    v: 1, air: ok(s.air) ? s.air : 'bal', deal: !!s.deal, fame: clamp(int(s.fame), 0, FAME.max), count: Math.max(0, int(s.count)), day: Math.max(-99, int(s.day, -99)),
     last: s.last && ok(s.last.id) ? { id: s.last.id, n: Math.max(1, int(s.last.n, 1)) } : null,
     seen: Object.fromEntries(Object.entries(s.seen && typeof s.seen === 'object' ? s.seen : {}).filter(([k]) => ok(k)).map(([k, v]) => [k, int(v)])),
     next: N && ok(N.id) && N.d > 0 ? { id: N.id, d: int(N.d), price: clamp(int(N.price), 0, PRICES.length - 1), ads: clamp(int(N.ads), 0, ADS.length - 1), from: +N.from || 0, want: clamp(int(N.want), 0, HALL.seats), paid: Math.max(0, int(N.paid)) } : null,
@@ -37901,6 +37904,7 @@ export class Concert {
     this.music = null; this.clients = []; this.dim = 0; this.beat = 0; this.pas = 1; this.t = 0; this.at = 0; this.len = 1; this.pick = null; this.arm = false; this.sales = null; this.wasOn = false; this.wasHere = false;
     this.maitre = { key: 'maestro', name: 'Vieux maître', portrait: 'assets/citadins/frames/menestrel_orgue_idle_anim_f0.png', state: 'idle', pos: new THREE.Vector3(), listen() {}, endListen() {}, update() {} };
     this.spotBand = { concert: 'maitre', pos: new THREE.Vector3(), label: '[E] Parler · Vieux maître' }; this.spotGo = { concert: 'go', pos: new THREE.Vector3(), label: '[E] Lancer le concert' }; this.spotBill = { concert: 'affiche', pos: new THREE.Vector3(), label: "[E] Lire l'affiche" };
+    if (this.active) (game.npcWindows ??= {}).morceau = { open: (npc) => this.openAir(npc), keys() {}, close() {} }; 
     if (this.active) (game.npcWindows ??= {}).concert = { open: (npc) => this.open(npc), keys() {}, close() {} }; 
   }
   save() { writeSave(KEY, this.s); }
@@ -37920,6 +37924,28 @@ export class Concert {
   accept() { this.s.deal = true; this.save(); }
   get song() { return MORCEAUX[this.s.next?.id]?.name ?? ''; }
   get when() { const N = this.s.next, k = N ? N.d - this.day : 0; return !N ? '' : k <= 0 ? 'ce soir' : k === 1 ? 'demain soir' : `${dayName(N.d)} soir`; }
+
+  
+  
+  taverne(volume) {
+    const id = MUSIQUES[this.s.air] ? this.s.air : 'bal', { classe, troupe } = MUSIQUES[id], B = this.tavern?.band;
+    if (B) { B.q.length = 0; B.outfit(troupe); } return id === 'bal' ? new TaverneMusic(volume) : new classe(volume); 
+  }
+  demande(id) {
+    const g = this.g, D = MORCEAUX[id]; if (!D || !MUSIQUES[id] || id === this.s.air || this.onStage || !g.purse.spend({ gold: TAVERNE })) return false;
+    g.ledger?.cost('frais', 'concert', 'Un morceau à la taverne', TAVERNE); this.s.air = id; this.save();
+    const m = g.tavern; g.tavern = null; if (m?.ctx) { m.onNote = null; if (m.on) m.stop(); setTimeout(() => m.ctx?.close?.().catch(() => {}), 2500); }
+    g.roomMusic(); g.bruits?.joue('interface/confirme', null, { de: 0.2, echo: 0 }); g.bruits?.joue('ville/acclame', null, { v: 0.5, de: 0.2 }); g.hud.showMessage(`${D.name}<br><small>${D.style}</small>`, 3200); return true;
+  }
+  openAir(npc = null) {
+    const g = this.g, C = g.commerce; C.css('mairie', MAIRIE); C.css('concert', CSS); g.hud.message?.classList.add('hidden');
+    C.panel({
+      wide: true, title: 'Quel morceau ?', aide: () => aide("La troupe joue ce que tu demandes, jusqu'à ce que tu veuilles autre chose.", 'morceau', 'La troupe'),
+      sub: () => `<span class="m-stats">${stat(barIcon('coin'), num(g.purse.gold), bulle('Ta bourse.'))}</span>`,
+      render: () => `<div class="co-airs co-demande">${this.airs.map((id) => { const D = MORCEAUX[id], on = id === this.s.air, poor = g.purse.gold < TAVERNE; return `<button type="button" class="co-air ${on ? 'on' : ''}" data-do="morceau" data-id="${id}" ${bulle(`${D.style}.${!on && poor ? `<br><span class="non">Il manque ${num(TAVERNE - g.purse.gold)} pièces.</span>` : ''}`, D.name)}${on ? ' disabled' : ''}>${img(affiche(id))}<b>${D.name}</b><i class="co-prix ${!on && poor ? 'cher' : ''}">${on ? `${pico('notes')} En cours` : ui.coin(TAVERNE)}</i></button>`; }).join('')}</div>`,
+      on: (act, ds) => { if (act !== 'morceau') return ''; if (!this.demande(ds.id)) return '!Pas assez de pièces.'; C.win.close(); return ''; }, onClose: () => { npc?.endListen?.(); },
+    });
+  }
 
   
   
@@ -38128,6 +38154,7 @@ const CSS = `
 #bizpanel .co-air { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 10px 6px 8px; cursor: pointer; color: var(--ink); background: #0006; border: 0; box-shadow: var(--well); font: inherit; }
 #bizpanel .co-air img { width: 96px; height: 136px; box-shadow: 0 4px 0 #0009, 0 0 0 2px var(--k); } #bizpanel .co-air b { font: 20px/1.05 'KenHigh', monospace; text-align: center; text-shadow: var(--edge); }
 #bizpanel .co-hearts .sty { margin: 0 1px; } #bizpanel .co-air.old img { filter: grayscale(.7) brightness(.7); } #bizpanel .co-air.old b { color: var(--dim); }
+#bizpanel .co-prix { margin-top: auto; font: 24px/1.1 'KenHigh', monospace; color: var(--gold); } #bizpanel .co-prix .sty { margin: 0; } #bizpanel .co-prix.cher .bz-coin { color: var(--bad); } #bizpanel .co-demande .co-air { min-height: 224px; } #bizpanel .co-demande .co-air:disabled { cursor: default; }
 #bizpanel .co-air:hover { filter: brightness(1.18); } #bizpanel :is(.co-air, .co-day, .co-choix).on { outline: var(--p) solid var(--gold); outline-offset: calc(var(--p) * -1); background: #e2b86630; } #bizpanel :is(.co-air, .co-day, .co-choix).on > b { color: var(--gold); }
 #bizpanel .co-cal { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
 #bizpanel .co-day { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 44px; padding: 4px 2px; cursor: pointer; color: var(--ink); background: #0006; border: 0; box-shadow: var(--well); font: inherit; } #bizpanel .co-day b { font: 24px/1 'KenHigh', monospace; text-shadow: var(--edge); } #bizpanel .co-day .sty { margin: 0; } #bizpanel .co-day img { width: 24px; height: 24px; }
@@ -44056,6 +44083,8 @@ export const NOTICE = [0.6, 0.75, 0.9, 1];
 export const FAME = { max: 5, base: 0.5, up: 0.08, win: 0.55, lose: 0.35 }; 
 export const TASTE = { fresh: 1.15, again: [0.5, 0.3, 0.2], weekend: { 6: 1.15, 0: 1.1 } }; 
 export const TIPS = 0.15;                           
+
+export const TAVERNE = 30;                         
 
 export const MORCEAUX = {
   bal: { name: 'Le Bal des Os', style: 'Tango noir', ink: ['#e8dcc0', '#7a2420', '#2a1a24', '#b8362c'], light: 0xff7a5a, icon: [
@@ -88542,6 +88571,11 @@ export default {
   "Lire l'affiche": "Read the poster",
   "ce soir": "tonight",
   "{0} soir": "{0} evening",
+  "Un morceau à la taverne": "A tune at the tavern",
+  "Quel morceau ?": "Which tune?",
+  "La troupe joue ce que tu demandes, jusqu'à ce que tu veuilles autre chose.": "The band plays what you ask for, until you want something else.",
+  "La troupe": "The band",
+  "{0} En cours": "{0} Now playing",
   "Location de la salle": "Hall rental",
   "Cachet de la troupe": "The troupe's fee",
   "Concert annulé. Les frais sont perdus.": "Concert canceled. The costs are lost.",
@@ -95331,6 +95365,7 @@ export default {
   "Vingt ans que je mène ces six-là de taverne en taverne. On nous paie en ragoût.": "Twenty years I've been leading these six from tavern to tavern. They pay us in stew.",
   "Il y a une vraie salle, sur la Grand-Rue. Personne ne nous l'a jamais louée.": "There's a real hall, on Main Street. Nobody has ever rented it to us.",
   "J'organise vos concerts.": "I'll organize your concerts.",
+  "Joue-nous autre chose.": "Play us something else.",
   "Toi ? Tope là. Tu paies la salle et notre cachet, la recette est pour toi.": "You? Shake on it. You pay for the hall and our fee, the takings are yours.",
   "Et change d'air : personne ne paie deux fois pour la même chanson.": "And change the tune: nobody pays twice for the same song.",
   "Alors, quel air ? Et quel soir ?": "So, which tune? And which evening?",
@@ -108498,7 +108533,6 @@ import { OlympeMusic } from './musicOlympe.js';
 import { EclipseMusic } from './musicEclipse.js';
 import { HuitiemeMusic } from './musicHuitieme.js';
 import { MaisonMusic } from './musicMaison.js';
-import { TaverneMusic } from './musicTaverne.js';
 import { CiergesMusic } from './musicMenu.js';
 import { spawnNpcs } from './npcs.js';
 import { Grimoire } from './grimoireFenetre.js';
@@ -108871,7 +108905,8 @@ class Game {
   roomMusic() {
     
     const kind = this.inside?.kind, C = this.concert, bar = kind === 'tavern' && !C?.onStage, hush = kind === 'concert' && !!C?.phase, v = this.settings.get('music') / 100;
-    if (bar) this.tavern ??= new TaverneMusic(v); const druide = kind === 'druide'; if (druide) this.maison ??= new MaisonMusic(v); 
+    if (bar) this.tavern ??= C.taverne(v); 
+    const druide = kind === 'druide'; if (druide) this.maison ??= new MaisonMusic(v); 
     const next = bar ? this.tavern : druide ? this.maison : hush ? null : this.music;
     for (const out of [this.music, this.tavern, this.maison]) if (out?.on && out !== next) { out.stop(); setTimeout(() => { if (!out.on) out.ctx?.suspend(); }, 3000); }
     if (next && !next.on) { next.volume = v; next.fondu = bar || druide ? 0.4 : 2; next.start(); }
@@ -127471,6 +127506,7 @@ import { SpriteActor, makeBlob, PACK_DIR, SPRITES } from './sprites.js';
 import { TILE } from './config.js';
 import { makeAct } from './npcActs.js';
 import { PREMISES, PREMISES_ORDER } from './data/commerce.js';
+import { TAVERNE } from './data/concert.js';
 
 const tmp = new THREE.Vector3();
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -127730,12 +127766,12 @@ export const DIALOGS = {
     entry: (q, g) => g.concert.entry(),
     start: {
       text: "Vingt ans que je mène ces six-là de taverne en taverne. On nous paie en ragoût.\nIl y a une vraie salle, sur la Grand-Rue. Personne ne nous l'a jamais louée.",
-      options: [{ ic: 'notes', label: "J'organise vos concerts.", act: (g) => g.concert.accept(), next: 'pacte' }, { label: 'Bon courage.' }],
+      options: [{ ic: 'notes', label: "J'organise vos concerts.", act: (g) => g.concert.accept(), next: 'pacte' }, { ic: 'note', label: 'Joue-nous autre chose.', prix: TAVERNE, open: 'morceau' }, { label: 'Bon courage.' }],
     },
     pacte: { text: "Toi ? Tope là. Tu paies la salle et notre cachet, la recette est pour toi.\nEt change d'air : personne ne paie deux fois pour la même chanson.", options: [{ ic: 'notes', label: 'Organiser un concert', open: 'concert' }, { label: 'Plus tard.' }] },
-    gere: { text: (q, g) => (g.concert.free(g.concert.day + 1) ? 'Alors, quel air ? Et quel soir ?' : 'Nos doigts sont encore en feu. Laisse-nous quelques jours, puis on remet ça.'), options: [{ ic: 'notes', label: 'Organiser un concert', open: 'concert' }, { label: 'Au revoir.' }] },
-    prevu: { text: (q, g) => `« ${g.concert.song} », ${g.concert.when}. On répète.`, options: [{ ic: 'notes', label: 'Et les billets ?', open: 'concert' }, { label: 'Au revoir.' }] },
-    soir: { text: (q, g) => `« ${g.concert.song} », ce soir. Portes à dix-huit heures, on joue à vingt.\nSois là pour nous lancer.`, options: [{ ic: 'notes', label: 'Et les billets ?', open: 'concert' }, { label: "J'y serai." }] },
+    gere: { text: (q, g) => (g.concert.free(g.concert.day + 1) ? 'Alors, quel air ? Et quel soir ?' : 'Nos doigts sont encore en feu. Laisse-nous quelques jours, puis on remet ça.'), options: [{ ic: 'notes', label: 'Organiser un concert', open: 'concert' }, { ic: 'note', label: 'Joue-nous autre chose.', prix: TAVERNE, open: 'morceau' }, { label: 'Au revoir.' }] },
+    prevu: { text: (q, g) => `« ${g.concert.song} », ${g.concert.when}. On répète.`, options: [{ ic: 'notes', label: 'Et les billets ?', open: 'concert' }, { ic: 'note', label: 'Joue-nous autre chose.', prix: TAVERNE, open: 'morceau' }, { label: 'Au revoir.' }] },
+    soir: { text: (q, g) => `« ${g.concert.song} », ce soir. Portes à dix-huit heures, on joue à vingt.\nSois là pour nous lancer.`, options: [{ ic: 'notes', label: 'Et les billets ?', open: 'concert' }, { ic: 'note', label: 'Joue-nous autre chose.', prix: TAVERNE, open: 'morceau' }, { label: "J'y serai." }] },
   },
   
   innkeeper: {
