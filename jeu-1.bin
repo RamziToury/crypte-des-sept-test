@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2026-12-29-8027';</script>
+  <script>window.VERSION_JEU = '2026-12-29-aeec';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -77,15 +77,17 @@
           <button class="inv-tab" data-tab="perso"><span class="key">2</span>Personnage</button>
           <button class="inv-tab" data-tab="besace"><span class="key">3</span>Besace</button>
           <button class="inv-tab" data-tab="quetes"><span class="key">J</span>Quêtes<span class="q-n"></span></button>
-          <button class="inv-tab" data-tab="succes"><span class="key">4</span>Succès</button>
-          <button class="inv-tab" data-tab="bestiaire" aria-label="Bestiaire" data-bulle="Les monstres croisés, ce qu'ils craignent" data-bulle-titre="Bestiaire"><span class="key">7</span><px-i class="sty sty-livre"></px-i><span class="bst-mot">Bestiaire</span></button>
-          <button class="inv-tab" data-tab="stats" aria-label="Statistiques" data-bulle="Temps de jeu, morts, plus gros coup…" data-bulle-titre="Statistiques"><span class="key">8</span><px-i class="sty sty-barres"></px-i></button>
-          <button class="inv-tab" data-tab="gens"><span class="key">5</span>Mes gens</button>
-          <button class="inv-tab" data-tab="settings"><span class="key">6</span>Paramètres</button>
+          <button class="inv-tab" data-tab="gens"><span class="key">4</span>Mes gens</button>
+          <button class="inv-tab" data-tab="settings"><span class="key">5</span>Paramètres</button>
         </nav>
         <div id="invstats"></div>
         <button id="invclose" aria-label="Fermer">X</button>
       </header>
+      <nav class="inv-sous hidden">
+        <button type="button" data-soustab="perso"><px-i class="sty sty-heaume"></px-i>Héros</button>
+        <button type="button" data-soustab="bestiaire"><px-i class="sty sty-livre"></px-i>Bestiaire</button>
+        <button type="button" data-soustab="stats"><px-i class="sty sty-barres"></px-i>Statistiques</button>
+      </nav>
       <div class="inv-page" data-page="equip">
         <section class="inv-panel inv-bagp">
           <h3>Sac <small id="bagcount"></small></h3>
@@ -121,9 +123,6 @@
       <div class="inv-page hidden" data-page="quetes">
         <section class="inv-panel q-liste" id="quetesliste"></section>
         <section class="inv-panel q-fiche" id="quetesfiche"></section>
-      </div>
-      <div class="inv-page hidden" data-page="succes">
-        <section class="inv-panel" id="succesfeuille"></section>
       </div>
       <div class="inv-page hidden" data-page="bestiaire">
         <section class="inv-panel" id="bestiairefeuille"></section>
@@ -178,11 +177,6 @@
     </section>
     <section class="mm-page hidden" data-panel="succes">
       <header><h2>Succès</h2><i></i></header>
-      <div class="mm-body"></div>
-      <footer><nav><button type="button" class="mm-back"><kbd>Échap</kbd><span>Retour</span></button></nav></footer>
-    </section>
-    <section class="mm-page hidden" data-panel="stats">
-      <header><h2>Statistiques</h2><i></i></header>
       <div class="mm-body"></div>
       <footer><nav><button type="button" class="mm-back"><kbd>Échap</kbd><span>Retour</span></button></nav></footer>
     </section>
@@ -35768,6 +35762,7 @@ const FAIT = {
   examiner: ['explorer', 'gant', 'Parler, ouvrir, prendre', 'Quand la touche s\'affiche en bas de l\'écran. Pêcher, creuser, miner aussi.'],
   inventaire: ['explorer', 'sac', 'Inventaire', 'Ton équipement, tes bonus, ta besace.'],
   quetes: ['explorer', 'parchemin', 'Quêtes', 'Où tu en es, et à qui parler. Une quête suivie reste affichée à l\'écran.'],
+  photo: ['explorer', 'photo', 'Appareil photo', 'Le jeu se fige : tu cadres, et tu gardes l\'image.', (g) => g.besace?.hasTool('photo')],
   carte: ['explorer', 'carte', 'Grande carte', 'Ce que tu as déjà exploré.'],
   surcarte: ['explorer', 'minicarte', 'Carte par-dessus l\'écran', 'La montrer ou la cacher, dans les donjons.'],
   coffre: ['objets', 'coffre', 'Envoyer au coffre', 'Dans l\'inventaire, la souris sur un objet du sac : le télé-coffre l\'envoie chez toi.', (g) => g.sac?.rang('telecoffre')],
@@ -45508,7 +45503,7 @@ export const ROOMS = {
   cave: { name: 'Cave à vin', adds: 'une cave à vin', level: 3, at: [-220, 28], from: 'home', go: '[E] Descendre à la cave' },
   etage: { name: 'Étage', adds: 'un étage (ta chambre et une chambre d\'amis)', level: 4, at: [-220, 48], from: 'home', go: "[E] Monter à l'étage" },
   bureau: { name: 'Bureau', adds: 'un bureau à l\'étage', level: 5, at: [-260, 8], from: 'etage', go: '[E] Entrer dans le bureau' },
-  trophees: { name: 'Salle des trophées', adds: 'une salle des trophées', level: 6, at: [-260, 28], from: 'home', go: '[E] Entrer dans la salle des trophées' },
+  trophees: { name: 'Salle des succès', adds: 'une salle pour tes succès', level: 6, at: [-260, 28], from: 'home', go: '[E] Entrer dans la salle des succès' },
 };
 export const ROOM_ORDER = ['cuisine', 'cave', 'etage', 'bureau', 'trophees'];
 
@@ -45563,18 +45558,6 @@ export const BARRELS = [0, 0, 0, 3, 4, 5, 6];
 
 export const CAVISTE = { name: 'Caviste', hire: 200, wage: 20 };
 export const CELLAR = { fruit: 72 };
-
-
-
-export const TROPHIES = [
-  { name: 'Le crâne couronné', text: "Rapporté des Catacombes. La couronne n'est pas à sa taille ; elle ne l'a jamais été." },
-  { name: "L'œuf du Dragon", text: "Encore tiède, des années après. Personne ne s'assied trop près." },
-  { name: 'Le cœur de grès', text: 'Arraché aux Gorges. Par temps de pluie, la mousse y repousse.' },
-  { name: 'Le bras du Kraken', text: "Séché, salé, cloué sur son socle. Les soirs de marée, il se resserre d'un doigt." },
-  { name: "Le laurier de l'arène", text: "Gagné dans la Cité de l'Orage, sous les cris. Quelques feuilles sentent encore la foudre." },
-  { name: "L'anneau de l'Éclipse", text: "Le disque noir et son cercle d'or. Il ne fait pas d'ombre : il en prend." },
-  { name: 'La dernière étoile', text: 'Elle éclairait le Vaisseau de Lumière. Elle a choisi de rentrer avec toi.' },
-];
 
 
 
@@ -46846,6 +46829,8 @@ export const TOOLS = {
     desc: 'Elle se déplie très haut. Sans elle, on ne remonte pas de la mine sous les Catacombes.' },
   caoutchouc: { name: 'Bottes en caoutchouc', icon: 'caoutchouc', price: 1200, chez: 'nova', 
     desc: "La foudre passe à côté : ses coups ne te font plus rien. Pour les jours d'orage en armure de cuivre." },
+  photo: { name: 'Appareil photo', icon: 'photo', price: 250, chez: 'nova', 
+    desc: '{photo} : tout se fige, tu tournes autour, tu choisis la lumière et le cadre, et tu gardes l\'image.' },
 };
 
 
@@ -80972,7 +80957,7 @@ DIALOGS.hiba = {
 import * as THREE from 'three';
 import { RES } from './data/resources.js';
 import { resIcon, resSprite } from './resources.js';
-import { MEALS, WINES, WINE_ORDER, AGES, BARRELS, TROPHIES, bonusText, wineId } from './data/home.js';
+import { MEALS, WINES, WINE_ORDER, AGES, BARRELS, bonusText, wineId } from './data/home.js';
 import { meal } from './meal.js';
 import { Cellier } from './cellier.js';
 import { puffTex } from './smoke.js';
@@ -81120,7 +81105,6 @@ export class HomeLife {
     if (s.kind === 'tonneau') { const me = this; return { town: 'tonneau', i: s.i, pos: s.pos, get label() { return me.caskLabel(s.i); } }; }
     if (s.kind === 'cellier') return { town: 'cellier', pos: s.pos, label: '[E] Ouvrir le registre de la cave' };
     if (s.kind === 'comptes') return { town: 'comptes', pos: s.pos, label: '[E] Relire mes comptes' };
-    if (s.kind === 'trophee') return { town: 'trophee', i: s.i, pos: s.pos, label: `[E] ${this.here?.won?.[s.i] ? TROPHIES[s.i].name : 'Socle sous sa housse'}` };
     return null;
   }
   use(spot) {
@@ -81128,7 +81112,6 @@ export class HomeLife {
     else if (spot.town === 'tonneau') this.openCask(spot.i);
     else if (spot.town === 'cellier') this.cellier.window();
     else if (spot.town === 'comptes') this.g.ledger?.open(null, null, true);
-    else if (spot.town === 'trophee') { const T = TROPHIES[spot.i]; this.say(this.here?.won?.[spot.i] ? `<b>${T.name}</b><br>${T.text}` : `Niveau ${spot.i + 1}. La plaque attend d'être gravée, et le socle, son trophée : termine ce niveau.`, 5600); }
   }
 
   
@@ -81159,6 +81142,7 @@ export class HomeLife {
 
 
 
+import { grande, tableau } from './succes/tableau.js';
 import * as THREE from 'three';
 import { KIT } from './hamlet.js';
 import { TOWN_ROOMS, homeKit, pic, parquetTex, panel, SEPT, lvl } from './townRooms.js';
@@ -81312,6 +81296,7 @@ function etage(I, G, R) {
   if (L === 6) { 
     const z = zb + 2.1, v = flatCol(0x6e1a3a, 0.3); for (const a of [-0.88, 0.88]) cy(M.wood, 0.05, 0.06, 2.35, bxl + a, 0, z - 1.3, 6); bx(v, 1.95, 0.22, 0.9, bxl, 2.3, z - 0.95, null, 0.03); bx(gold, 1.97, 0.05, 0.92, bxl, 2.28, z - 0.95, null, 0.004); for (const s of [-1, 1]) bx(v, 0.2, 1.9, 0.16, bxl + s * 0.86, 0.4, z - 1.16, [0, 0, s * 0.03], 0.03);
   }
+  { const m = tableau(), x = L === 6 ? xl + 6.95 : bxl; m.position.set(x, L === 6 ? 1.8 : 2.05, zb + 0.17); G.add(m); spots.push({ kind: 'medailles', x: L === 6 ? x : xl + 2.75, z: zb + 1.35 }); } 
   tapis(xl + 3.2, zb + 3, 2.25, 1.5, red); bx(M.wood, 0.5, 0.52, 0.46, xl + 2.75, 0, zb + 0.6); T.cierge(xl + 2.66, 0.52, zb + 0.52, 0.22, 0.04); T.pile(xl + 2.86, 0.52, zb + 0.68, 2, 3); I.rect(R, xl + 2.75, zb + 0.6, 0.5, 0.5);
   I.pane(G, R, xl + 3.75); const ax = xl + 5.25; armoire(ax, 1.15);
   if (L < 5) { put(new THREE.PlaneGeometry(0.72, 1.08), mirror(), ax + 1.15, 1.75, zb + 0.14); I.plant(G, R, ax + 1.2, zb + 0.6, 0.75); } else spots.push(passage(p - 1.2, 'bureau'));
@@ -81372,43 +81357,18 @@ const etendard = (k) => pic('etendard' + k, 14, 30, (g) => {
   for (let x = 0; x < 14; x++) px(g, x, 26, x < 1 || x > 12 ? P[0] : P[1], 1, Math.max(0, 4 - Math.round(Math.abs(x - 6.5) * 0.6)));
   S.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') px(g, 3 + x, 8 + y, P[2]); })); px(g, 2, 3, P[2], 10, 1); px(g, 2, 20, P[2], 10, 1);
 }, 0x707070);
-const RELICS = [
-  (K, x, y, z) => { 
-    const { cy, bx, gold, put } = K, os = flatCol(0xe8e0c8, 0.4), no = flatCol(0x1a1410, 0.1); put(jitter(new THREE.SphereGeometry(0.27, 8, 6), 0.02, 3), os, x, y + 0.36, z); bx(os, 0.3, 0.16, 0.26, x, y + 0.04, z + 0.06, null, 0.015); for (const s of [-1, 1]) put(new THREE.SphereGeometry(0.075, 6, 5), no, x + s * 0.1, y + 0.35, z + 0.22); bx(no, 0.05, 0.07, 0.02, x, y + 0.2, z + 0.25, null, 0); for (let k = 0; k < 3; k++) bx(no, 0.015, 0.09, 0.01, x - 0.07 + k * 0.07, y + 0.05, z + 0.2, null, 0);
-    cy(gold, 0.22, 0.21, 0.1, x, y + 0.52, z, 9, [0.1, 0, 0.14]); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; cy(gold, 0.005, 0.05, 0.15, x + Math.cos(a) * 0.19, y + 0.6 + Math.cos(a) * 0.03, z + Math.sin(a) * 0.19, 4); }
-  },
-  (K, x, y, z) => { 
-    const { cy, put } = K; for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28; cy(flatCol(0x4a3a2c, 0.3), 0.05, 0.06, 0.4, x + Math.cos(a) * 0.24, y - 0.12, z + Math.sin(a) * 0.2, 5, [0, -a, 1.35]); } put(jitter(new THREE.SphereGeometry(0.28, 9, 8), 0.015, 5), flatCol(0x5a1a14, 0.34), x, y + 0.42, z).scale.y = 1.32;
-    for (let k = 0; k < 16; k++) { const a = k * 2.4, h = -0.24 + k / 16 * 0.5, r = 0.27 * Math.sqrt(Math.max(0.1, 1 - (h / 0.37) ** 2)); put(new THREE.OctahedronGeometry(0.05), k % 4 ? flatCol(0x8a2a1a, 0.4) : glowCol(0xff8a30), x + Math.cos(a) * r, y + 0.42 + h, z + Math.sin(a) * r); }
-  },
-  (K, x, y, z) => { 
-    const { put } = K; put(jitter(new THREE.DodecahedronGeometry(0.34, 0), 0.05, 7), flatCol(0xb8905a, 0.32), x, y + 0.34, z); for (const [a, b, c, s] of [[-0.18, 0.56, 0.1, 0.14], [0.1, 0.62, -0.02, 0.17], [0.24, 0.42, 0.14, 0.1], [-0.24, 0.3, 0.18, 0.09]]) put(jitter(new THREE.SphereGeometry(s, 6, 4), 0.02, Math.round(a * 50)), flatCol(0x5a8a3c, 0.32), x + a, y + b, z + c).scale.y = 0.55; put(new THREE.OctahedronGeometry(0.1), glowCol(0x9ae07a), x + 0.02, y + 0.34, z + 0.31).scale.y = 1.4;
-  },
-  (K, x, y, z) => { 
-    const { put } = K, m = flatCol(0x6a3468, 0.32), v = flatCol(0xc88aa8, 0.4); for (let k = 0; k < 18; k++) { const t = k / 17, a = t * 5.4, r = 0.3 * (1 - t * 0.62), s = 0.14 * (1 - t * 0.72), X = x + Math.cos(a) * r, Y = y + 0.1 + t * 0.62, Z = z + Math.sin(a) * r * 0.75; put(new THREE.SphereGeometry(s, 7, 5), m, X, Y, Z); if (k % 2 === 0) put(new THREE.SphereGeometry(s * 0.42, 5, 4), v, X + Math.cos(a) * s * 0.8, Y, Z + Math.sin(a) * s * 0.8 + 0.02); }
-  },
-  (K, x, y, z) => { 
-    const { bx, put, gold } = K; bx(flatCol(0x6a2a7a, 0.34), 0.62, 0.16, 0.5, x, y, z, null, 0.04); for (const s of [-1, 1]) for (let k = 0; k < 8; k++) { const a = -Math.PI / 2 + s * (0.2 + k * 0.33), l = put(new THREE.OctahedronGeometry(0.085), k % 2 ? gold : flatCol(0xf0d880, 0.6), x + Math.cos(a) * 0.25, y + 0.45 + Math.sin(a) * 0.25, z + 0.04 + (k % 2) * 0.05, [0, 0, a + s * 0.7]); l.scale.set(0.5, 1.2, 0.4); } for (const s of [-1, 1]) bx(flatCol(0xc8382a, 0.4), 0.05, 0.16, 0.02, x + s * 0.05, y + 0.1, z + 0.12, [0, 0, s * 0.3], 0);
-  },
-  (K, x, y, z) => { 
-    const { put, cy, dark, gold } = K; cy(dark, 0.06, 0.16, 0.14, x, y, z, 8); put(new THREE.CircleGeometry(0.26, 20), flatCol(0x0c0612, 0.1), x, y + 0.45, z + 0.01); put(new THREE.TorusGeometry(0.28, 0.035, 5, 22), glowCol(0xffc860), x, y + 0.45, z); for (let k = 0; k < 12; k++) { const a = k / 12 * 6.28; put(new THREE.ConeGeometry(0.03, k % 2 ? 0.1 : 0.18, 4), k % 2 ? gold : glowCol(0xf07ab0), x + Math.cos(a) * 0.37, y + 0.45 + Math.sin(a) * 0.37, z, [0, 0, a - Math.PI / 2]); }
-  },
-  (K, x, y, z) => { 
-    const { put, cy, steel } = K; cy(steel, 0.1, 0.2, 0.12, x, y, z, 8); put(new THREE.OctahedronGeometry(0.16), glowCol(0xf4f0ff), x, y + 0.46, z).scale.y = 1.5; put(new THREE.OctahedronGeometry(0.13), glowCol(0xb8c8ff), x, y + 0.46, z, [0, 0, Math.PI / 2]).scale.y = 1.9; for (const r of [0, 1, 2]) put(new THREE.TorusGeometry(0.33, 0.014, 4, 24), steel, x, y + 0.46, z, [r * 1.05, r * 0.7, 0]);
-  },
-];
 function trophees(I, G, R) {
-  const K = homeKit(I, G, R), { T, M, H, zb, zf, bx, put, gold, mannequin, big, paper, tapis } = K, spots = [], won = R.won ?? [], cloth = flatCol(0x9a948a, 0.28);
+  const K = homeKit(I, G, R), { T, M, H, zb, zf, bx, put, gold, mannequin, big, paper, tapis } = K, spots = [], cloth = flatCol(0x9a948a, 0.28);
   const wall = paper('Trophees', ['#5a2028', '#62262e', '#6a2c34'], '#b08838', 'star', 469), floor = big('parquet', parquetTex, 453), marble = memo('hr.marbre', () => lit(stoneTex(['#8a8274', '#b0a898', '#bcb4a4', '#c8c0b0', '#d8d0c0'], 471), 0.26));
   T.lambris(panel());
   for (let k = 0; k < 7; k++) {
     const x = (k - 3) * 2.02, z = zb + 1.35 + (k % 2 ? 0.28 : 0); T.hang(etendard(k), 0.82, 1.75, x, 2.12, 0.16); bx(M.wood, 1, 0.06, 0.06, x, 2.99, zb + 0.18, null, 0.004);
     I.shadow(G, x + 0.04, z + 0.14, 0.75, 0.62); bx(marble, 0.96, 0.14, 0.86, x, 0, z, null, 0.012); bx(marble, 0.72, 0.66, 0.64, x, 0.14, z, null, 0.012); bx(marble, 0.9, 0.11, 0.8, x, 0.8, z, null, 0.012); bx(gold, 0.46, 0.17, 0.03, x, 0.38, z + 0.33, null, 0.003); for (let q = 0; q < 2; q++) bx(flatCol(0x6a4a14, 0.2), 0.32, 0.02, 0.01, x, 0.44 + q * 0.05, z + 0.35, null, 0);
-    if (won[k]) RELICS[k](K, x, 0.91, z);
+    const med = grande(k); if (med) { med.position.set(x, 1.45, z + 0.02); med.rotation.x = -0.72; G.add(med); bx(gold, 0.5, 0.1, 0.22, x, 0.91, z, null, 0.006); }
     else { 
       H.add(G, jitter(new THREE.SphereGeometry(0.34, 9, 7, 0, Math.PI * 2, 0, Math.PI / 2), 0.03, k + 11), cloth, x, 0.98, z).scale.set(1, 1.5, 0.95); bx(cloth, 0.94, 0.16, 0.84, x, 0.86, z, null, 0.03); for (let q = 0; q < 5; q++) { const d = h3(k, q, 1, 1) * 0.16; bx(cloth, 0.16, 0.14 + d, 0.04, x - 0.36 + q * 0.18, 0.76 - d, z + 0.42, null, 0.02); }
     }
-    I.rect(R, x, z, 0.96, 0.86); spots.push({ kind: 'trophee', i: k, x, z: z + 1.1 });
+    I.rect(R, x, z, 0.96, 0.86); spots.push({ kind: 'medailles', x, z: z + 1.1 });
   }
   tapis(0, 1.15, 13, 1.75, ['#2a0e12', '#c89838', '#6e1a22', '#d8b070', '#5e161e']);
   for (const s of [-1, 1]) { mannequin(s * (R.W / 2 - 0.85), 0.2); T.candelabre(s * (R.W / 2 - 0.9), 1.75, 1.45, 3); T.banc(s * 3.4, zf - 1.15, 2.3, s + 4); I.plant(G, R, s * (R.W / 2 - 0.8), zf - 0.9, 0.95); }
@@ -83338,7 +83298,6 @@ export class Interiors {
 }
 
 
-import { dessine as pageSucces, touche as toucheSucces } from './succes/page.js';
 import { dessine as pageBestiaire, touche as toucheBestiaire } from './bestiaire/page.js';
 import { dessine as pageStats } from './statistiques/page.js';
 import { spriteURL } from './sprites.js';
@@ -83402,6 +83361,9 @@ const ARMOR_GHOST = (sheet) => `assets/case-armour/frames/${sheet}_fer_2`;
 const GHOST = { melee: WEAPONS.epee.sprite, ranged: WEAPONS.arc.sprite, ...Object.fromEntries(Object.entries(ARMOR_SLOTS).map(([k, s]) => [k, ARMOR_GHOST(s.sheet)])) };
 
 
+const HEROS = ['perso', 'bestiaire', 'stats'];
+
+
 
 
 export class InventoryUI {
@@ -83420,12 +83382,13 @@ export class InventoryUI {
     document.getElementById('genssheet').addEventListener('click', (e) => this.game.gens.click(e)); 
     this.decore();
     
-    for (const b of this.root.querySelectorAll('.inv-tab')) b.addEventListener('click', () => this.setTab(b.dataset.tab));
+    for (const b of this.root.querySelectorAll('.inv-tab')) b.addEventListener('click', () => this.setTab(b.dataset.tab === 'perso' ? this.heros ?? 'perso' : b.dataset.tab));
+    for (const b of this.root.querySelectorAll('[data-soustab]')) b.addEventListener('click', () => this.setTab(b.dataset.soustab));
     window.addEventListener('keydown', (e) => {
       if (!this.isOpen) return;
       if (this.listening) return;
       if (!e.repeat && this.tab === 'equip' && this.binds.map.jeter.includes(e.code)) return this.jette(); if (!e.repeat && this.tab === 'equip' && this.binds.map.coffre.includes(e.code) && this.game.sac?.tele.a) return this.auCoffre();
-      if (e.code === 'Digit1') this.setTab('equip'); else if (e.code === 'Digit2') this.setTab('perso'); else if (e.code === 'Digit3') this.setTab('besace'); else if (e.code === 'Digit4') this.setTab('succes'); else if (e.code === 'Digit5' && this.staff) this.setTab('gens'); else if (e.code === 'Digit6') this.setTab('settings'); else if (e.code === 'Digit7') this.setTab('bestiaire'); else if (this.tab === 'bestiaire' && toucheBestiaire(e.code)) e.preventDefault(); else if (e.code === 'Digit8') this.setTab('stats'); else if (this.tab === 'quetes' && this.game.journal.touche(e.code) || this.tab === 'succes' && toucheSucces(e.code)) e.preventDefault();
+      if (e.code === 'Digit1') this.setTab('equip'); else if (e.code === 'Digit2') { if (!e.repeat) this.setTab(HEROS.includes(this.tab) ? HEROS[(HEROS.indexOf(this.tab) + 1) % HEROS.length] : this.heros ?? 'perso'); } else if (e.code === 'Digit3') this.setTab('besace'); else if (e.code === 'Digit4' && this.staff) this.setTab('gens'); else if (e.code === 'Digit5') this.setTab('settings'); else if (this.tab === 'bestiaire' && toucheBestiaire(e.code)) e.preventDefault(); else if (this.tab === 'quetes' && this.game.journal.touche(e.code)) e.preventDefault();
     });
     
     this.maj = false; this.vu = null;
@@ -83603,7 +83566,7 @@ export class InventoryUI {
       + groups.map((g) => `<h4 class="kgroup">${g}</h4>` + ACTIONS.filter((a) => a.group === g).map((a) =>
         `<div class="krow"><span>${a.label}</span>${keyBtn(a, 0)}${keyBtn(a, 1)}</div>`).join('')).join('')
       + `<h4 class="kgroup">Non modifiables</h4>`
-      + [['Attaque / dessiner un sort', 'Clic gauche'], ['Tirer, parer, bloquer', 'Clic droit'], ['Fermer, annuler', 'Échap'], ["Onglets de l'inventaire", '1  à  6']]
+      + [['Attaque / dessiner un sort', 'Clic gauche'], ['Tirer, parer, bloquer', 'Clic droit'], ['Fermer, annuler', 'Échap'], ["Onglets de l'inventaire", '1  à  5']]
         .map(([k, v]) => `<div class="krow fixed"><span>${k}</span><em>${v}</em><em></em></div>`).join('')
       + `<button class="kreset" data-reset="keys">Touches par défaut</button>`;
   }
@@ -83623,7 +83586,8 @@ export class InventoryUI {
 
   setTab(tab) { if (this.isOpen && tab !== this.tab) this.game.bruits.joue('interface/onglet', null, { echo: 0 });
     if (tab === 'quetes' && this.tab !== tab) this.avant = this.tab; this.tab = tab;
-    for (const b of this.root.querySelectorAll('.inv-tab')) b.classList.toggle('on', b.dataset.tab === tab);
+    for (const b of this.root.querySelectorAll('.inv-tab')) b.classList.toggle('on', b.dataset.tab === (HEROS.includes(tab) ? 'perso' : tab));
+    if (HEROS.includes(tab)) this.heros = tab; this.root.querySelector('.inv-sous').classList.toggle('hidden', !HEROS.includes(tab)); for (const b of this.root.querySelectorAll('[data-soustab]')) b.classList.toggle('on', b.dataset.soustab === tab);
     for (const p of this.root.querySelectorAll('.inv-page')) p.classList.toggle('hidden', p.dataset.page !== tab);
     this.selected = null; this.pinned = false; this.listening = null; this.hideTip();
     if (tab === 'gens') this.game.gens.enter();
@@ -83864,7 +83828,6 @@ export class InventoryUI {
     }
     if (this.tab === 'gens') this.game.gens.page(document.getElementById('genssheet'));
     if (this.tab === 'quetes') this.game.journal.page();
-    if (this.tab === 'succes') pageSucces(document.getElementById('succesfeuille'), this.game);
     if (this.tab === 'bestiaire') pageBestiaire(document.getElementById('bestiairefeuille'), this.game);
     if (this.tab === 'stats') pageStats(document.getElementById('statsfeuille'), this.game);
     const ammoLbl = this.root.querySelector('.ds-ammo small'); if (ammoLbl) { ammoLbl.textContent = this.binds.labelOf('munition'); ammoLbl.dataset.bulleTitre = `Touche ${this.binds.labelOf('munition')}`; ammoLbl.dataset.bulle = 'Change de munition en plein combat.'; }
@@ -85924,8 +85887,6 @@ export default {
   "Dés du destin : retirer les bonus d'une arme": "Dice of fate: remove a weapon's bonuses",
   "Bonus d'arme restant à choisir (inventaire)": "Weapon bonuses left to choose (inventory)",
   "Moment de la journée": "Time of day",
-  "Bestiaire": "Bestiary",
-  "Statistiques": "Statistics",
   "Fermer": "Close",
   "<!doctype html>": "=",
   "Sevenfall": "=",
@@ -85934,9 +85895,11 @@ export default {
   "Personnage": "Character",
   "Besace": "Satchel",
   "Quêtes": "Quests",
-  "Succès": "Achievements",
   "Mes gens": "My people",
   "Paramètres": "Settings",
+  "Héros": "Hero",
+  "Bestiaire": "Bestiary",
+  "Statistiques": "Statistics",
   "Sac": "Bag",
   "Jeter": "Drop",
   "Caractéristiques": "Stats",
@@ -85957,6 +85920,7 @@ export default {
   "Retour": "Return",
   "Mode test": "Test mode",
   "Jouer": "Play",
+  "Succès": "Achievements",
   "Fond du menu": "Menu background",
   "Crédits": "Credits",
   "Se connecter à Patch": "Sign in to Patch",
@@ -87681,6 +87645,8 @@ export default {
   "Inventaire": "Inventory",
   "Ton équipement, tes bonus, ta besace.": "Your equipment, your bonuses, your satchel.",
   "Où tu en es, et à qui parler. Une quête suivie reste affichée à l'écran.": "Where you stand, and who to talk to. A tracked quest stays on screen.",
+  "Appareil photo": "Camera",
+  "Le jeu se fige : tu cadres, et tu gardes l'image.": "The game freezes: frame your shot and keep the picture.",
   "Grande carte": "Large map",
   "Ce que tu as déjà exploré.": "What you've already explored.",
   "Carte par-dessus l'écran": "Map overlay",
@@ -90366,9 +90332,9 @@ export default {
   "Bureau": "Study",
   "un bureau à l'étage": "a study upstairs",
   "Entrer dans le bureau": "Enter the study",
-  "Salle des trophées": "Trophy room",
-  "une salle des trophées": "a trophy room",
-  "Entrer dans la salle des trophées": "Enter the trophy room",
+  "Salle des succès": "Achievement Hall",
+  "une salle pour tes succès": "a hall for your achievements",
+  "Entrer dans la salle des succès": "Enter the achievement hall",
   "+{0} de vie maximum": "+{0} max health",
   "{0} de dégâts": "{0} damage",
   "{0} dégâts": "{0} damage",
@@ -90397,20 +90363,6 @@ export default {
   "Épicé, presque un pain chaud.": "Spiced, almost a warm loaf.",
   "L'automne entier, en bouteille.": "All of autumn, in a bottle.",
   "Caviste": "Cellarman",
-  "Le crâne couronné": "The Crowned Skull",
-  "Rapporté des Catacombes. La couronne n'est pas à sa taille ; elle ne l'a jamais été.": "Brought back from the Catacombs. The crown isn't his size; it never was.",
-  "L'œuf du Dragon": "The Dragon's Egg",
-  "Encore tiède, des années après. Personne ne s'assied trop près.": "Still warm, years later. Nobody sits too close.",
-  "Le cœur de grès": "The Sandstone Heart",
-  "Arraché aux Gorges. Par temps de pluie, la mousse y repousse.": "Torn out of the Gorges. When it rains, the moss grows back.",
-  "Le bras du Kraken": "The Kraken's Arm",
-  "Séché, salé, cloué sur son socle. Les soirs de marée, il se resserre d'un doigt.": "Dried, salted, nailed to its pedestal. On high-tide evenings, it tightens by a finger's width.",
-  "Le laurier de l'arène": "The Laurel of the Arena",
-  "Gagné dans la Cité de l'Orage, sous les cris. Quelques feuilles sentent encore la foudre.": "Won in the Storm City, to the roar of the crowd. A few leaves still smell of lightning.",
-  "L'anneau de l'Éclipse": "The Ring of the Eclipse",
-  "Le disque noir et son cercle d'or. Il ne fait pas d'ombre : il en prend.": "The black disc and its golden circle. It doesn't cast shadows: it takes them.",
-  "La dernière étoile": "The Last Star",
-  "Elle éclairait le Vaisseau de Lumière. Elle a choisi de rentrer avec toi.": "It lit the Ship of Light. It chose to come home with you.",
   
   "Haillons": "Rags",
   "Cotte de mailles": "Chain mail",
@@ -91126,6 +91078,7 @@ export default {
   "Elle se déplie très haut. Sans elle, on ne remonte pas de la mine sous les Catacombes.": "It unfolds very high. Without it, there's no climbing back out of the mine beneath the Catacombs.",
   "Bottes en caoutchouc": "Rubber boots",
   "La foudre passe à côté : ses coups ne te font plus rien. Pour les jours d'orage en armure de cuivre.": "Lightning misses you: its strikes no longer do anything to you. For stormy days in copper armor.",
+  ": tout se fige, tu tournes autour, tu choisis la lumière et le cadre, et tu gardes l'image.": ": everything freezes. Move around, pick the light and the frame, and keep the picture.",
   
   "Carquois multiples": "Multiple quivers",
   "Les flèches et les carreaux vont dans leurs carquois, même sans l'arme en main : ils ne prennent plus de case.": "Arrows and bolts go into their quivers, even without the weapon in hand: they no longer take up slots.",
@@ -93827,8 +93780,6 @@ export default {
   "À table !": "Dinner's ready!",
   "Ouvrir le registre de la cave": "Open the cellar ledger",
   "Relire mes comptes": "Go over my accounts",
-  "Socle sous sa housse": "Covered pedestal",
-  "Niveau {0}. La plaque attend d'être gravée, et le socle, son trophée : termine ce niveau.": "Level {0}. The plaque is waiting for its engraving, and the pedestal for its trophy: clear this level.",
   "Cave : {0}, à tirer quand tu veux": "Cellar: {0}, ready to bottle whenever you like",
   
   "Etage": "=",
@@ -94833,21 +94784,22 @@ export default {
   "trop long": "=",
   
   "Choisir l'étage, la difficulté, l'équipement et l'état de la ville.": "Choose the floor, difficulty, equipment and state of the town.",
-  "Recommencer l’étage": "Restart the floor",
+  "Refaire l’étage": "Restart floor",
   "Depuis le début, avec l’équipement que tu avais en entrant.": "From the start, with the equipment you had when you came in.",
   "Recommencer l’étage ?": "Restart the floor?",
   "Avec l’équipement que tu avais en entrant.": "With the equipment you had when you came in.",
-  "Retour en ville": "Back to town",
   "Le portail te ramènera à cet étage, à refaire.": "The portal will bring you back to this floor, to do over.",
   "Avec tout ce que tu portes.{0}": "With everything you're carrying.{0}",
   "Retour en ville ?": "Back to town?",
   "Tu gardes tout ce que tu portes.{0}": "You keep everything you're carrying.{0}",
+  "Un problème dans le jeu ? Touche {0}, à tout moment.": "Something wrong with the game? Press {0} at any time.",
   "Tu retrouves la ville comme tu l’as laissée.": "You find the town as you left it.",
   "L’épreuve s’arrête là, avec ce que tu as déjà gagné.": "The trial stops here, with what you have already earned.",
-  "Menu principal": "Main menu",
+  "Quitter": "Leave",
   "Tu reprendras ici, en ville.": "You'll pick up here, in town.",
   "Cet étage sera à refaire.": "You'll have to do this floor over.",
   "Retour au menu ?": "Back to the menu?",
+  "Menu principal": "Main menu",
   "Navigateur plein : la partie ne s’enregistre plus. Mets-la dans un fichier.": "Browser storage full: the game is no longer being saved. Put it in a file.",
   "Ce navigateur bloque les sauvegardes : tout sera perdu en fermant la page.": "This browser blocks saves: everything will be lost when you close the page.",
   "Compte Patch injoignable : la partie reste ici, envoi au prochain lancement.": "Patch account unreachable: the game stays here, to be sent next time you launch.",
@@ -95516,6 +95468,7 @@ export default {
   "Copiée": "Copied",
   "Enregistrée": "Saved",
   "Refusé": "Refused",
+  "Il te faut un appareil photo : Nova en vend un, dans son atelier.": "You need a camera: Nova sells one in her workshop.",
   
   "Couperet": "Falling blade",
   
@@ -97302,7 +97255,6 @@ export default {
   "Vers la gauche": "Left",
   "Vers la droite": "Right",
   "Parcourir": "Look around",
-  "Quitter": "Leave",
   
   "Un ver rôde ici.": "A worm is prowling here.",
   "Le lasso, vite !": "The lasso, quick!",
@@ -97398,7 +97350,6 @@ export default {
   "tout effacer": "erase everything",
   "recompter mes sauvegardes": "recount my saves",
   "Armes {0}": "Weapons {0}",
-  "Héros": "Hero",
   "Sauvegarde {0}": "Save {0}",
   "Artéfacts portés": "Equipped artifacts",
   "inchangée : {0} pièce{1}": "unchanged: {0} coin{1?s}",
@@ -97417,6 +97368,7 @@ export default {
   "Ma maison · {0}": "My house · {0}",
   "Lire le panneau": "Read the sign",
   "Dormir": "Sleep",
+  "Regarder mes succès": "View my achievements",
   "Ouvrir le coffre": "Open the chest",
   "Dormir · lit des voyageurs": "Sleep · travelers' bed",
   "Examiner le lit": "Examine the bed",
@@ -106060,7 +106012,7 @@ import { COURSE, REPERTOIRE, QUI, PORTRAIT, COURSIER } from '../data/livraison.j
 
 const num = (n) => Math.round(n).toLocaleString('fr-FR').replace(/ | /g, ' '), tire = (l) => l[Math.floor(Math.random() * l.length)], im = (src, cls = '') => `<img src="${src}" alt=""${cls ? ` class="${cls}"` : ''}>`;
 const MAT = {}, materiel = (id) => (MAT[id] ??= gearIcon(id).image.toDataURL());
-const OUTIL = { canne: 'Canne', filet: 'Filet', pelle: 'Pelle', pioche: 'Pioche', lasso: 'Lasso', detecteur: 'Détecteur', bottes: 'Bottes à ressorts', echelle: 'Échelle', caoutchouc: 'Caoutchouc' };
+const OUTIL = { canne: 'Canne', filet: 'Filet', pelle: 'Pelle', pioche: 'Pioche', lasso: 'Lasso', detecteur: 'Détecteur', bottes: 'Bottes à ressorts', echelle: 'Échelle', caoutchouc: 'Caoutchouc', photo: 'Appareil photo' };
 const FAMILLES = Object.entries(SHOP.ammo).map(([nom, l]) => [nom, Object.keys(l)]);
 
 const CSS = `
@@ -106150,7 +106102,7 @@ export class Repertoire {
     if (rayon === 'outils') return Object.entries(TOOLS).filter(([, T]) => (T.chez ?? 'elfe') === who).map(([id, T]) => art({ cle: `outil:${id}`, q: { t: 'outil', id }, img: im(toolIcon(id)), nom: OUTIL[id] ?? T.name, titre: T.name, dit: `<p>${T.desc}</p><p>À toi pour toujours.</p>`, eu: B?.hasTool(id) }));
     if (rayon === 'potions') return [art({ cle: 'potion', q: { t: 'potion' }, img: im(spriteURL('flask_big_red')), nom: 'Potion', dit: `Rend ${Math.round(POTION.heal * 100)} % de ta vie.` })];
     if (rayon === 'recharge') { const S = L.combi(), un = (t, k, nom, ic, dit) => art({ cle: `${t}:${k}`, q: { t, k }, img: im(materiel(ic)), nom, dit, eu: !L.reste({ t, k }), rien: t === 'plein' ? 'Pleins' : 'Au maximum' }); return [un('plein', 'cans', 'Jerrican plein', 'fuel', `Contre un vide. Tu en as <b>${S.emptyC}</b> à remplir.`), un('plein', 'bottles', 'Bombonne pleine', 'o2', `Contre une vide. Tu en as <b>${S.emptyB}</b> à remplir.`), un('neuf', 'cans', 'Un jerrican de plus', 'fuel', 'Livré plein, à toi pour toujours.'), un('neuf', 'bottles', 'Une bombonne de plus', 'o2', 'Livrée pleine, à toi pour toujours.')]; }
-    if (rayon === 'materiel') { const S = L.combi(); return [art({ cle: 'batterie', q: { t: 'batterie' }, img: im(resIcon('batterie')), nom: 'Batterie', dit: BATTERIES.batterie.desc, eu: !L.reste({ t: 'batterie' }), rien: 'Au maximum' }), art({ cle: 'outil:caoutchouc', q: { t: 'outil', id: 'caoutchouc' }, img: im(toolIcon('caoutchouc')), nom: 'Caoutchouc', titre: TOOLS.caoutchouc.name, dit: TOOLS.caoutchouc.desc, eu: B?.hasTool('caoutchouc') }), art({ cle: 'gant:tel', q: { t: 'gant', id: 'tel' }, img: im(materiel('tel')), nom: 'Téléphone', titre: TEL.nom, dit: TEL.desc.replace('{appeler}', `<b>${g.input.binds.labelOf('appeler')}</b>`), eu: S.has.has('tel') }),
+    if (rayon === 'materiel') { const S = L.combi(); return [art({ cle: 'batterie', q: { t: 'batterie' }, img: im(resIcon('batterie')), nom: 'Batterie', dit: BATTERIES.batterie.desc, eu: !L.reste({ t: 'batterie' }), rien: 'Au maximum' }), art({ cle: 'outil:caoutchouc', q: { t: 'outil', id: 'caoutchouc' }, img: im(toolIcon('caoutchouc')), nom: 'Caoutchouc', titre: TOOLS.caoutchouc.name, dit: TOOLS.caoutchouc.desc, eu: B?.hasTool('caoutchouc') }), art({ cle: 'outil:photo', q: { t: 'outil', id: 'photo' }, img: im(toolIcon('photo')), nom: 'Appareil photo', titre: TOOLS.photo.name, dit: TOOLS.photo.desc.replace('{photo}', `<b>${g.input.binds.labelOf('photo')}</b>`), eu: B?.hasTool('photo') }), art({ cle: 'gant:tel', q: { t: 'gant', id: 'tel' }, img: im(materiel('tel')), nom: 'Téléphone', titre: TEL.nom, dit: TEL.desc.replace('{appeler}', `<b>${g.input.binds.labelOf('appeler')}</b>`), eu: S.has.has('tel') }),
       ...Object.entries(TENUES).map(([id, T]) => art({ cle: `tenue:${id}`, q: { t: 'tenue', id }, img: im(tenue(id).toDataURL()), nom: T.court, titre: T.nom, dit: T.desc, eu: S.tenues.has(id) }))]; }
     return [];
   }
@@ -113454,7 +113406,6 @@ import { pico } from './data/icones.js';
 import { bulle } from './bulle.js';
 import { ouvre as signaleProbleme } from './signale.js';
 import { dessine as pageSucces, touche as toucheSucces } from './succes/page.js';
-import { dessine as pageStats } from './statistiques/page.js';
 import { Fond, debloques, signale, touche as toucheFonds, page as pageFonds } from './fonds/index.js';
 
 const FLECHES = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite' }, MARCHE = { KeyW: 'haut', KeyS: 'bas', KeyA: 'gauche', KeyD: 'droite' };
@@ -113529,14 +113480,11 @@ export class GameMenus {
       { label: 'Reprendre', icone: 'jouer', touche: 'Échap', run: () => g.closePause() },
       { label: 'Paramètres', icone: 'mecanisme', demi: true, run: () => g.openSettings('pause') },
       { label: 'Commandes', icone: 'touche', demi: true, run: () => this.open('controls') },
-      { label: 'Succès', icone: 'trophee', demi: true, run: () => this.open('succes') },
-      { label: 'Statistiques', icone: 'barres', demi: true, run: () => this.open('stats') },
-      { label: 'Mode photo', icone: 'photo', touche: g.input.binds.labelOf('photo'), run: () => g.photo.ouvre() },
-      { label: 'Signaler un problème', icone: 'alerte', touche: g.input.binds.labelOf('signaler'), run: signaleProbleme },
-      ...(ville || g.epreuve ? [] : [{ label: 'Recommencer l’étage', icone: 'boucle', dit: 'Depuis le début, avec l’équipement que tu avais en entrant.', run: () => this.confirm('Recommencer l’étage ?', 'Avec l’équipement que tu avais en entrant.', ['Recommencer', () => g.restartFloor()]) },
-      { label: 'Retour en ville', icone: 'maison', dit: `Avec tout ce que tu portes.${fini ? '' : ' Le portail te ramènera à cet étage, à refaire.'}`, run: () => this.confirm('Retour en ville ?', `Tu gardes tout ce que tu portes.${fini ? '' : '<br>Le portail te ramènera à cet étage, à refaire.'}`, ['En ville', () => g.versVille()]) }]),
-      g.epreuve ? { label: 'Abandonner', icone: 'maison', danger: true, dit: 'Tu retrouves la ville comme tu l’as laissée.', run: () => this.confirm('Abandonner ?', 'L’épreuve s’arrête là, avec ce que tu as déjà gagné.', ['Abandonner', () => { g.closePause(); g.epreuve.part(true); }]) }
-        : { label: 'Menu principal', icone: 'partir', danger: true, dit: ville ? 'Tu reprendras ici, en ville.' : 'Cet étage sera à refaire.', run: () => this.confirm('Retour au menu ?', ville ? 'Tu reprendras ici, en ville.' : 'Cet étage sera à refaire.', ['Menu principal', () => g.toMainMenu()]) },
+      ...(ville || g.epreuve ? [] : [{ label: 'Refaire l’étage', icone: 'boucle', demi: true, dit: 'Depuis le début, avec l’équipement que tu avais en entrant.', run: () => this.confirm('Recommencer l’étage ?', 'Avec l’équipement que tu avais en entrant.', ['Recommencer', () => g.restartFloor()]) },
+      { label: 'En ville', icone: 'maison', demi: true, dit: `Avec tout ce que tu portes.${fini ? '' : ' Le portail te ramènera à cet étage, à refaire.'}`, run: () => this.confirm('Retour en ville ?', `Tu gardes tout ce que tu portes.${fini ? '' : '<br>Le portail te ramènera à cet étage, à refaire.'}`, ['En ville', () => g.versVille()]) }]),
+      { label: 'Signaler', icone: 'alerte', demi: true, dit: `Un problème dans le jeu ? Touche ${g.input.binds.labelOf('signaler')}, à tout moment.`, run: signaleProbleme },
+      g.epreuve ? { label: 'Abandonner', icone: 'maison', danger: true, demi: true, dit: 'Tu retrouves la ville comme tu l’as laissée.', run: () => this.confirm('Abandonner ?', 'L’épreuve s’arrête là, avec ce que tu as déjà gagné.', ['Abandonner', () => { g.closePause(); g.epreuve.part(true); }]) }
+        : { label: 'Quitter', icone: 'partir', danger: true, demi: true, dit: ville ? 'Tu reprendras ici, en ville.' : 'Cet étage sera à refaire.', run: () => this.confirm('Retour au menu ?', ville ? 'Tu reprendras ici, en ville.' : 'Cet étage sera à refaire.', ['Menu principal', () => g.toMainMenu()]) },
     ]);
   }
   visible() { return !this.root.classList.contains('hidden') || !this.pauseEl.classList.contains('hidden'); }
@@ -113584,13 +113532,14 @@ export class GameMenus {
     if (name === 'controls') ouvreCommandes(p.querySelector('.mm-body'), this.game);
     if (name === 'credits') this.loadCredits(p.querySelector('.mm-credits'));
     if (name === 'succes') pageSucces(p.querySelector('.mm-body'), this.game);
-    if (name === 'stats') pageStats(p.querySelector('.mm-body'), this.game);
     if (name === 'fonds') pageFonds(p.querySelector('.mm-body'), this.game);
   }
+  
+  depuisJeu(name) { this.game.openPause(); this.open(name); this.direct = true; }
   back() {
-    if (!this.panel) return;
+    if (!this.panel) return; const direct = this.direct; this.direct = false;
     this.panel.classList.add('hidden'); this.panel = null; document.activeElement?.blur?.();
-    this.root.classList.remove('page'); this.pauseEl.classList.remove('page');
+    this.root.classList.remove('page'); this.pauseEl.classList.remove('page'); if (direct && this.game.state === 'pause') this.game.closePause();
   }
   changeKeys() { this.game.inventory.setCat = this.game.manette?.on ? 'manette' : 'commandes'; this.game.openSettings(this.game.state === 'pause' ? 'pause' : 'start'); } 
   refresh() { if (this.panel?.dataset.panel === 'controls') ouvreCommandes(this.panel.querySelector('.mm-body'), this.game); } 
@@ -126930,6 +126879,7 @@ export class Fenetre {
   orage() { 
     const B = this.g.besace, T = TOOLS.caoutchouc, D = BATTERIES.batterie, eu = !!B?.hasTool('caoutchouc'), n = B?.count('batterie') ?? 0, max = n >= MAX_BATTERIES, c = (id, src, nom, dit, bas) => `<article class="nv-carte${this.neuf === id ? ' neuve' : ''}" ${bulle(...dit)}>${im(src)}<h4>${nom}</h4>${bas}</article>`;
     return c('caoutchouc', toolIcon('caoutchouc'), 'Caoutchouc', [`${T.desc}${eu ? '' : this.manque(T.price)}`, T.name], eu ? '<span class="nv-fait">À toi</span>' : this.bouton(T.price, 'outil', 'caoutchouc'))
+      + c('photo', toolIcon('photo'), 'Appareil photo', [`${TOOLS.photo.desc.replace('{photo}', `<b>${this.g.input.binds.labelOf('photo')}</b>`)}${B?.hasTool('photo') ? '' : this.manque(TOOLS.photo.price)}`, TOOLS.photo.name], B?.hasTool('photo') ? '<span class="nv-fait">À toi</span>' : this.bouton(TOOLS.photo.price, 'outil', 'photo'))
       + c('batterie', resIcon('batterie'), `Batterie<small>${n}/${MAX_BATTERIES}</small>`, [`${D.desc}${max ? '' : this.manque(PRIX_BATTERIE)}`, D.name], max ? '<span class="nv-fait">Au maximum</span>' : this.bouton(PRIX_BATTERIE, 'batterie'))
       + c('tel', materiel('tel'), 'Téléphone', [`${TEL.desc.replace('{appeler}', `<b>${this.g.input.binds.labelOf('appeler')}</b>`)}${this.S.has.has('tel') ? '' : this.manque(TEL.prix)}`, TEL.nom], this.S.has.has('tel') ? '<span class="nv-fait">À toi</span>' : this.bouton(TEL.prix, 'tel'));
   }
@@ -129083,6 +129033,7 @@ export class Photo {
     addEventListener('keydown', (e) => this.touche(e), true); addEventListener('keyup', (e) => { if (this.on) { this.touches.delete(e.code); e.stopImmediatePropagation(); } }, true); addEventListener('blur', () => this.touches.clear());
     addEventListener('resize', () => { if (this.on) setTimeout(() => { if (this.on) { this.mesure(); this.cadre(); } }, 0); }); 
   }
+  get eu() { return !!this.g.besace?.hasTool('photo'); }
   peut() { const g = this.g; return !this.on && !g.reloading && !g.finale?.on && !g.voile.attend() && g.player.alive && (g.state === 'playing' || g.state === 'pause'); }
 
   
@@ -129208,7 +129159,7 @@ export class Photo {
   
   touche(e) {
     const g = this.g, I = g.inventory, B = g.input?.binds?.map; if (!B || document.getElementById('signale')) return; const la = B.photo?.includes(e.code) && !I?.listening && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
-    if (!this.on) { if (la && !e.repeat && this.peut() && (g.state === 'playing' || !g.menus.panel && !g.menus.confirmBox)) { e.preventDefault(); e.stopImmediatePropagation(); g.safe(() => this.ouvre()); } return; }
+    if (!this.on) { if (la && !e.repeat && this.peut() && (g.state === 'playing' || !g.menus.panel && !g.menus.confirmBox)) { e.preventDefault(); e.stopImmediatePropagation(); if (this.eu) g.safe(() => this.ouvre()); else if (g.state === 'playing') g.hud.showMessage('<small>Il te faut un appareil photo : Nova en vend un, dans son atelier.</small>', 4200); } return; }
     e.stopImmediatePropagation(); if (/^(Tab|Enter|Space)$/.test(e.code) && !this.el.classList.contains('nu')) return; e.preventDefault(); 
     if (e.repeat) return; if (e.code === 'Escape' || la) return g.safe(() => this.ferme()); if (this.el.classList.contains('nu') && !['haut', 'bas', 'gauche', 'droite'].some((k) => B[k].includes(e.code))) return this.barre(true);
     if (e.code === 'Equal' || e.code === 'NumpadAdd') this.zoome(1); else if (e.code === 'Minus' || e.code === 'NumpadSubtract') this.zoome(-1); else this.touches.add(e.code);
@@ -158099,6 +158050,44 @@ export class Plaque {
 
 
 
+import * as THREE from 'three';
+import { SUCCES } from '../data/succes.js';
+import { tex } from '../artefacts/combatOutils.js';
+import { faits } from './etat.js';
+import { medaille, COTE } from './medaille.js';
+
+const W = 50, H = 34, COL = 6, RANG = 4, METAL = [['#7a3f1c', '#b8683a', '#ffd2a4'], ['#5c667e', '#98a4bc', '#ffffff'], ['#9a6416', '#e8a834', '#fffbe0']], RUBAN = ['#a8323a', '#3a6aa8', '#4a8a4a'];
+const TOILES = [];
+function peint(c) {
+  const x = c.getContext('2d'), r = (k, a, b, w, h) => { x.fillStyle = k; x.fillRect(a, b, w, h); }, F = faits(), L = SUCCES.filter((s) => s.id in F).sort((a, b) => (b.rang ?? 0) - (a.rang ?? 0));
+  r('#1a0f0a', 0, 0, W, H); r('#6a4628', 1, 1, W - 2, H - 2); r('#8a6038', 1, 1, W - 2, 1); r('#4a3020', 1, H - 2, W - 2, 1); r('#2a0e12', 3, 3, W - 6, H - 6);
+  for (let j = 4; j < H - 3; j++) for (let i = 4; i < W - 3; i++) r((i * 7 + j * 13) % 11 < 2 ? '#56161e' : (i + j) % 2 ? '#48121a' : '#4e141c', i, j, 1, 1);
+  for (const [a, b] of [[1, 1], [W - 3, 1], [1, H - 3], [W - 3, H - 3]]) r('#e8b840', a, b, 2, 2);
+  const n = L.length ? Math.max(1, Math.floor(COL * RANG * L.length / SUCCES.length)) : 0;
+  for (let k = 0; k < COL * RANG; k++) {
+    const a = 5 + (k % COL) * 7, b = 5 + Math.floor(k / COL) * 6; if (k >= n) { r('#2a0a10', a + 2, b + 2, 1, 1); continue; } 
+    const M = METAL[L[Math.floor(k * L.length / n)].rang ?? 0]; r(RUBAN[k % 3], a + 1, b, 3, 1); r(M[0], a + 1, b + 1, 3, 4); r(M[0], a, b + 2, 5, 2); r(M[1], a + 1, b + 2, 3, 2); r(M[2], a + 1, b + 2, 1, 1);
+  }
+}
+const plan = (c, w, h) => { const t = tex(c); return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, emissive: 0x707070, emissiveMap: t })); };
+
+
+export function tableau(w = 1.65) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; peint(c); const m = plan(c, w, w * H / W); m.userData.bk = false; TOILES.push({ c, t: m.material.map }); return m;
+}
+export function repeint() { for (const { c, t } of TOILES) { peint(c); t.needsUpdate = true; } }
+
+
+const NIVEAUX = ['premier_etage', 'boss_dragon', 'boss_druide', 'boss_kraken', 'boss_zeus', 'boss_eclipse', 'boss_demiurge'];
+export function grande(k, cote = 1.3) {
+  const s = SUCCES.find((q) => q.id === NIVEAUX[k]); if (!s || !(s.id in faits())) return null;
+  const c = document.createElement('canvas'); c.width = c.height = COTE; const m = plan(c, cote, cote), i = new Image(); m.userData.bk = false;
+  i.onload = () => { c.getContext('2d').drawImage(i, 0, 0); m.material.map.needsUpdate = true; }; i.src = medaille(s.i, s.rang ?? 0, true); return m;
+}
+
+
+
+
 
 
 
@@ -163375,6 +163364,7 @@ if (typeof HTMLCanvasElement !== 'undefined') {
 
 
 
+import { repeint } from './succes/tableau.js';
 import * as THREE from 'three';
 import { readSave, writeSave } from './save.js';
 import { bumpUid, objetSain } from './items.js';
@@ -163383,7 +163373,6 @@ import { TownScene } from './townScene.js';
 import { HOUSES, PLOT_PRICE, ROOMS, ROOM_ORDER, WINE_ORDER } from './data/home.js';
 import { HomeLife, cleanCellar } from './homeLife.js';
 import { cleanVin } from './cellier.js';
-import { loadCleared } from './data/difficulty.js';
 import './homeRooms.js'; 
 import './logis/nain.js'; import './logis/taniere.js'; import './logis/salleNain.js'; 
 import './archerie/piece.js'; 
@@ -163510,8 +163499,8 @@ export class Town {
   }
   
   addRooms(I) {
-    const L = this.s.house, won = loadCleared();
-    ROOM_ORDER.forEach((k, n) => { const D = ROOMS[k]; if (L >= D.level) { try { this.parts[k] = I.build({ kind: `maison_${k}`, part: k, at: D.at, name: D.name, level: L, won: Array.from({ length: 7 }, (_, i) => !!won[i]) }, 4300 + n * 41); } catch (e) { console.warn(`maison : ${k}`, e); } } });
+    const L = this.s.house;
+    ROOM_ORDER.forEach((k, n) => { const D = ROOMS[k]; if (L >= D.level) { try { this.parts[k] = I.build({ kind: `maison_${k}`, part: k, at: D.at, name: D.name, level: L }, 4300 + n * 41); } catch (e) { console.warn(`maison : ${k}`, e); } } });
   }
   
   pass(to, at) { const I = this.g.decor?.interiors, R = this.parts[to], from = this.g.inside; if (!I || !R || !from) return; R.parent = from; R.backAt = at.clone(); I.go(R, R.spawn, null); }
@@ -163528,6 +163517,7 @@ export class Town {
     if (!R) { if (hs?.sign) list.push({ town: 'sign', pos: hs.sign, label: '[E] Lire le panneau' }); }
     else for (const s of R.spots ?? []) {
       if (s.kind === 'bed') list.push({ town: 'bed', pos: s.pos, label: '[E] Dormir' });
+      else if (s.kind === 'medailles') { repeint(); list.push({ town: 'medailles', pos: s.pos, label: '[E] Regarder mes succès' }); }
       else if (s.kind === 'chest') list.push({ town: 'chest', pos: s.pos, label: '[E] Ouvrir le coffre' });
       else if (s.kind === 'passage') { if (this.parts[s.to]) list.push({ town: 'passage', to: s.to, pos: s.pos, label: ROOMS[s.to].go }); }
       else if (s.kind === 'guestbed') list.push({ town: 'guestbed', pos: s.pos, label: this.s.lodging && !this.s.house ? '[E] Dormir · lit des voyageurs' : '[E] Examiner le lit' });
@@ -163538,6 +163528,7 @@ export class Town {
   use(spot) {
     const g = this.g, say = (t) => g.hud.showMessage(`<small>${t}</small>`, 4200);
     if (spot.town === 'sign') say(g.decor.homestead.signText ?? 'Terrain à vendre.');
+    else if (spot.town === 'medailles') g.menus.depuisJeu('succes');
     else if (spot.town === 'chest') { g.bruits?.joue('ville/coffre', null); g.openPanel(g.chestWindow); }
     else if (spot.town === 'nova') g.openPanel(this.nova.fenetre);
     else if (spot.town === 'antiquaire') this.antiquaire.ouvre(spot.onglet);
@@ -163634,6 +163625,7 @@ export class Town {
 import * as THREE from 'three';
 import { KIT } from './hamlet.js';
 import { accroche } from './contrats/trophees.js'; 
+import { tableau } from './succes/tableau.js'; 
 
 const { h3, tex, px, disc, art, stoneTex, plankTex, lit, flatCol, glowCol, memo, jitter, warp, uvWorld, done } = KIT;
 
@@ -164072,6 +164064,7 @@ function home(I, G, R, seed) {
     for (const [x, z, c] of [[-1.1, 1.15], [0.7, 0.65, 0xb8b0a0], [1.3, 1.2], [-2.2, 0.7, 0xb8b0a0]]) I.mug(G, x, 0.85, z, c);
     ways.push(trappe(-6.9, 1.6)); for (const s of [-1, 1]) I.plant(G, R, s * (xr - 0.8), zf - 1, 0.9); I.keg(G, R, 7.6, 1.6, 0.8); I.keg(G, R, 6.5, 1.75, 0.65);
   }
+  if (bed) { const m = tableau(); m.position.set(xl + 1.3, 2.05, zb + 0.2); G.add(m); ways.push({ kind: 'medailles', x: xl + 2.55, z: zb + 1.1 }); }
   accroche(T, R); 
   return { wall, floor, spots: [...(bed ? [{ kind: 'bed', x: bed[0], z: bed[1] }] : []), { kind: 'chest', x: chest[0], z: chest[1] }, ...ways] };
 }
@@ -178937,8 +178930,6 @@ const q0 = (i) => Math.round(i * 7);
 @media (max-width: 1100px) { .bst { grid-template-columns: minmax(0, 1fr) 300px; } .bst-p span { display: none; } }
 
  
-#inventory .inv-tab[data-tab="bestiaire"] .sty { --sty: 24px; flex: none; margin: 0; display: none; } #inventory .inv-tab[data-tab="bestiaire"]:not(.on) .sty { filter: brightness(.75); }
-@media (max-width: 1500px) { #inventory .inv-tab[data-tab="bestiaire"] .sty { display: inline-block; } #inventory .inv-tab[data-tab="bestiaire"] .bst-mot { display: none; } }
  
 body.bil-jeu :is(#hud, #gamebar, #spellbar, #spellbar2, #prompt, #message, #loot, #rank, #salle, #suitbox, #batteries, #guide, #suivi, #lvlfx, #lvltext, #npcbubbles, #minimap) { visibility: hidden !important; }
 #billard { --ink: #f4ead2; --dim: #b8acc0; --gold: #ffd66a; --edge: 1px 0 0 #08070b, -1px 0 0 #08070b, 0 1px 0 #08070b, 0 -1px 0 #08070b, 0 2px 0 #08070b; position: fixed; inset: 0; z-index: 30; color: var(--ink); font: 16px/1.2 'KenMini', monospace; -webkit-font-smoothing: none; user-select: none; }
@@ -179854,6 +179845,12 @@ body.cine #compagnon { display: none; }
 #genssheet { --good: #a8e08a; --bad: #ff9a7a; --cell: 64px; --well: inset var(--p) var(--p) 0 #050302, inset calc(var(--p) * -1) calc(var(--p) * -1) 0 #3a3348; line-height: 1.4; }
 #genssheet .ge-say { margin: 10px 0 0; padding-top: 8px; color: var(--gold); border-top: 2px solid #3a3040; } #genssheet .ge-say.bad { color: var(--bad); } #genssheet .ge-say:empty { display: none; }
 @media (max-width: 1100px) { #inventory .inv-page[data-page="gens"] { grid-template-columns: minmax(0, 1fr); } }
+
+ 
+#inventory .inv-sous { flex: none; display: flex; justify-content: center; gap: 10px; margin: -4px 0 12px; } #inventory .inv-sous.hidden { display: none; }
+#inventory .inv-sous button { --sty: 24px; display: flex; align-items: center; gap: 10px; min-width: 180px; justify-content: center; padding: 3px 12px 2px; font: 24px/1 'KenHigh', monospace; color: var(--ink); text-shadow: var(--edge); background: none; cursor: inherit;
+  border: calc(var(--p) * 3) solid transparent; border-image: var(--k-btn) calc(var(--pn) * 3) fill / calc(var(--p) * 3) / 0 stretch; }
+#inventory .inv-sous .sty { flex: none; margin: 0; } #inventory .inv-sous button:hover { filter: brightness(1.22); } #inventory .inv-sous button.on { color: #2a1a08; text-shadow: 0 1px 0 #fff0c0; border-image-source: var(--k-gold); }
  
 #levelpanel { --gold-d: #b98a3e; --ink: #f4ead2; --dim: #a89cb4; --gold: #ffd66a; --k: #08070b;
   --edge: 1px 0 0 var(--k), -1px 0 0 var(--k), 0 1px 0 var(--k), 0 -1px 0 var(--k), 0 2px 0 var(--k);
@@ -180429,7 +180426,6 @@ body.sansfin :is(#purse, #counters, #rank, #suivi) { display: none !important; }
  
 .st { --ink: #f4ead2; --dim: #a89cb4; --gold: #ffd66a; --edge: 1px 0 0 #08070b, -1px 0 0 #08070b, 0 1px 0 #08070b, 0 -1px 0 #08070b, 0 2px 0 #08070b; box-sizing: border-box; height: 100%; display: flex; flex-direction: column; gap: 14px; color: var(--ink); font: 16px/1.2 'KenMini', monospace; text-align: left; -webkit-font-smoothing: none; }
 #inventory .inv-page[data-page="stats"] { grid-template-columns: minmax(0, 1560px); } #inventory #statsfeuille { overflow: hidden; }
-.mm-page[data-panel="stats"] .mm-body { width: min(1560px, 100%); margin: 0 auto; box-sizing: border-box; padding: 1.4vh 0; overflow: hidden; }
 .st button { box-sizing: border-box; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: default; outline: none; } .st p, .st h4 { margin: 0; } .st .sty { flex: none; margin: 0; } .st img { image-rendering: pixelated; }
 .st-haut { flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .st .st-g { --sty: 36px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: center; padding: 10px 14px; background: #1b1722; box-shadow: inset 0 0 0 2px #08070b, inset 0 0 0 4px #5a3c18; }
@@ -180443,8 +180439,6 @@ body.sansfin :is(#purse, #counters, #rank, #suivi) { display: none !important; }
 .st .st-arme.une { min-height: 84px; background: #1b1722; box-shadow: inset 0 0 0 2px #08070b, inset 0 0 0 4px #8a5f22; } .st-arme.une img { width: 64px; height: 64px; } .st-arme.une b { color: var(--gold); }
 .st :is(.st-g, .st-l, .st-arme):is(:hover, :focus-visible) { box-shadow: inset 0 0 0 2px var(--gold); }
 .st-vide { padding: 8px 12px; color: var(--dim); } .st-pied { flex: none; text-align: center; color: var(--dim); }
- 
-#inventory .inv-tab[data-tab="stats"] .sty { --sty: 24px; flex: none; margin: 0; } #inventory .inv-tab[data-tab="stats"]:not(.on) .sty { filter: brightness(.75); }
 @media (max-width: 1500px) { #inventory .inv-tab { gap: 6px; padding-right: 8px; font-size: 16px; } #invstats { gap: 10px; } }
 * { box-sizing: border-box; }
 *, *::before, *::after { -webkit-user-select: none; -moz-user-select: none; user-select: none; } input, textarea { -webkit-user-select: text; -moz-user-select: text; user-select: text; } ::selection { background: transparent; }  
@@ -180841,7 +180835,6 @@ body.tuto #prompt { bottom: calc(var(--s) * 52 + var(--tuto-h, 82px) + 30px); }
 .sc { --m: 3; --ink: #f4ead2; --dim: #a89cb4; --gold: #ffd66a; --edge: 1px 0 0 #08070b, -1px 0 0 #08070b, 0 1px 0 #08070b, 0 -1px 0 #08070b, 0 2px 0 #08070b;
   box-sizing: border-box; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) clamp(330px, 27vw, 560px); gap: 22px; color: var(--ink); font: 16px/1.4 'KenMini', monospace; text-align: left; -webkit-font-smoothing: none; }
 .sc h3, .sc h4, .sc p, .sc ul { margin: 0; padding: 0; } .sc .sty { flex: none; margin: 0; }
-#inventory .inv-page[data-page="succes"] { grid-template-columns: minmax(0, 1560px); } #inventory #succesfeuille { overflow: hidden; }
 .mm-page[data-panel="succes"] .mm-body { width: min(1640px, 100%); margin: 0 auto; box-sizing: border-box; padding: 1.6vh 0; overflow: hidden; }
 
  
@@ -180879,7 +180872,7 @@ body.tuto #prompt { bottom: calc(var(--s) * 52 + var(--tuto-h, 82px) + 30px); }
 .sc-dons.non .sc-don { box-shadow: inset 0 0 0 2px #4a4356; } .sc-dons.non .sc-don b { color: #cfc4b0; } .sc-dons.non .sc-tenue > * { filter: brightness(.35) saturate(.4); }
 .sc-metal { font: 16px/1 'KenHigh', monospace; color: #d8915a; } .sc-metal.rang1 { color: #c2cce0; } .sc-metal.rang2 { color: var(--gold); }
 
-@media (min-width: 2200px) and (min-height: 1200px) { .sc { --m: 4; gap: 30px; } #inventory .inv-page[data-page="succes"] { grid-template-columns: minmax(0, 2040px); } .mm-page[data-panel="succes"] .mm-body { width: min(2100px, 100%); } }
+@media (min-width: 2200px) and (min-height: 1200px) { .sc { --m: 4; gap: 30px; } .mm-page[data-panel="succes"] .mm-body { width: min(2100px, 100%); } }
 @media (max-width: 1500px), (max-height: 900px) { .sc { --m: 2; gap: 16px; } .sc-vitrine { gap: 2px 14px; padding: 6px 8px 8px; background-size: auto, 128px 96px; } .sc-groupe h4 { font-size: 16px; --sty: 18px; } .sc-rang { gap: 0 3px; margin-top: 0; padding-bottom: 7px; } .sc-med { padding: 0 2px; } .sc-proche { grid-template-columns: 34px minmax(0, 1fr) 100px; gap: 9px; padding: 2px 8px 2px 4px; } .sc-proche img { width: 34px; height: 34px; } .sc-proche b { font-size: 16px; } .sc-proche .sc-jauge { width: 100px; } .sc-proches h4 { font-size: 16px; } .sc-gauche { gap: 8px; } .sc-fiche { gap: 9px; padding: 10px 14px 12px; } .sc-fiche h3, #inventory .sc-fiche h3 { font-size: 24px; } .sc-coches { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px 8px; } .sc-coches li { gap: 5px; line-height: 1; } .sc-fiche.serre { gap: 6px; } .serre .sc-nom { gap: 3px; } .serre .sc-socle { width: 56px; height: 56px; } .serre .sc-grande { width: 52px; height: 52px; } .serre .sc-don { padding: 0 10px 0 4px; } }
 
  
