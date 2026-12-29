@@ -38007,8 +38007,8 @@ export const DITS = {
   'baguette_eclair.spiral': 'Tu tournes trois fois autour du cercle. Les ennemis y sont attirés.',
   'baguette_eclair.line': 'Tu frappes tour à tour les ennemis proches du trait.',
   'sceptre_marees.hold': 'Un tourbillon aspire les ennemis là où tu vises.',
-  'sceptre_marees.spiral': 'Tu montes sur une vague géante, et tu la diriges.',
-  'sceptre_marees.line': 'La vague suit ton dessin, puis revient vers toi.',
+  'sceptre_marees.spiral': 'Un cercle vite fait : tu montes sur une vague géante, et tu la diriges.',
+  'sceptre_marees.line': 'Le requin suit ton dessin, puis revient vers toi.',
   'baguette_givre.hold': 'Un souffle glacé qui gèle peu à peu.',
   'baguette_givre.spiral': 'Les ennemis déjà gelés sont pris dans un bloc de glace.',
   'baguette_givre.line': 'Des pics de glace sortent du sol le long du trait.',
@@ -67729,7 +67729,7 @@ export function livreTenu(point) {
   return {
     update(g, p, dt) {
       const w = p.shownWeapon, at = point(p, 0.55); L ??= GESTES.map((k) => { const s = signe(k, paletteOf(voix(w, k))); g.scene.add(s); return s; }); t += dt;
-      const C = p.lanceurDe(w), trace = C?.drawing && !C.fired ? (C.pathLen() < 25 ? 'hold' : C.straightness() < 0.88 ? 'spiral' : 'line') : null; 
+      const C = p.lanceurDe(w), trace = C?.drawing && !C.fired ? (C.pathLen() < 25 ? 'hold' : C.annonce(w, 0.88)) : null; 
       L.forEach((s, i) => {
         s.visible = !!at; if (!at) return; teinte(s, paletteOf(voix(w, GESTES[i]))); const a = t * 1.1 + i * Math.PI * 2 / 3, k = GESTES[i] === trace ? 1.5 : 1;
         s.position.set(at.x + Math.cos(a) * 0.5, at.y + 0.5 + cran(Math.sin(t * 2.2 + i * 2) * 0.07, 16), at.z + Math.sin(a) * 0.2); s.scale.set(11 * PX * k * 0.75, 9 * PX * k * 0.75, 1);
@@ -78179,8 +78179,8 @@ export default {
   "Tu tournes trois fois autour du cercle. Les ennemis y sont attirés.": "You run three laps around the circle. Enemies are drawn in.",
   "Tu frappes tour à tour les ennemis proches du trait.": "You strike the enemies near the line one after another.",
   "Un tourbillon aspire les ennemis là où tu vises.": "A whirlpool sucks in enemies where you aim.",
-  "Tu montes sur une vague géante, et tu la diriges.": "You ride a giant wave, and you steer it.",
-  "La vague suit ton dessin, puis revient vers toi.": "The wave follows your drawing, then comes back to you.",
+  "Un cercle vite fait : tu montes sur une vague géante, et tu la diriges.": "One quick circle: you ride a giant wave, and you steer it.",
+  "Le requin suit ton dessin, puis revient vers toi.": "The shark follows your drawing, then comes back to you.",
   "Un souffle glacé qui gèle peu à peu.": "An icy breath that freezes little by little.",
   "Les ennemis déjà gelés sont pris dans un bloc de glace.": "Enemies already frozen are caught in an ice block.",
   "Des pics de glace sortent du sol le long du trait.": "Ice spikes burst from the ground along the line.",
@@ -80038,8 +80038,8 @@ export default {
   "Le Dragon des Cendres": "The Dragon of Ashes",
   "Le Druide des Gorges": "The Druid of the Gorges",
   "Le Kraken": "The Kraken",
-  "Zeus": "Zeus",
   "Le Démon de l'Éclipse": "The Demon of the Eclipse",
+  "Zeus": "Zeus",
   
   "Arrêté": "Blocked",
   "Trempé": "Soaked",
@@ -91909,6 +91909,22 @@ export function recognize(pts, k = 1) {
 }
 
 
+
+
+export const CERCLE_NET = { temps: 1.6, rond: 0.26, plat: 0.36, ouvert: 0.7, tours: 1.6 };
+export function cercleNet(pts, duree, k = 1) {
+  const C = CERCLE_NET; if (duree > C.temps) return false;
+  const f = recognize(pts, k); if (f.type !== 'spiral' || f.turns > C.tours) return false;
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of pts) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+  const a = (x1 - x0) / 2, b = (y1 - y0) / 2, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, u = pts[0], v = pts[pts.length - 1];
+  if (Math.min(a, b) < C.plat * Math.max(a, b) || Math.hypot(v.x - u.x, v.y - u.y) > C.ouvert * 2 * Math.max(a, b)) return false; 
+  let n = 0, s = 0, s2 = 0; for (let i = 1; i < pts.length; i++) { 
+    const p = pts[i - 1], q = pts[i], l = Math.hypot(q.x - p.x, q.y - p.y), r = Math.hypot(((p.x + q.x) / 2 - cx) / a, ((p.y + q.y) / 2 - cy) / b); n += l; s += r * l; s2 += r * r * l;
+  }
+  const m = s / n; return Math.sqrt(Math.max(0, s2 / n - m * m)) / m <= C.rond;
+}
+
+
 const DARK = 0x16061f, PURPLE = 0x8a3cff, PALE = 0xd6b8ff;
 const additive = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
 
@@ -92821,12 +92837,13 @@ export class SpellCaster {
     const scr = { x: input.mouse.ndc.x * innerWidth / 2, y: input.mouse.ndc.y * innerHeight / 2 };
     if (bas && !this.drawing && !avant) { 
       this.drawing = true; this.holdT = 0; this.fired = false; this.modeSwitched = false;
-      this.screen = [scr]; this.world = [g.aim.clone()]; this.stamps = [performance.now()]; this.noStretch = false;
+      this.screen = [scr]; this.world = [g.aim.clone()]; this.stamps = [performance.now()]; this.bouge = 0; 
+      this.noStretch = false;
     }
     if (this.drawing && bas) {
       this.holdT += dt;
       const last = this.screen[this.screen.length - 1];
-      if (!this.fired && Math.hypot(scr.x - last.x, scr.y - last.y) > 4) { this.screen.push(scr); this.world.push(g.aim.clone()); this.stamps.push(performance.now()); }
+      if (!this.fired && Math.hypot(scr.x - last.x, scr.y - last.y) > 4) { this.screen.push(scr); this.world.push(g.aim.clone()); this.stamps.push(performance.now()); this.bouge = this.holdT; }
       const moved = this.pathLen(); if (moved >= 25 && !this.fired) g.bruits?.tourne('magie/trace', null, { v: performance.now() - this.stamps[this.stamps.length - 1] < 90 ? 0.9 : 0.15 });
       if (w.waterWave && !this.fired && moved >= 25) { if (this.boit(dt)) this.p.waterWave?.follow(g.aim); else this.p.waterWave?.recall(); } 
       if (w.stretch && !this.fired && moved >= 25) this.updateStretch(w); 
@@ -92845,7 +92862,7 @@ export class SpellCaster {
       if (!this.fired) {
         if (this.pathLen() < 25 && this.holdT < (w.spells.hold.holdTime ?? 0.25)) this.poke(w); 
         else {
-          const shape = recognize(this.screen, g.level.recenter ? 0.65 : 1);
+          const shape = w.waterWave && !this.cercle() ? { type: 'line' } : recognize(this.screen, g.level.recenter ? 0.65 : 1); 
           const recent = w.trailFade ? this.screen.filter((_, i) => performance.now() - this.stamps[i] <= w.trailFade * 1000) : this.screen;
           if (recent.length > 1) this.fade = { pts: recent, t: 0.45, ok: !!shape.type, color: this.trailColor(w, shape.type ?? undefined) };
           let skip = false;
@@ -92865,9 +92882,13 @@ export class SpellCaster {
   }
 
   
+  cercle() { return cercleNet(this.screen, this.bouge ?? 0, this.game.level.recenter ? 0.65 : 1); }
+  
+  annonce(w, droit = 0.85) { return w.waterWave ? (this.cercle() ? 'spiral' : 'line') : this.straightness() >= droit ? 'line' : 'spiral'; }
+  
   apercu(w) {
     this.vue = null; if (!this.drawing || this.fired || this.screen.length < 3 || this.pathLen() < 60) return;
-    const type = this.straightness() >= 0.85 ? 'line' : 'spiral', { spell, id } = this.variant(w, type); if ((this.cd[id] ?? 0) > 0) return;
+    const type = this.annonce(w), { spell, id } = this.variant(w, type); if ((this.cd[id] ?? 0) > 0) return;
     let d = 0; if (type === 'line') d = this.mesure('line'); else { let a = 1e9, b = -1e9, c = 1e9, e = -1e9; for (const v of this.world) { a = Math.min(a, v.x); b = Math.max(b, v.x); c = Math.min(c, v.z); e = Math.max(e, v.z); } d = Math.max(b - a, e - c) / 2; } 
     const T = this.taille(spell, id, d), cout = this.costOf(id, T.k); this.vue = { id, k: T.k, cout, rouge: T.court || cout > this.bourse(), part: (T.k - 1) / Math.max(0.01, (ZONES[spell.kind]?.max ?? 2) - 1) };
   }
@@ -92914,7 +92935,7 @@ export class SpellCaster {
 
   
   trailColor(w, geste) {
-    w = voix(w, geste ?? (w.pages && this.straightness() < 0.88 ? 'spiral' : 'line')); 
+    w = voix(w, geste ?? (w.pages ? this.annonce(w, 0.88) : 'line')); 
     if (w.amaterasu) return w.flameMode === 'noir' ? '#d03a8a' : '#ff5aa0'; 
     if (w.violet) return '#c070ff';                                           
     if (w.yellowBolt) return '#ffe040';                                       
@@ -150901,12 +150922,14 @@ export class Bete {
   os(k, x = 0, y = 0, z = 0) { const i = this.id[k]; if (i !== undefined) this.lo[i].setFromEuler(E.set(x * RAD, y * RAD, z * RAD, 'YXZ')); }
   paire(k, x, y, z) { this.os(k.replace('*', 'G'), x, -y, -z); this.os(k.replace('*', 'D'), x, y, z); } 
   solve() { for (let i = 0; i < this.q.length; i++) { const a = this.par[i]; if (this.libre && a < 0) {   } else if (a < 0) { this.q[i].copy(this.lo[i]); this.p[i].copy(this.rest[i]).add(this.pos); } else { this.q[i].multiplyQuaternions(this.q[a], this.lo[i]); this.p[i].subVectors(this.rest[i], this.rest[a]).applyQuaternion(this.q[a]).add(this.p[a]); } this.mats[i].compose(this.p[i], this.q[i], ONE).multiply(M1.makeTranslation(-this.rest[i].x, -this.rest[i].y, -this.rest[i].z)); } }
-  update(dt) { this.t += dt; this.ct += dt; this.dep += dt; if (this.ct >= PAS) { this.geste(this, this.t, Math.min(this.dep, 0.25)); this.dep = 0; this.ct = this.ct > 1 ? 0 : this.ct % PAS; this.solve(); } }
+  update(dt) { this.t += dt; this.ct += dt; this.dep += dt; if (this.ct >= PAS) { if (this.libre) this.vuLa = (this.vuLa ?? new V3()).copy(this.r.mesh.position); this.geste(this, this.t, Math.min(this.dep, 0.25)); this.dep = 0; this.ct = this.ct > 1 ? 0 : this.ct % PAS; this.solve(); } }
+  
+  get dessinee() { return this.libre && this.vuLa ? this.vuLa : this.r.mesh.position; }
   
   tourne(lacet, pique = 0, roulis = 0) { this.lacet = lacet; this.quat.setFromEuler(E.set(pique, lacet, roulis, 'YXZ')); }
   oriente(cam) {
     const m = this.r.mesh, R = this.root, d = cam.getWorldDirection(VA), h = Math.hypot(d.x, d.z) || 1, pitch = Math.atan2(-d.y, h), cy = Math.atan2(-d.x, -d.z), k = this.taille / U; DR.set(-d.z / h, 0, d.x / h);
-    R.quaternion.setFromAxisAngle(DR, -Math.max(0, pitch - 0.12) * (this.renverse ?? 0)).multiply(this.quat); R.position.copy(m.position); R.scale.setScalar(k); R.updateMatrixWorld(true); this.uS.value.setFromMatrix4(M1.makeRotationX(pitch * 0.5).multiply(M2.makeRotationY(-cy)).multiply(M2.makeRotationFromQuaternion(this.quat)));
+    R.quaternion.setFromAxisAngle(DR, -Math.max(0, pitch - 0.12) * (this.renverse ?? 0)).multiply(this.quat); R.position.copy(this.dessinee); this.ombre.position.subVectors(this.dessinee, m.position); R.scale.setScalar(k); R.updateMatrixWorld(true); this.uS.value.setFromMatrix4(M1.makeRotationX(pitch * 0.5).multiply(M2.makeRotationY(-cy)).multiply(M2.makeRotationFromQuaternion(this.quat)));
     this.ombre.quaternion.copy(this.quat); this.ombre.scale.setScalar(k);
   }
   monde(nom, out, x = 0, y = 0, z = 0) { const i = this.id[nom]; return this.root.localToWorld(out.set(x, y, z).applyQuaternion(this.q[i]).add(this.p[i])); } 
@@ -150926,23 +150949,28 @@ function aigle(b, t, dt) {
 }
 
 
+
 function taureau(b, t, dt) {
-  const m = b.mode, v = b.vit ?? 0; b.ph = (b.ph ?? 0) + v * dt * 0.92; const p = b.ph, a = clamp(v / 9, 0, 1), L = (k, x, w = 12) => (b[k] = (b[k] ?? x) + (x - (b[k] ?? x)) * (1 - Math.exp(-w * dt))), bas = L('bas', m === 'charge' ? 1 : m === 'gratte' ? 0.8 : m === 'sonne' ? 0.9 : m === 'freine' ? -0.4 : 0), cab = L('cab', m === 'cabre' ? 1 : 0), fr = L('fr', m === 'freine' ? 1 : 0), so = L('so', m === 'sonne' ? 1 : 0, 6);
-  b.os('corps', 8 * S(p) * a - 48 * cab + 7 * fr, 0, so * 5 * S(t * 3.1)); b.os('croupe', -15 * S(p + 0.5) * a + 22 * cab - 10 * fr, 0, 0); b.os('cou', 17 * bas - 7 * S(p) * a + 24 * cab, so * 16 * S(t * 2.6), 0); b.os('tete', 20 * bas - 5 * S(p + 0.4) * a + 12 * cab + (m === 'gratte' ? 7 * S(t * 9) : 0), so * 22 * S(t * 2.6 + 0.6), so * 9 * S(t * 3.7));
-  const jambe = (k, f, av) => { const s = S(f), r = Math.max(0, C(f)); b.os(k + 1, (av ? -40 : -36) * s * a + (av ? -26 * fr : -30 * fr) + (av ? -50 * cab : 34 * cab), 0, (k[2] === 'G' ? -1 : 1) * so * 9); b.os(k + 2, (av ? 66 : 54) * r * a + (av ? 78 * cab : -8 * cab), 0, 0); b.os(k + 3, 34 * r * a - 12 * fr, 0, 0); }; 
+  const m = b.mode, v = b.vit ?? 0; b.ph = (b.ph ?? 0) + v * dt * 0.92; const p = b.ph, a = clamp(v / 9, 0, 1), L = (k, x, w = 12) => (b[k] = (b[k] ?? x) + (x - (b[k] ?? x)) * (1 - Math.exp(-w * dt))), bas = L('bas', m === 'charge' ? 1 : m === 'gratte' ? 0.8 : m === 'sonne' ? 0.9 : m === 'freine' ? -0.4 : 0), cab = L('cab', m === 'cabre' ? 1 : 0, 16), fr = L('fr', m === 'freine' ? 1 : 0), so = L('so', m === 'sonne' ? 1 : 0, 6), tw = L('tw', clamp((b.vire ?? 0) / 5, -1, 1), 11), re = L('re', m === 'sonne' || m === 'cabre' ? 0 : clamp(b.regard ?? 0, -1.25, 1.25) / RAD, 13), pl = L('pl', m === 'vire' ? 1 : 0, 16), gr = L('gr', m === 'gratte' ? 1 : 0, 14);
+  b.pt = (b.pt ?? 0) + Math.abs(b.vire ?? 0) * dt * 3.1; const q = b.pt, g1 = S(t * 7.5) * gr, se = Math.sign(tw || 1);
+  b.os('corps', 11 * S(p) * a - 48 * cab + 9 * fr - 7 * pl + 3 * g1, 13 * tw, so * 5 * S(t * 3.1) - 11 * tw * (0.45 + 0.55 * a) + 3 * S(q) * pl); b.os('croupe', -20 * S(p + 0.5) * a + 22 * cab - 14 * fr + 8 * pl - 4 * g1, -34 * tw + 5 * S(p * 0.5) * a, 5 * tw - 4 * S(q + 0.6) * pl);
+  b.os('cou', 17 * bas - 10 * S(p) * a + 24 * cab - 9 * pl, so * 16 * S(t * 2.6) + 0.36 * re, -5 * tw); b.os('tete', 20 * bas - 7 * S(p + 0.4) * a + 12 * cab + 9 * pl + (m === 'gratte' ? 7 * S(t * 9) : 0), so * 22 * S(t * 2.6 + 0.6) + 0.34 * re, so * 9 * S(t * 3.7) - 8 * tw);
+  const jambe = (k, f, av) => { const s = S(f), r = Math.max(0, C(f)), cote = k[2] === 'G' ? -1 : 1, u = q + (k[2] === 'G' ? 0 : Math.PI) + (av ? 0 : 1.6), ur = Math.max(0, S(u)) * pl, ec = C(u) * pl * se; 
+    b.os(k + 1, (av ? -48 : -44) * s * a + (av ? -26 * fr : -30 * fr) + (av ? -50 * cab : 34 * cab) - (av ? 30 : 16) * ur - 4 * g1, 0, cote * so * 9 + (av ? 17 : -9) * ec); b.os(k + 2, (av ? 74 : 62) * r * a + (av ? 78 * cab : -8 * cab) + (av ? 58 : 34) * ur + (av ? 24 * cab * S(t * 15 + (k[2] === 'G' ? 0 : 1.9)) : 0), 0, 0); b.os(k + 3, 38 * r * a - 12 * fr + 24 * ur, 0, 0); }; 
   jambe('avG', p, true); jambe('avD', p + 0.7, true); jambe('arG', p + 3.3, false); jambe('arD', p + 4.0, false);
   if (m === 'gratte') { const s = S(t * 7.5); b.os('avD1', -26 + 30 * s, 0, 0); b.os('avD2', 34 - 26 * s, 0, 0); b.os('avD3', 24, 0, 0); }
-  b.os('queue1', -34 * a - 10 - 14 * S(t * 3) + 30 * cab, 16 * S(t * 2.2), 0); b.os('queue2', -18 * S(t * 3 - 0.9), 20 * S(t * 2.2 - 0.8), 0); b.pos.y = 5 * Math.abs(S(p)) * a - 4 * so; b.pos.z = -4 * fr;
+  b.os('queue1', -34 * a - 10 - 14 * S(t * 3) + 30 * cab - 18 * pl, 16 * S(t * 2.2) - 46 * tw, 0); b.os('queue2', -18 * S(t * 3 - 0.9), 20 * S(t * 2.2 - 0.8) - 34 * tw, 0); b.pos.y = 8 * Math.abs(S(p)) * a - 4 * so + 2.5 * Math.abs(S(q)) * pl; b.pos.z = -4 * fr - 5 * gr - 2.5 * g1;
 }
+
 
 
 function serpent(b, t) {
   const P = b.chemin; if (!P?.length) return; const k = U / b.taille, o = b.r.mesh.position, n = 20, L = b.rest[0].z - b.rest[19].z, ec = L / 19 / k, R = b.dresse ?? 0; const au = (d, out) => { const x = clamp(d / b.ec, 0, P.length - 1.001), i = Math.floor(x); return out.lerpVectors(P[i], P[i + 1], x - i); };
   for (let i = 0; i < n; i++) {
-    const d = i * ec, a = au(Math.max(0, d - 0.18), VA), c = au(d + 0.18, VB), y = Math.atan2(a.x - c.x, a.z - c.z), h = R * 44 * Math.pow(Math.max(0, 1 - i / 6), 1.4), q = R * 44 * 1.4 * Math.pow(Math.max(0, 1 - i / 6), 0.4) / 6 / (L / 19); QA.setFromAxisAngle(HAUT, y); b.q[i].copy(QA).multiply(QB.setFromEuler(E.set(-Math.atan(q) * (i < 6 ? 1 : 0), 0, 0)));
-    au(d, VA).sub(o).multiplyScalar(k); b.p[i].set(VA.x, b.rest[i].y + h, VA.z);
+    const f = (b.force ?? 0) * Math.min(1, i / 4), d = Math.max(0, i * ec + 0.3 * f * S(i * 0.85 - (b.elan ?? 0))), a = au(Math.max(0, d - 0.18), VA), c = au(d + 0.18, VB), y = Math.atan2(a.x - c.x, a.z - c.z), h = R * 44 * Math.pow(Math.max(0, 1 - i / 6), 1.4), q = R * 44 * 1.4 * Math.pow(Math.max(0, 1 - i / 6), 0.4) / 6 / (L / 19); QA.setFromAxisAngle(HAUT, y); b.q[i].copy(QA).multiply(QB.setFromEuler(E.set(-Math.atan(q) * (i < 6 ? 1 : 0), 0, 0)));
+    au(d, VA).sub(o).multiplyScalar(k); b.p[i].set(VA.x, b.rest[i].y + h + 7 * f * Math.max(0, S(i * 0.85 - (b.elan ?? 0) + 1.2)), VA.z); if (!i) b.y0 = y;
   }
-  b.os('tete', R * 58 + 3 * S(t * 5), 5 * S(t * 3.3), 0); b.os('machoire', 38 * (b.gueule ?? 0), 0, 0);
+  const e = b.cap === undefined ? 0 : clamp(Math.atan2(S(b.cap - b.y0), C(b.cap - b.y0)) / RAD, -52, 52); b.os('tete', R * 58 + 3 * S(t * 5), 5 * S(t * 3.3) + 0.7 * e, 0); b.os('machoire', 38 * (b.gueule ?? 0), 0, 0);
 }
 
 function coucou(b, t, dt) { b.ph = (b.ph ?? 0) + 24 * dt; const f = S(b.ph), g = S(b.ph - 0.9); b.paire('aile*1', -8 * f, -8 * C(b.ph), 8 + 48 * f); b.paire('aile*2', 0, 6 * C(b.ph), 6 + 34 * g); b.os('corps', -8 + 4 * g); b.os('tete', 6, 14 * S(t * 6), 0); b.os('queue', -8 * f, 10 * S(t * 5), 0); b.pos.y = -5 * f; }
@@ -151499,7 +151527,7 @@ const CHOIX = [
 ];
 
 
-const SERIES = [['serpent', 'fonce', 5.5], ['tornade', 'trait', 5], ['deluge', 'aigle', 0]], ELAN = 14; 
+const SERIES = [['serpent', 'fonce', 5.5], ['tornade', 'trait', 5], ['deluge', 'aigle', 0]], ELAN = 14, ELANCE = { vire: 0.5, pres: 7 }; 
 
 export class ZeusCombat {
   constructor(Z) {
@@ -151710,25 +151738,35 @@ export class ZeusCombat {
     pl.vy = -3; pl.grounded = false; pl.invuln = 0.1; this.chute = { v: 0 }; b.mode = 'plane'; Z.son('cri', 0.6); const y = p.y, a = yaw + S * 5; yield* this.dur(0.9, (k, dt) => { p.x += Math.sin(a) * 13 * dt; p.z += Math.cos(a) * 11 * dt; this.dedans(p, 4); p.y = lerp(y, this.sol + 1.5, elan(k)); b.tourne(a, 0.75 * Math.sin(k * Math.PI), S * 0.3); }); 
   }
   *taureau() { 
-    const b = this.betes.taureau, p = this.p, pl = this.g.player, Z = this.Z; yield* this.descend(0.2); b.mode = 'cabre'; b.vit = 0; b.tourne(this.rig.lacet); this.hb = 1.7; yield* this.change('taureau'); Z.son('meugle'); yield* this.dur(0.4); let y = this.rig.lacet, sonne = false; const vire = (dt, w) => { const e = ec(Math.atan2(pl.pos.x - p.x, pl.pos.z - p.z) - y); y += clamp(e, -w * dt, w * dt); b.tourne(y); };
+    
+    const b = this.betes.taureau, p = this.p, pl = this.g.player, Z = this.Z; yield* this.descend(0.2); b.mode = 'cabre'; b.vit = 0; b.tourne(this.rig.lacet); this.hb = 1.7; yield* this.change('taureau'); Z.son('meugle'); yield* this.dur(0.3); b.mode = 'pose'; yield* this.dur(0.14); Z.son('sabot'); Z.secoue(0.35); this.gravats(p, 8, 4); let y = this.rig.lacet, sonne = false, om = 0, refait = 0; const angle = () => ec(Math.atan2(pl.pos.x - p.x, pl.pos.z - p.z) - y), vire = (dt, w) => { const e = angle(), d = clamp(e, -w * dt, w * dt); y += d; b.vire = d / Math.max(dt, 1e-3); b.regard = e; b.tourne(y); };
+    
+    const pivote = (dt, w, R = 1.3) => { const e = angle(), v = clamp(e * 7, -w, w); om += clamp(v - om, -34 * dt, 34 * dt); const y1 = y + om * dt; p.x += (Math.sin(y1) - Math.sin(y)) * R; p.z += (Math.cos(y1) - Math.cos(y)) * R; y = y1; b.vire = om; b.regard = angle(); b.tourne(y); this.dedans(p, 3); const P = Z.P, l = Math.hypot(p.x - P.x, p.z - P.z) || 1; if (l < 2.6) { p.x = P.x + (p.x - P.x) / l * 2.6; p.z = P.z + (p.z - P.z) / l * 2.6; } };
     for (let i = 0; i < this.rang + 1 && !sonne && pl.alive; i++) {
-      b.mode = 'gratte'; Z.son('gratte'); const T = (i ? 0.5 : 0.85) * this.vite; yield* this.dur(T, (k, dt) => { if (k < 0.8 && (1 - k) * T >= this.laisse(10, 3.15)) vire(dt, 5.5); const f = vec(p.x + Math.sin(y) * 22, 0, p.z + Math.cos(y) * 22); this.M.ligne('ligne', p, f, 1.35, k); if (Math.random() < dt * 26) this.Z.pierres.add(vec(p.x + rnd(-0.5, 0.5), this.sol + 0.1, p.z), vec(-Math.sin(y) * rnd(3, 7), rnd(2, 5), -Math.cos(y) * rnd(3, 7)), { vie: 0.8, t: rnd(0.07, 0.18), g: 18, sol: this.sol + 0.05, c: MARBRE }); });
+      if (Math.abs(angle()) > 0.2) { b.mode = 'vire'; let s = 0; yield* this.dur(1.3, (k, dt) => { pivote(dt, 6.4); if ((s -= Math.abs(om) * dt) <= 0) { s = 1.05; Z.son('sabot'); this.gravats(p, 2, 3); } }, () => Math.abs(angle()) < 0.1 && Math.abs(om) < 2); }
+      om = 0; b.vire = 0; if (Math.abs(angle()) > 1.05) break; 
+      b.mode = 'gratte'; Z.son('gratte'); const T = (i ? 0.5 : 0.85) * this.vite; yield* this.dur(T, (k, dt) => { if (k < 0.8 && (1 - k) * T >= this.laisse(10, 3.15)) vire(dt, 5.5); else { b.vire = 0; b.regard = angle(); } const f = vec(p.x + Math.sin(y) * 22, 0, p.z + Math.cos(y) * 22); this.M.ligne('ligne', p, f, 1.35, k); if (Math.random() < dt * 26) this.Z.pierres.add(vec(p.x + rnd(-0.5, 0.5), this.sol + 0.1, p.z), vec(-Math.sin(y) * rnd(3, 7), rnd(2, 5), -Math.cos(y) * rnd(3, 7)), { vie: 0.8, t: rnd(0.07, 0.18), g: 18, sol: this.sol + 0.05, c: MARBRE }); });
+      if (Math.abs(angle()) > 1.05) { if (++refait > 2) break; i--; continue; } 
       b.mode = 'charge'; Z.son('galop'); let v = 5, L = 0, ok = false, ph = 0, fuite = 0; for (;;) {
-        const dt = yield; v = Math.min(21, v + 46 * dt); b.vit = v; const dx = pl.pos.x - p.x, dz = pl.pos.z - p.z, av = dx * Math.sin(y) + dz * Math.cos(y); if (av > 1 && !ok) vire(dt, 0.7 + 0.15 * this.rang); else fuite += v * dt; p.x += Math.sin(y) * v * dt; p.z += Math.cos(y) * v * dt; p.y = this.sol; L += v * dt; Z.secoue(0.18); if ((ph += v * dt) > 2.6) { ph = 0; Z.son('sabot'); this.gravats(p, 3, 4); this.etincelles(p, 3, 4); }
+        const dt = yield; v = Math.min(21, v + 46 * dt); b.vit = v; const dx = pl.pos.x - p.x, dz = pl.pos.z - p.z, av = dx * Math.sin(y) + dz * Math.cos(y); if (av > ELANCE.pres && !ok) vire(dt, ELANCE.vire); else { if (av <= 1 || ok) fuite += v * dt; b.vire = 0; b.regard = angle() * 0.6; }   p.x += Math.sin(y) * v * dt; p.z += Math.cos(y) * v * dt; p.y = this.sol; L += v * dt; Z.secoue(0.18); if ((ph += v * dt) > 2.6) { ph = 0; Z.son('sabot'); this.gravats(p, 3, 4); this.etincelles(p, 3, 4); }
         const n = vec(p.x + Math.sin(y) * 1.5, 0, p.z + Math.cos(y) * 1.5); if (!ok && (this.touche(n, 1.35, 1.7) || this.touche(p, 1.35, 1.7))) { ok = true; if (this.blesse(COMBAT.degats.corne, vec(p.x - Math.sin(y) * 3, 0, p.z - Math.cos(y) * 3), 11, 11)) { Z.son('pose'); Z.secoue(0.7); this.etincelles(pl.pos, 12, 6, 0.6); } } 
         const P = Z.P, so = Math.hypot(n.x - P.x, n.z - P.z) < 1.9, mur = this.dedans(vec(n.x, 0, n.z), 1.6); if (so || mur) { sonne = true; p.x -= Math.sin(y) * 0.6; p.z -= Math.cos(y) * 0.6; break; } if (fuite > (i < this.rang ? 7 : 5) || L > 34) break;
       }
-      if (sonne) { b.mode = 'sonne'; b.vit = 0; Z.son('choc'); Z.secoue(1.2); this.gravats(vec(p.x + Math.sin(y) * 2, 0, p.z + Math.cos(y) * 2), 30, 9); Z.onde(vec(p.x + Math.sin(y) * 2, this.sol, p.z + Math.cos(y) * 2), 5, 0xcfc8e0); this.vuln = 1.6; let e = 0; yield* this.dur(2.5, (k, dt) => { if ((e -= dt) <= 0) { e = 0.35; const h = b.monde('tete', vec(), 0, 14, 8); for (let j = 0; j < 4; j++) { const a = this.t * 4 + j * 1.57; Z.lueurs.add(vec(h.x + Math.cos(a) * 1.1, h.y + 0.6, h.z + Math.sin(a) * 1.1), vec(-Math.sin(a) * 2, 0.2, Math.cos(a) * 2), { vie: 0.5, t: 0.11, c: j % 2 ? OR : BLEU }); } } }); this.vuln = 1; }
-      else { b.mode = 'freine'; yield* this.dur(0.42, (k, dt) => { v = 21 * (1 - k); b.vit = v * 0.3; p.x += Math.sin(y) * v * dt; p.z += Math.cos(y) * v * dt; this.dedans(p, 3); if (Math.random() < dt * 50) this.gravats(p, 1, 4); }); b.vit = 0; }
+      if (sonne) { b.mode = 'sonne'; b.vit = 0; b.vire = 0; Z.son('choc'); Z.secoue(1.2); this.gravats(vec(p.x + Math.sin(y) * 2, 0, p.z + Math.cos(y) * 2), 30, 9); Z.onde(vec(p.x + Math.sin(y) * 2, this.sol, p.z + Math.cos(y) * 2), 5, 0xcfc8e0); this.vuln = 1.6; let e = 0; yield* this.dur(2.5, (k, dt) => { if ((e -= dt) <= 0) { e = 0.35; const h = b.monde('tete', vec(), 0, 14, 8); for (let j = 0; j < 4; j++) { const a = this.t * 4 + j * 1.57; Z.lueurs.add(vec(h.x + Math.cos(a) * 1.1, h.y + 0.6, h.z + Math.sin(a) * 1.1), vec(-Math.sin(a) * 2, 0.2, Math.cos(a) * 2), { vie: 0.5, t: 0.11, c: j % 2 ? OR : BLEU }); } } }); this.vuln = 1; }
+      else { b.mode = 'freine'; const v0 = v, sx = Math.sin(y), sz = Math.cos(y), encore = i < this.rang; yield* this.dur(0.42, (k, dt) => { v = v0 * (1 - k); b.vit = v * 0.3; p.x += sx * v * dt; p.z += sz * v * dt; b.regard = angle(); if (encore && k > 0.35) pivote(dt, 6.4 * (k - 0.35) / 0.65, 0.5); this.dedans(p, 3); 
+        if (Math.random() < dt * 50) this.gravats(p, 1, 4); }); b.vit = 0; }
     } this.rig.lacet = Math.round(y / (Math.PI / 8)) * (Math.PI / 8); this.pose('fier', 0.01); yield* this.change(null); this.pose('roi', 0.35); this.poing(1); yield* this.dur(0.3, (k, dt) => this.Z.suit(dt));
   }
   *serpent() { 
-    const b = this.betes.serpent, p = this.p, pl = this.g.player, Z = this.Z; yield* this.descend(0.2); let h = this.rig.lacet; b.ec = 0.16; b.chemin = Array.from({ length: 110 }, (_, i) => { const d = i * b.ec, w = Math.sin(d * 1.1) * 0.5 * Math.min(1, d / 3); return vec(p.x - Math.sin(h) * d + Math.cos(h) * w, this.sol, p.z - Math.cos(h) * d - Math.sin(h) * w); }); b.dresse = 0; b.gueule = 0; b.tourne(0); this.hb = 0.55; yield* this.change('serpent', 0.16); Z.son('siffle'); let r = 0, tour = 0, a0 = null, t = 0, mord = 0; const S = Math.random() < 0.5 ? 1 : -1;
-    const va = (v, dt) => { p.x += Math.sin(h) * v * dt; p.z += Math.cos(h) * v * dt; const P = Z.P, x = p.x - P.x, z = p.z - P.z, l = Math.hypot(x, z) || 1; if (l < 1.7) { p.x = P.x + x / l * 1.7; p.z = P.z + z / l * 1.7; } this.dedans(p, 1.6); p.y = this.sol; const C = b.chemin; r += p.distanceTo(TV.copy(C[0])); while (p.distanceTo(C[0]) >= b.ec) { C.unshift(C[0].clone().add(TW.subVectors(p, C[0]).setLength(b.ec))); C.pop(); } };
+    const b = this.betes.serpent, p = this.p, pl = this.g.player, Z = this.Z; yield* this.descend(0.2); let h = this.rig.lacet; b.ec = 0.16; b.chemin = Array.from({ length: 110 }, (_, i) => { const d = i * b.ec, w = Math.sin(d * 1.1) * 0.5 * Math.min(1, d / 3); return vec(p.x - Math.sin(h) * d + Math.cos(h) * w, this.sol, p.z - Math.cos(h) * d - Math.sin(h) * w); }); b.dresse = 0; b.gueule = 0; b.tourne(0); this.hb = 0.55; b.cap = h; b.elan = 0; b.force = 0; yield* this.change('serpent', 0.16); Z.son('siffle'); let r = 0, tour = 0, a0 = null, t = 0, mord = 0; const S = Math.random() < 0.5 ? 1 : -1;
+    
+    const G = p.clone(), VAGUE = 3.9; let am = 0, ph = 0, large = 0.62; const libre = (q, m) => { const P = Z.P, x = q.x - P.x, z = q.z - P.z, l = Math.hypot(x, z) || 1; if (l < m) { q.x = P.x + x / l * m; q.z = P.z + z / l * m; } this.dedans(q, 1.6); };
+    const va = (v0, dt) => { const coup = Math.sin(ph) ** 2, v = v0 * (large ? 0.5 + coup : 1); am += (large - am) * Math.min(1, dt * 7); ph += v * dt * TAU / VAGUE; b.elan = ph * 2; b.force = am / 0.62; b.cap = h; G.x += Math.sin(h) * v * dt; G.z += Math.cos(h) * v * dt; libre(G, 1.9); const o = am * Math.sin(ph); p.set(G.x + Math.cos(h) * o, this.sol, G.z - Math.sin(h) * o); libre(p, 1.7); const C = b.chemin; r += p.distanceTo(TV.copy(C[0])); while (p.distanceTo(C[0]) >= b.ec) { C.unshift(C[0].clone().add(TW.subVectors(p, C[0]).setLength(b.ec))); C.pop(); } };
     const anneaux = (dt) => { if ((mord -= dt) > 0) return; const q = pl.pos; if (q.y - this.sol > 0.55) return; for (let i = 6; i < 86; i += 2) { const c = b.chemin[i]; if (Math.hypot(q.x - c.x, q.z - c.z) < 0.62) { mord = 0.7; if (this.blesse(COMBAT.degats.anneau, c, 6)) this.etincelles(q, 10, 5, 0.4); break; } } }; 
-    const C0 = pl.pos.clone(); while (t < 4.2 && tour < 5.4 && pl.alive) { const dt = yield; t += dt; const q = a0 === null ? pl.pos : C0, dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz) || 1; let w; if (a0 === null && l > 4.2) { w = Math.atan2(dx, dz) + Math.sin(t * 7) * 0.75 + S * 0.35; } else { if (a0 === null) { a0 = Math.atan2(-dx, -dz); C0.copy(pl.pos); } C0.lerp(pl.pos, Math.min(1, dt * 1.6)); const a = Math.atan2(p.x - C0.x, p.z - C0.z); tour += Math.abs(ec(a - (this.aS ?? a))); this.aS = a; w = a + S * (Math.PI / 2 + clamp((l - 3.0) * 0.55, -0.8, 0.8)); } h += clamp(ec(w - h), -9 * dt, 9 * dt); va(a0 === null ? 11.5 : 14, dt); anneaux(dt); if (Math.random() < dt * 12) this.etincelles(p, 1, 3); } this.aS = undefined;
-    Z.son('siffle'); let c = this.vise(0.1); const T = 0.5 * this.vite; yield* this.dur(T, (k, dt) => { b.dresse = vif(k); b.gueule = doux(k * 1.5); if (k < 0.6 && (1 - k) * T + 0.06 >= this.laisse()) c = this.vise(0.12); const e = ec(Math.atan2(c.x - p.x, c.z - p.z) - h); h += clamp(e, -8 * dt, 8 * dt); va(1.6, dt); this.M.rond('disque', c, 1.5, k); anneaux(dt); }); b.ct = 9;
-    const a = p.clone(); Z.son('mord'); let ok = false; yield* this.dur(0.14, (k, dt) => { const x = lerp(a.x, c.x, k) - p.x, z = lerp(a.z, c.z, k) - p.z; h = Math.atan2(x, z) || h; b.dresse = 1 - k * 0.8; const v = Math.hypot(x, z) / Math.max(dt, 1e-3); if (v > 0.5) va(v, dt); if (!ok && k > 0.4 && this.touche(p, 1.15, 1.6)) { ok = true; this.blesse(COMBAT.degats.croc, a, 7, 4); } }); b.gueule = 0; Z.secoue(0.35); yield* this.dur(0.25, () => { b.dresse *= 0.8; }); this.tourne(pl.pos.x, pl.pos.z); this.rig.lacet = Math.round(h / (Math.PI / 8)) * (Math.PI / 8); this.pose('revA', 0.01); yield* this.change(null, 0.16); this.tourne(pl.pos.x, pl.pos.z); if (this.serie) return; if (this.d < 6 && pl.alive) yield* this.revers(); else { this.pose('roi', 0.3); this.poing(1); yield* this.dur(0.2); }
+    const C0 = pl.pos.clone(); while (t < 4.2 && tour < 5.4 && pl.alive) { const dt = yield; t += dt; const q = a0 === null ? pl.pos : C0, dx = q.x - G.x, dz = q.z - G.z, l = Math.hypot(dx, dz) || 1; let w; if (a0 === null && l > 4.2) { w = Math.atan2(dx, dz) + Math.sin(t * 3.1) * 0.3 + S * 0.35; } else { if (a0 === null) { a0 = Math.atan2(-dx, -dz); C0.copy(pl.pos); } C0.lerp(pl.pos, Math.min(1, dt * 1.6)); const a = Math.atan2(G.x - C0.x, G.z - C0.z); tour += Math.abs(ec(a - (this.aS ?? a))); this.aS = a; w = a + S * (Math.PI / 2 + clamp((l - 3.0) * 0.55, -0.8, 0.8)); } h += clamp(ec(w - h), -9 * dt, 9 * dt); va(a0 === null ? 11.5 : 14, dt); anneaux(dt); if (Math.random() < dt * 12) this.etincelles(p, 1, 3); } this.aS = undefined;
+    Z.son('siffle'); let c = this.vise(0.1); large = 0; const T = 0.5 * this.vite; 
+    yield* this.dur(T, (k, dt) => { b.dresse = vif(k); b.gueule = doux(k * 1.5); if (k < 0.6 && (1 - k) * T + 0.06 >= this.laisse()) c = this.vise(0.12); const e = ec(Math.atan2(c.x - p.x, c.z - p.z) - h); h += clamp(e, -8 * dt, 8 * dt); va(1.6, dt); this.M.rond('disque', c, 1.5, k); anneaux(dt); }); b.ct = 9;
+    am = 0; G.copy(p); const a = p.clone(); Z.son('mord'); let ok = false; yield* this.dur(0.14, (k, dt) => { const x = lerp(a.x, c.x, k) - p.x, z = lerp(a.z, c.z, k) - p.z; h = Math.atan2(x, z) || h; b.dresse = 1 - k * 0.8; const v = Math.hypot(x, z) / Math.max(dt, 1e-3); if (v > 0.5) va(v, dt); if (!ok && k > 0.4 && this.touche(p, 1.15, 1.6)) { ok = true; this.blesse(COMBAT.degats.croc, a, 7, 4); } }); b.gueule = 0; Z.secoue(0.35); yield* this.dur(0.25, () => { b.dresse *= 0.8; }); this.tourne(pl.pos.x, pl.pos.z); this.rig.lacet = Math.round(h / (Math.PI / 8)) * (Math.PI / 8); this.pose('revA', 0.01); yield* this.change(null, 0.16); this.tourne(pl.pos.x, pl.pos.z); if (this.serie) return; if (this.d < 6 && pl.alive) yield* this.revers(); else { this.pose('roi', 0.3); this.poing(1); yield* this.dur(0.2); }
   }
   
   pare() {
@@ -153774,7 +153812,7 @@ export class ZeusRig {
   }
   get foule() { return this.acteurs.some((a) => a.la); }
   render(r, cam) { 
-    this.oriente(cam); const foule = this.foule; if (foule) for (const a of this.acteurs) a.oriente(cam); const B = this.bete, taille = B ? B.taille : this.taille, S = r.getDrawingBufferSize(S2), g0 = grain(S.y), u = this.mat.uniforms, c = this.cam, p = this.mesh.position, loin = cam.position.distanceTo(VA.copy(p).setY(p.y + (B ? 1 : 4 * taille)));
+    this.oriente(cam); const foule = this.foule; if (foule) for (const a of this.acteurs) a.oriente(cam); const B = this.bete, taille = B ? B.taille : this.taille, S = r.getDrawingBufferSize(S2), g0 = grain(S.y), u = this.mat.uniforms, c = this.cam, p = B ? B.dessinee : this.mesh.position, loin = cam.position.distanceTo(VA.copy(p).setY(p.y + (B ? 1 : 4 * taille)));
     const px = S.y * cam.zoom / (2 * Math.tan(cam.fov * RAD / 2) * Math.max(1, loin)), k = Math.max(g0, Math.min(px / 16, 3 * g0), px / 32), w = Math.ceil(S.x / k) + 1, h = Math.ceil(S.y / k) + 1, W = Math.ceil(S.x / g0) + 1, H = Math.ceil(S.y / g0) + 1, sm = clamp(Math.floor(1700 / H), 2, 4); 
     if (this.a.width !== W * sm || this.a.height !== H * sm) { this.a.setSize(W * sm, H * sm); this.m.setSize(W, H); this.b.setSize(W, H); }
     const ss = foule ? 2 : Math.min(4, Math.floor(sm * Math.min(W / w, H / h))), X = w * ss, Y = h * ss; let ox = 0, oy = 0; VB.copy(p).project(cam); if (Math.abs(VB.z) < 1) { ox = (VB.x + 1) / 2 * S.x; oy = (VB.y + 1) / 2 * S.y; ox -= Math.ceil(ox / k) * k; oy -= Math.ceil(oy / k) * k; } 
