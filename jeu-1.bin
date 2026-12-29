@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2026-12-29-1207';</script>
+  <script>window.VERSION_JEU = '2026-12-29-fde6';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -11794,25 +11794,9 @@ export function minuit(g, p, st) {
   const K = st.apres, s = { ...st, type: 'astres', name: 'Minuit', element: NUIT, tint: TEINTE[NUIT], damage: st.damage * K.part, range: K.rayon, arc: TOUR, knockback: 2, hitstop: 0.05, big: false, swingTime: 0.4 }; trace(g, p.pos, p.attackDir, { ...s, arc: PI * 1.9 }, 'flat', 1); g.bruits?.joue('ombre/lame', null, { v: 0.6 }); g.resolveMelee(p, s, p.attackDir);
 }
 
-import { Toile, trame, h2 } from '../salleTemps/toile.js';
+import { Toile, h2 } from '../salleTemps/toile.js';
 
-const LA = ['#5a3b16', '#8a5f22', '#c08c34', '#e6b850', '#ffe08c'], V = ['#7fa3a2', '#b4cfcb', '#d6e6e2', '#ffffff'], S = ['#a8641e', '#d8963a', '#f2bc54', '#ffe08a'], ton = (P, k) => P[Math.max(0, Math.min(P.length - 1, Math.round(k)))];
-export const PSAB = { w: 34, h: 48 };
-const CX = 17, H0 = 8, H1 = 24, H2 = 40, r = (y) => { const u = y <= H1 ? (H1 - y) / (H1 - H0) : (y - H1) / (H2 - H1); return 1.3 + 8.6 * Math.pow(Math.sin(Math.min(1, u * 1.12) * Math.PI / 2), 1.5); };
-const vol = (a, b) => { let s = 0; for (let y = a; y <= b; y++) s += r(y) ** 2; return s; }, TOT = vol(H0 + 2, H1);
-
-export function petitSablier(T, part, t) {
-  T.d.fill(0); const f = Math.floor(t * 8); let yh = H1 + 1, yb = H2 + 1; { let s = 0; for (let y = H1; y >= H0 + 2 && s < part * TOT; y--) { s += r(y) ** 2; yh = y; } s = 0; for (let y = H2; y > H1 + 2 && s < (1 - part) * TOT; y--) { s += r(y) ** 2; yb = y; } }
-  for (const [x, k] of [[CX - 5, -1.3], [CX + 5, -1.6]]) for (let y = H0 - 2; y <= H2 + 2; y++) T.p(x, y, ton(LA, 1.6 + k * 0.6)); 
-  for (let y = H0; y <= H2; y++) { const w = Math.floor(r(y)); for (let i = -w - 1; i <= w + 1; i++) { let c; const n = i / (w + 0.5); if (Math.abs(i) > w) c = '#222222'; else {
-    const creux = Math.max(0, 2 - Math.abs(i)) * (part < 0.98 ? 1 : 0), tas = Math.abs(i) * 0.34, sable = y <= H1 ? y >= yh + creux : y >= yb - 1 + tas;
-    c = sable ? ton(S, 1.8 - n * 1.3 + (h2(i, y) - 0.5) * 0.9 + (y <= H1 ? (y < yh + creux + 1 ? 1.2 : 0) : y < yb + tas ? 1.2 : 0)) : n < -0.5 && n > -0.8 ? V[3] : n > 0.55 || n > 0.25 && trame(i, y, 0.5) ? V[1] : V[2]; if (Math.abs(i) === w && w > 2) c = sable ? S[0] : V[0]; }
-    T.p(CX + i, y, c); } }
-  if (part > 0) for (let y = H1 - 1; y < yb; y++) if ((y - f + 80) % 5 !== 0) T.p(CX, y, (y - f) % 3 ? S[3] : S[2]);
-  for (const s of [-1, 1]) for (let y = H0 - 2; y <= H2 + 2; y++) { const x = CX + s * 12, b = y === H1 || y === H1 - 1 || y === H0 + 1 || y === H2 - 1 ? 1 : 0; for (let i = -1 - b; i <= 1 + b; i++) T.p(x + i, y, Math.abs(i) === 1 + b ? (i < 0 ? LA[3] : LA[0]) : ton(LA, 2.6 - i)); }
-  for (const [y0, y1] of [[1, 6], [H2 + 1, H2 + 6]]) for (let y = y0; y <= y1; y++) { const e = y === y0 ? 13 : y === y1 ? 14 : 14; for (let i = -e; i <= e; i++) T.p(CX + i, y, y === y0 ? ton(LA, 4 - (i + e) / 14) : y === y1 ? ton(LA, 0.8) : ton(LA, 3.1 - (i + e) / 11 + (y === y0 + 1 ? 0.6 : 0) - (((i + 28) % 4) === 0 && y > y0 + 1 ? 1.2 : 0))); }
-  return T.contour();
-}
+const LA = ['#5a3b16', '#8a5f22', '#c08c34', '#e6b850', '#ffe08c'], ton = (P, k) => P[Math.max(0, Math.min(P.length - 1, Math.round(k)))];
 
 export function pave() {
   const N = 80, C = 40, T = new Toile(N, N), P = ['#4c4a50', '#7d7a7a', '#949089', '#aaa598', '#c2bca8'], PI2 = Math.PI * 2;
@@ -11851,11 +11835,10 @@ export function touchesTemps(g) {
 import * as THREE from 'three';
 import { TILE } from '../config.js';
 import { KIT } from '../hamlet.js';
-import { Toile } from '../salleTemps/toile.js';
-import { PSAB, petitSablier, pave, frise } from './dessin.js';
+import { pave, frise } from './dessin.js';
+import { Sablier, HAUT } from './sablier.js';
 
-const { stoneTex, lit, flatCol, jitter, uvWorld } = KIT, TOUR = 60, PX = 1 / 16;
-const VUE = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(0, 27, 15), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)));
+const { stoneTex, lit, flatCol, jitter, uvWorld } = KIT, TOUR = 60;
 const nette = (T, rep = false) => { const t = new THREE.CanvasTexture(T.toile()); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 
 export class Autel {
@@ -11870,17 +11853,83 @@ export class Autel {
     for (const [dx, dz, h, s] of [[-1.75, 0.35, 1.0, 421], [1.75, 0.35, 1.0, 422]]) { H.add(G, uvWorld(jitter(new THREE.BoxGeometry(0.46, 0.18, 0.46), 0.02, s)), vieux, dx, 0.09, dz); H.add(G, uvWorld(jitter(new THREE.CylinderGeometry(0.15, 0.19, h, 7, 2), 0.02, s + 3)), clair, dx, 0.18 + h / 2, dz); H.add(G, new THREE.CylinderGeometry(0.21, 0.17, 0.1, 7), laiton, dx, 0.2 + h, dz); H.add(G, new THREE.IcosahedronGeometry(0.15, 0), or, dx, 0.37 + h, dz, [0.4, 0.3, 0]); } 
     H.bake(G); H.solid(x, z, 1.3); for (const s of [-1, 1]) H.solid(x + s * 1.75, z + 0.35, 0.22);
     
-    this.T = new Toile(PSAB.w, PSAB.h); this.k = TOUR * 0.3; petitSablier(this.T, 0.7, 0); this.tex = nette(this.T); this.c = this.tex.image.getContext('2d'); this.im = new ImageData(this.T.d, PSAB.w, PSAB.h); const m = lit(this.tex, 0.1, THREE.DoubleSide); m.alphaTest = 0.5; m.color.setScalar(0.72); const s = this.s = new THREE.Mesh(new THREE.PlaneGeometry(PSAB.w * PX, PSAB.h * PX), m); s.quaternion.copy(VUE); s.castShadow = true; this.haut = new THREE.Vector3(0, 1, 0).applyQuaternion(VUE); s.position.set(0, 1.42, 0.12).addScaledVector(this.haut, PSAB.h * PX / 2 - 0.1); this.p0 = s.position.clone(); G.add(s); this.f = -1;
+    this.k = TOUR * 0.3; this.sab = new Sablier(H); const s = this.s = this.sab.s; this.y0 = 1.39 + HAUT + 0.03; s.position.set(0, this.y0, 0); G.add(s); this.f = -1;
     this.spot = { outil: true, pos: new THREE.Vector3(x, y, z + 1.75), label: '[E] Autel du temps', fait: () => { const F = game.portailFen; F.pourAutel = true; game.openLevelSelect(); } }; this.pos = G.position;
   }
   spots() { return [this.spot]; }
   update(dt) {
     this.k += dt; const c = this.g.camTarget; if (Math.abs(c.x - this.pos.x) > 24 || Math.abs(c.z - this.pos.z) > 20) return; 
-    const t = this.k % (TOUR + 1.2), v = t - TOUR; if (v > 0) { const e = Math.round(Math.min(1, v / 0.9) * 10) / 10; this.s.quaternion.copy(VUE).multiply(Q.setFromAxisAngle(Z, e * Math.PI)); this.s.position.copy(this.p0).addScaledVector(this.haut, Math.sin(e * Math.PI) * 0.35); if (!this.vire) { this.vire = true; this.g.bruits?.joue('decor/levier', this.pos, { v: 0.35, r: 1.3, loin: 9 }); } } else if (this.vire) { this.vire = false; this.s.quaternion.copy(VUE); this.s.position.copy(this.p0); }
-    const f = Math.floor(this.k * 8); if (f === this.f) return; this.f = f; petitSablier(this.T, v > 0 ? 0 : 1 - t / TOUR, this.k); this.c.putImageData(this.im, 0, 0); this.tex.needsUpdate = true;
+    const t = this.k % (TOUR + 1.2), v = t - TOUR; 
+    if (v > 0) { const u = Math.min(1, v / 1.1), e = u * u * (3 - 2 * u); this.s.rotation.z = e * Math.PI; this.s.position.y = this.y0 + Math.sin(e * Math.PI) * 0.42; if (!this.vire) { this.vire = true; this.g.bruits?.joue('decor/levier', this.pos, { v: 0.35, r: 1.3, loin: 9 }); } } else if (this.vire) { this.vire = false; this.s.rotation.z = 0; this.s.position.y = this.y0; }
+    const f = Math.floor(this.k * 8); if (f === this.f) return; this.f = f; this.sab.regle(v > 0 ? 0 : 1 - t / TOUR, this.k);
   }
 }
-const Q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
+
+
+
+import * as THREE from 'three';
+import { KIT } from '../hamlet.js';
+import { Toile, h2 } from '../salleTemps/toile.js';
+
+const { lit, flatCol, uvWorld } = KIT, PI2 = Math.PI * 2, clamp = THREE.MathUtils.clamp;
+export const HAUT = 1.38; 
+const HV = 1.12, RV = 0.5, COU = 0.055, TOURS = 32, RANGS = 14; 
+const LA = ['#5a3b16', '#8a5f22', '#c08c34', '#e6b850', '#ffe08c'], SA = ['#a24a12', '#cf6d1c', '#ee9430', '#ffc05a'];
+const nette = (T) => { const t = new THREE.CanvasTexture(T.toile()); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+const grain = (P, n, f) => { const T = new Toile(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) T.p(x, y, P[clamp(Math.round(f(x, y)), 0, P.length - 1)]); return nette(T); };
+
+const rayon = (h) => { const u = clamp(h / HV, 0, 1); return COU + (RV - COU) * Math.pow(Math.sin(Math.min(1, u * 1.18) * Math.PI / 2), 1.5) * (u > 0.88 ? 1 - ((u - 0.88) / 0.12) ** 2 * 0.16 : 1); };
+const N = 60, V = [0]; for (let i = 1; i <= N; i++) V.push(V[i - 1] + rayon((i - 0.5) / N * HV) ** 2); 
+const hauteur = (part) => { const v = part * V[N]; let i = 1; while (i < N && V[i] < v) i++; return (i - 1 + (v - V[i - 1]) / (V[i] - V[i - 1])) / N * HV; }; 
+
+
+class Tourne {
+  constructor(n, mat) {
+    this.n = n; const G = this.geo = new THREE.BufferGeometry(), nb = (n - 1) * TOURS * 6; this.p = new THREE.BufferAttribute(new Float32Array(nb * 3), 3); this.u = new THREE.BufferAttribute(new Float32Array(nb * 2), 2); this.v = new THREE.BufferAttribute(new Float32Array(nb * 3), 3); G.setAttribute('position', this.p); G.setAttribute('uv', this.u); G.setAttribute('normal', this.v);
+    this.m = new THREE.Mesh(G, mat); G.boundingSphere = new THREE.Sphere(new THREE.Vector3(), HAUT * 1.3);
+  }
+  forme(L) {
+    const P = this.p.array, U = this.u.array; let k = 0, q = 0, s = 0;
+    for (let i = 0; i < this.n - 1; i++) { const [r0, y0] = L[i], [r1, y1] = L[i + 1], s1 = s + Math.hypot(r1 - r0, y1 - y0);
+      for (let j = 0; j < TOURS; j++) { const a = j / TOURS * PI2, b = (j + 1) / TOURS * PI2, sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b);
+        for (const [r, y, si, co, u, v] of [[r0, y0, sa, ca, j, s], [r0, y0, sb, cb, j + 1, s], [r1, y1, sa, ca, j, s1], [r1, y1, sa, ca, j, s1], [r0, y0, sb, cb, j + 1, s], [r1, y1, sb, cb, j + 1, s1]]) { P[k++] = si * r; P[k++] = y; P[k++] = co * r; U[q++] = u / TOURS * 3; U[q++] = v; } }
+      s = s1; }
+    this.p.needsUpdate = this.u.needsUpdate = true; this.geo.computeVertexNormals(); return this;
+  }
+}
+
+export class Sablier {
+  constructor(H) {
+    const s = this.s = new THREE.Group(), laiton = lit(grain(LA, 16, (x, y) => 2.1 + (h2(x, y, 5) - 0.5) * 0.9 + (h2(x >> 2, y >> 1, 6) < 0.18 ? -0.8 : 0) + (h2(x, y, 7) > 0.94 ? 1.4 : 0)), 0.26), clair = flatCol(0xe6b850, 0.3), sombre = flatCol(0x8a5f22, 0.24);
+    const noir = new THREE.MeshBasicMaterial({ color: 0x222222, side: THREE.BackSide }), trait = (geo, x, y, z) => { H.add(s, geo, noir, x, y, z).castShadow = false; }, cy = (r, h, n) => new THREE.CylinderGeometry(r, r, h, n), T = 0.035; 
+    for (const c of [-1, 1]) { const R = 0.65; 
+      H.add(s, uvWorld(cy(R, 0.12, 20)), laiton, 0, c * 1.32, 0); H.add(s, cy(R - 0.07, 0.05, 20), sombre, 0, c * 1.24, 0); H.add(s, cy(R - 0.03, 0.06, 20), clair, 0, c * 1.19, 0); H.add(s, cy(0.5, 0.05, 20), sombre, 0, c * 1.14, 0);
+      trait(cy(R + T, 0.12 + T * 2, 20), 0, c * 1.32, 0); trait(cy(R - 0.03 + T, 0.06 + T * 2, 20), 0, c * 1.19, 0);
+      for (let k = 0; k < 10; k++) { const a = (k + 0.5) / 10 * PI2; H.add(s, new THREE.BoxGeometry(0.07, 0.07, 0.05), clair, Math.sin(a) * R, c * 1.32, Math.cos(a) * R, [0, a, 0]); }
+      H.add(s, cy(0.42, 0.02, 20), sombre, 0, c * 1.385, 0); H.add(s, cy(0.36, 0.03, 20), clair, 0, c * 1.385, 0); H.add(s, cy(0.16, 0.05, 8), sombre, 0, c * 1.385, 0); 
+    }
+    for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2, x = Math.sin(a) * 0.56, z = Math.cos(a) * 0.56; trait(cy(0.04 + T, 2.3, 7), x, 0, z); 
+      H.add(s, uvWorld(cy(0.042, 2.3, 7)), laiton, x, 0, z); for (const [y, r, h] of [[0, 0.08, 0.1], [0.09, 0.06, 0.05], [-0.09, 0.06, 0.05], [1.05, 0.07, 0.12], [-1.05, 0.07, 0.12]]) { H.add(s, cy(r, h, 7), clair, x, y, z); if (h > 0.09) trait(cy(r + T, h + T * 2, 7), x, y, z); } }
+    H.bake(s, true);
+    
+    const sable = lit(grain(SA, 16, (x, y) => 1.7 + (h2(x, y, 11) - 0.5) * 1.7), 0.3, THREE.DoubleSide); this.a = new Tourne(12, sable); this.b = new Tourne(12, sable); for (const t of [this.a, this.b]) { t.m.castShadow = false; s.add(t.m); }
+    this.tf = grain(SA, 8, (x, y) => (y % 4 === 0 ? 1 : 2.6 + (h2(x, y, 13) - 0.5))); const fil = this.fil = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6, 1, true), lit(this.tf, 0.4)); s.add(fil);
+    
+    const L = []; for (let i = -RANGS; i <= RANGS; i++) L.push([rayon(Math.abs(i) / RANGS * HV), i / RANGS * HV]); const m = new THREE.MeshLambertMaterial({ color: 0xcfe6e2, emissive: 0x405250, transparent: true, depthWrite: false, flatShading: true });
+    m.onBeforeCompile = (S) => { S.fragmentShader = S.fragmentShader.replace('#include <opaque_fragment>', `float bv = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition))); vec3 nv = normalize(normal); float rf = dot(nv, normalize(vec3(-0.62, 0.34, 0.7)));
+      diffuseColor.a = bv > 0.8 ? 0.92 : bv > 0.62 ? 0.5 : bv > 0.4 ? 0.28 : 0.16; if (bv > 0.8) outgoingLight *= 0.42; if (rf > 0.965) { diffuseColor.a = 0.9; outgoingLight = outgoingLight * 1.5; } else if (rf > 0.93) diffuseColor.a = max(diffuseColor.a, 0.45);
+      #include <opaque_fragment>`); };
+    m.customProgramCacheKey = () => 'sablierVerre'; const v = this.v = new Tourne(L.length, m).forme(L).m; v.renderOrder = 2; s.add(v); this.cran = -1; this.regle(1, 0);
+  }
+  
+  regle(part, t) {
+    const c = Math.round(part * 90); this.fil.visible = part > 0; this.tf.offset.y = Math.floor(t * 8) / 8;
+    if (c === this.cran) return; this.cran = c; const J = 0.93, p = c / 90;
+    { const h = hauteur(p * 0.8), r = rayon(h) * J, creux = Math.min(h * 0.75, r * 0.4) * (p < 0.99 ? 1 : 0.3), L = []; for (let i = 0; i < 9; i++) { const y = h * i / 8; L.push([rayon(y) * J, y]); } L.push([r * 0.6, h - creux * 0.35], [r * 0.25, h - creux * 0.8], [0, h - creux]); this.a.forme(L); this.a.m.visible = p > 0.01; } 
+    { const q = (1 - p) * 0.8, y = haut(q), r = rayon(y) * J, pic = Math.min(r * 0.5, Math.max(0, y - 0.12)), L = []; for (let i = 0; i < 9; i++) { const k = HV - 0.01 - (HV - 0.01 - y) * i / 8; L.push([rayon(k) * J, -k]); } L.push([r * 0.6, -y + pic * 0.36], [r * 0.25, -y + pic * 0.78], [0, -y + pic]); this.b.forme(L); this.b.m.visible = q > 0.004; const b = this.b.m.visible ? -y + pic : -HV; this.fil.scale.y = Math.max(0.01, -b); this.fil.position.y = b / 2; } 
+  }
+}
+const haut = (q) => { const v = (1 - q) * V[N]; let i = 1; while (i < N && V[i] < v) i++; return (i - 1 + (v - V[i - 1]) / (V[i] - V[i - 1])) / N * HV; }; 
 
 
 import { SEJOURS, LIMITE } from '../data/salleTemps.js';
