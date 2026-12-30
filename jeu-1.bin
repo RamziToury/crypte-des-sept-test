@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2026-12-30-316e';</script>
+  <script>window.VERSION_JEU = '2026-12-30-249a';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -43795,8 +43795,8 @@ export const BONUSES = {
   },
   trouNoir: {
     name: 'Trou noir', icon: pico('trounoir'),
-    desc: 'Chaque coup qui touche attire les ennemis proches vers toi.',
-    radius: 5, force: 10,
+    desc: 'Chaque attaque, même dans le vide, attire jusqu\'à toi les ennemis à moins de 9 m.',
+    radius: 9, colle: 0.55, max: 40, boss: 10, 
   },
   repulsion: {
     name: 'Répulsion', icon: pico('repulsion'),
@@ -47118,6 +47118,7 @@ export const SANSFIN = {
   elite: 5, gros: 10,                                
   grille: 0.45, loin: [8, 14], ecart: 6.5,           
   annonce: 1.05,                                     
+  relance: 20,                                       
   humeur: 5,                                         
   
   or: (tenues) => 3 * tenues + 0.09 * tenues ** 2, des: (tenues) => Math.floor(tenues / 5),
@@ -47598,6 +47599,7 @@ export const STYLES = {
   discretion: { name: 'Discrétion', color: '#a89ad8', theme: 'ombre' },
   vitesse: { name: 'Vitesse', color: '#f0f0ff', theme: 'vitesse' },
   ames: { name: 'Âmes', color: '#8ff0ff', theme: 'ames' },
+  magie: { name: 'Magie', color: '#8a9aff' }, 
   familier: { name: 'Familiers', color: '#ffcf7a', theme: 'meneur' }, 
 };
 export const STYLE_IDS = Object.keys(STYLES);
@@ -47699,6 +47701,8 @@ export const STYLE_BONUSES = {
 
 
 export const OLD_STYLES = {
+  aiguise: ['saignement'], volDeVie: ['saignement'], boucher: ['saignement'], trouNoir: ['tenebres'], lameAffamee: ['tenebres'], repulsion: ['terre'], riposte: ['lumiere'], marque: ['discretion'],
+  ...Object.fromEntries(['surcharge', 'sangPourSang', 'siphon', 'echoArcanique', 'canalisation', 'traceParfait', 'resonance', 'fluxInstable', 'voileMana', 'sceptreLourd', 'concentration', 'dernierRecours', 'hate', 'ondeChoc', 'elixirArcanique'].map((id) => [id, ['magie']])),
   saignement: ['saignement'], hemorragie: ['saignement'], barbelures: ['saignement', 'arc', 'arbalete'], contagion: ['saignement', 'poison', 'feu'],
   execution: ['tenebres'], maudite: ['tenebres'], faucheuse: ['tenebres'], sismique: ['terre'], fracas: ['terre'],
   frenesie: ['vitesse'], enchainement: ['vitesse'], frappeFantome: ['vitesse'], lameJumelle: ['vitesse'],
@@ -47707,7 +47711,17 @@ export const OLD_STYLES = {
   rechargeRapide: ['poudre'], ballePercante: ['poudre'], grosCalibre: ['poudre'], boutPortant: ['poudre'], ricochet: ['poudre'], chercheuses: ['poudre'],
   ameVeloce: ['ames'], ameReparatrice: ['ames'], reservoirAmes: ['ames'], ameArcanique: ['ames'], ameVorace: ['ames'], moissonAmes: ['ames'],
 };
-export const stylesOf = (id) => STYLE_BONUSES[id]?.style ?? OLD_STYLES[id] ?? [];
+
+const ARMURE = {
+  ...Object.fromEntries(Object.entries(STYLES).filter(([, s]) => s.theme).map(([id, s]) => ['th:' + s.theme, [id]])),
+  ...Object.fromEntries(Object.entries({ saignement: 'vampire berserker', terre: 'epines', discretion: 'chasseur echo', ames: 'necromant', lumiere: 'avare', tenebres: 'joueur' }).flatMap(([s, l]) => l.split(' ').map((k) => ['th:' + k, [s]]))),
+  ...Object.fromEntries(Object.entries({
+    terre: 'teteDure cornes carapace coeurPierre contrecoup fardeau poigne bousculade piedSur coupTalon', vitesse: 'coupDouble mainLeste doubleSaut roulade glissade rebond elan septLieues', discretion: 'oeilGuetteur doigtsVoleur pasSilencieux',
+    familier: 'oeilMeute lienVie curee ruee pasMeute', feu: 'peauBraise tracesFeu', glace: 'sangFroid briseur', lumiere: 'secondCoeur renvoi', ames: 'dernierSouffle' }).flatMap(([s, l]) => l.split(' ').map((k) => ['pk:' + k, [s]]))),
+};
+export const stylesOf = (id) => STYLE_BONUSES[id]?.style ?? OLD_STYLES[id] ?? ARMURE[id] ?? [];
+
+export const categorieHTML = (id) => { const L = stylesOf(id); return L.length ? `<p class="b-cat">${L.map((s) => `<span style="color:${STYLES[s].color}">${styleIcon(s)}<span>${STYLES[s].name}</span></span>`).join(' ')}</p>` : ''; };
 
 
 const of = (...styles) => Object.keys(STYLE_BONUSES).filter((id) => styles.includes(STYLE_BONUSES[id].style[0]));
@@ -47742,6 +47756,7 @@ export const STYLE_ART = {
   poudre: [['#1c1e28', '#5a6072', '#a8b0c4', '#f0f4ff'], '............|..........1.|.1111111111.|.1444444431.|.1332222221.|.1112211111.|..12213.1...|..122111....|.12221......|.1221.......|12221.......|1111........'],
   discretion: [['#14121e', '#3c3658', '#7a6eb0', '#e8e0ff'], '....1111....|...122221...|..12333221..|..12111121..|.1211111121.|.1214114121.|.1211111121.|.1221111221.|..12211221..|..13222231..|.1332222331.|.1111111111.'],
   vitesse: [['#5a6072', '#a8b0c4', '#e4e8f4', '#ffffff'], '............|.3....3.....|.43...43....|..43...43...|...43...43..|...244..244.|...244..244.|...43...43..|..43...43...|.43...43....|.3....3.....|............'],
+  magie: [['#28306e', '#5a68d8', '#a8b4ff', '#ffffff'], '.....3......|.....3......|....343..2..|.3333433332.|....343.....|.....3...2..|..2..3..232.|.232.....2..|..2.....1...|....11111...|..112222211.|...1111111..'],
   ames: [['#1c6a8e', '#52cfe6', '#b8fbff', '#ffffff'], '.....2......|....22......|...233..2...|...2332.2...|..233332....|..2334432...|.233444432..|.231441432..|.231441432..|.233444432..|..2333332...|...22222....'],
 };
 
@@ -59280,7 +59295,7 @@ export function rebond(p, st, e, kd, damage) {
   if (enDuo(p) && !e.dead) { const s = etape(p, p.equipment.melee, { ...st, damage, type: 'plunge' }); p.game.strike(p, s, [{ e, kd }], s.damage); }
 }
 function touche(p, S) {
-  const g = p.game, w = S.st; if (!p.alive) return; const dir = S.vise ?? p.attackDir;
+  const g = p.game, w = S.st; if (!p.alive) return; g.trouNoir?.(p, w); const dir = S.vise ?? p.attackDir;
   if (w.type === 'throw') { g.waves.push(new Cleaver(g, p, w, dir, false, p.equipment.gauche)); return; } 
   if (w.laniere) return gaucheFouet(g, p, w, dir); 
   if (w.type === 'thrust') { const a = dir + 0.1 + (w.fan?.[S.i - 1] ?? 0), l = w.range - 0.3; g.moves.streak(new THREE.Vector3(p.pos.x + Math.sin(a) * (0.35 + l / 2) + Math.cos(dir) * 0.16, p.pos.y + 0.6, p.pos.z + Math.cos(a) * (0.35 + l / 2) - Math.sin(dir) * 0.16), a, l, w.big ? 0.7 : 0.5, w.big ? 0.26 : 0.18, w.crit ? 0xffd36b : 0xffffff); }
@@ -64377,6 +64392,7 @@ export function hautSous(mesh, x, z, yMin, yMax) {
 
 
 
+import { categorieHTML } from './data/styles.js';
 import { spriteURL } from './sprites.js';
 import { slotOf, WEAPON_LEVELS, levelDamageBonus, WEAPON_CLASS_NAMES } from './data/weapons.js';
 import { lourdeur } from './items.js';
@@ -64727,7 +64743,7 @@ export function traits(item, player) {
   let reste = 0;
   for (const s of Array.isArray(item.bonusSlots) ? item.bonusSlots : []) { 
     if (s.chosen === null) { reste++; continue; }
-    const id = s.options[s.chosen], b = BONUSES[id]; if (b && !id.startsWith('th:')) out.push({ i: b.icon, n: b.name, c: 'don', titre: b.name, d: b.desc });
+    const id = s.options[s.chosen], b = BONUSES[id]; if (b && !id.startsWith('th:')) out.push({ i: b.icon, n: b.name, c: 'don', titre: b.name, d: b.desc + categorieHTML(id) });
   }
   if (reste && countActiveBonuses(player) < P.bonusCap) out.push({ i: pico('etoile'), n: 'Bonus à choisir', c: 'choix', titre: 'Bonus à choisir', d: 'Il te reste un point : choisis une moitié de cercle.' });
   return out;
@@ -73207,7 +73223,7 @@ export const rarete = {
 
 import { Shop } from './shop.js';
 import { SHOP, priceOf, upgradePrice, bonusPrice, stylePrice } from './data/shop.js';
-import { STYLES, styleIcon } from './data/styles.js';
+import { STYLES, styleIcon, categorieHTML } from './data/styles.js';
 import { setItemLevel, rerollBonusSlot, slotStyles } from './items.js';
 import { AMMO } from './data/items.js';
 import { chooseBonus } from './inventory.js';
@@ -73477,7 +73493,7 @@ export class ForgeWindow {
     const choix = (s, i, id, k) => {
       const B = BONUSES[id], on = s.chosen === k, double = !on && it.bonusSlots.some((o) => o !== s && o.chosen !== null && o.options[o.chosen] === id);
       const non = on ? '' : double ? 'Déjà actif sur cet objet' : s.chosen === null && plein ? (cap ? 'Tu as déjà tous les bonus de ton niveau : retires-en un, ou gagne un niveau' : 'Termine un étage pour débloquer ton premier bonus') : '';
-      return `<button type="button" class="fg-choix${on ? ' on' : ''}" data-slot="${i}" data-opt="${k}" ${non ? 'disabled' : ''} ${bulle(`<p>${B.desc}</p>${non ? `<p class="non">${non}.</p>` : ''}`, B.name)}>${B.icon}<b>${B.name}</b><i class="fg-pip"></i></button>`;
+      return `<button type="button" class="fg-choix${on ? ' on' : ''}" data-slot="${i}" data-opt="${k}" ${non ? 'disabled' : ''} ${bulle(`<p>${B.desc}</p>${categorieHTML(id)}${non ? `<p class="non">${non}.</p>` : ''}`, B.name)}>${B.icon}<b>${B.name}</b><i class="fg-pip"></i></button>`;
     };
     return `<div class="fg-trous">${it.bonusSlots.map((s, i) => `<div class="fg-trou${i === this.slot ? ' on' : ''}" data-slot="${i}">${s.options.map((id, k) => choix(s, i, id, k)).join('')}
         ${this.bouton(`data-act="dice" data-slot="${i}" aria-label="Relancer l'emplacement ${i + 1}"`, `${pico('boucle')}${cost('die', n, !pauvre)}`, { or: false, non: pauvre, titre: 'Relancer', dit: `Deux nouveaux bonus au hasard.${s.chosen !== null ? '<br><span class="non">Le bonus actif ici sera perdu.</span>' : ''}` })}</div>`).join('')}</div>${this.stylesHTML(it)}`;
@@ -83482,7 +83498,7 @@ import { peutR, deuxTemps } from './degaine.js';
 import { AMMO } from './data/items.js';
 import { BONUSES } from './data/bonuses.js';
 import { THEMES, PERKS, gearOf } from './data/gear.js';
-import { STYLES, styleIcon } from './data/styles.js';
+import { STYLES, styleIcon, categorieHTML } from './data/styles.js';
 import { stylesWorn } from './styles.js';
 
 import { rarityOf } from './data/rarities.js';
@@ -83523,7 +83539,7 @@ function bonusHTML(item, game, refus = '') {
     const ferme = s.chosen === null && used >= cap, pris = s.chosen !== null ? BONUSES[s.options[s.chosen]] : null;
     const moities = s.options.map((id, k) => {
       const b = BONUSES[id], on = s.chosen === k;
-      return `<button class="bhalf ${k ? 'right' : 'left'}${on ? ' on' : ''}" data-bslot="${i}" data-bopt="${k}" aria-label="${b.name}" data-bulle-haut ${bulle(`${b.desc}<small>${on ? '<span class="oui">Actif</span> · clic : retirer' : ferme ? '<span class="non">Plus de point</span>' : 'Clic : choisir'}</small>`, b.name)}><span class="bicon">${b.icon}</span></button>`;
+      return `<button class="bhalf ${k ? 'right' : 'left'}${on ? ' on' : ''}" data-bslot="${i}" data-bopt="${k}" aria-label="${b.name}" data-bulle-haut ${bulle(`${b.desc}${categorieHTML(id)}<small>${on ? '<span class="oui">Actif</span> · clic : retirer' : ferme ? '<span class="non">Plus de point</span>' : 'Clic : choisir'}</small>`, b.name)}><span class="bicon">${b.icon}</span></button>`;
     }).join('');
     return `<div class="bslot-wrap${pris ? '' : ferme ? ' locked' : ' todo'}"><div class="bcircle">${moities}</div>${pris ? `<span class="bname">${pris.name}</span>` : ''}</div>`;
   }).join('');
@@ -84307,7 +84323,7 @@ export function setItemRarity(item, { rarity, material, variant = null }) {
 export function rerollBonusSlot(item, i, style = null) {
   const old = item.bonusSlots[i].options, others = item.bonusSlots.filter((_, k) => k !== i).flatMap((s) => s.options);
   if (item.kind === 'armor') {
-    const all = i === 0 ? THEME_IDS.map((k) => 'th:' + k) : PERKS_OF(item.slot).map((k) => 'pk:' + k), want = style && i === 0 ? 'th:' + STYLES[style].theme : null;
+    const all = i === 0 ? THEME_IDS.map((k) => 'th:' + k) : PERKS_OF(item.slot).map((k) => 'pk:' + k), want = style && i === 0 && STYLES[style].theme ? 'th:' + STYLES[style].theme : null;
     const free = shuffle(all.filter((b) => b !== want && !others.includes(b))).sort((a, b) => old.includes(a) - old.includes(b)); 
     item.bonusSlots[i] = { options: want ? [want, free[0]] : free.slice(0, 2), chosen: null }; return;
   }
@@ -84318,7 +84334,7 @@ export function rerollBonusSlot(item, i, style = null) {
 }
 
 export function slotStyles(item, i) {
-  if (item.kind === 'armor') return i === 0 ? Object.keys(STYLES) : [];
+  if (item.kind === 'armor') return i === 0 ? Object.keys(STYLES).filter((s) => STYLES[s].theme) : [];
   const others = item.bonusSlots.filter((_, k) => k !== i).flatMap((s) => s.options);
   return stylesFor(item).filter((s) => item.bonusPool.some((b) => !others.includes(b) && stylesOf(b).includes(s)));
 }
@@ -89710,7 +89726,7 @@ export default {
   "Frénésie": "Frenzy",
   "15 % de chances par coup : +30 % de vitesse de déplacement et d'attaque pendant 10 s.": "15% chance per hit: +30% movement and attack speed for 10 s.",
   "Trou noir": "Black hole",
-  "Chaque coup qui touche attire les ennemis proches vers toi.": "Each hit that lands pulls nearby enemies toward you.",
+  "Chaque attaque, même dans le vide, attire jusqu'à toi les ennemis à moins de 9 m.": "Every attack, even one that hits nothing, pulls enemies within 9 m right up to you.",
   "Répulsion": "Repulsion",
   "Chaque coup qui touche repousse les ennemis proches.": "Each hit that lands knocks back nearby enemies.",
   "Enchaînement": "Chain",
@@ -97498,7 +97514,9 @@ export default {
   "cave à vin garnie (maison 3 ou plus) : un vin de chaque âge, un autre en train": "wine cellar stocked (house 3 or higher): a wine of each age, another one in progress",
   "gens engagés : 2 pêcheurs, 1 bûcheron, 3 porteurs, vivier et moulin garnis": "people hired: 2 fishers, 1 woodcutter, 3 porters, fish pond and mill stocked",
   "riche : 100 000 pièces": "rich: 100,000 coins",
-  "vide : 0 pièce": "empty: 0 coins",
+  "dés du destin : 10 000 (relancer, graver)": "fate dice: 10,000 (reroll, engrave)",
+  "riche et 10 000 dés": "rich and 10,000 dice",
+  "vide : 0 pièce, 0 dé": "empty: 0 coins, 0 dice",
   "(équipés)": "(equipped)",
   "tout à zéro": "everything at zero",
   "Antiquaire : quête acceptée (dragon à abattre)": "Antiquarian: quest accepted (dragon to slay)",
@@ -97551,7 +97569,7 @@ export default {
   "Armes {0}": "Weapons {0}",
   "Sauvegarde {0}": "Save {0}",
   "Artéfacts portés": "Equipped artifacts",
-  "inchangée : {0} pièce{1}": "unchanged: {0} coin{1?s}",
+  "inchangée : {0} pièce{1}, {2} dé{3}": "unchanged: {0} coin{1}, {2} dice",
   "Variante {0} minimum": "Variant: {0} minimum",
   "À cette rareté : {0}": "At this rarity: {0}",
   
@@ -108732,7 +108750,7 @@ import { findForTown } from './trouvailles.js';
 import { ChestWindow } from './chestWindow.js';
 import { ArtifactBar } from './artifacts.js';
 import { ForgeWindow } from './forgeWindow.js';
-import { renewShop } from './shop.js';
+import { renewShop, oublieRelances } from './shop.js';
 import { RangeChallenge } from './range.js';
 import { QuiverFx } from './quiver.js';
 import { Arcs, creeTir, donneArc, poidsArc } from './arcs.js'; 
@@ -109198,7 +109216,7 @@ class Game {
   descend(how = null) {
     if (this.epreuve) { if (this.state === 'playing') this.epreuve.part(false); return; }
     if (this.state !== 'playing' || this.showResultsFirst(() => this.descend(how))) return;
-    if (!this.resultsDone && !this.secret) this.town.etageReussi(); 
+    oublieRelances(); if (!this.resultsDone && !this.secret) this.town.etageReussi(); 
     this.state = 'descending'; { const b = how === 'dive' || how === 'deep' ? 'plongee' : how ? null : this.levelDef.doorExit ? 'porte_bois' : 'echelle'; if (b) this.bruits?.joue('decor/' + b, null, { r: b === 'porte_bois' ? 1.15 : 1 }); }
     this.player.cancelDraw(); this.input.releaseAll(); this.hud.setPrompt(false);
     const next = this.isLastFloor ? { level: this.run.level + 1, floor: 0 } : { level: this.run.level, floor: this.run.floor + 1 };
@@ -109330,7 +109348,7 @@ class Game {
       if (dist > w.radius + e.radius || Math.abs(e.pos.y - p.pos.y) > (p.nuee?.porte ? 2.6 : w.vreach ?? 1.0)) continue;
       targets.push({ e, kd: dist > 0.01 ? { x: dx / dist, z: dz / dist } : { x: 1, z: 0 } });
     }
-    this.strike(p, w, targets, damage, { ...opts, big: true });
+    this.strike(p, w, targets, damage, { ...opts, big: true }); if (!opts.ghost) this.trouNoir(p, w);
   }
 
   
@@ -109414,7 +109432,7 @@ class Game {
     }
     if (!opts.ghost) this.maitrise.frappe(p, w, targets, dealt); 
     this.gear.afterStrike(p, w, B, targets, dealt, opts); this.styles.struck(p, w, B, targets, dealt, opts.ghost);
-    if (B.has('trouNoir')) this.forceField(p.pos, BONUSES.trouNoir, -1);
+    this.trouNoir(p, w); 
     if (B.has('repulsion')) this.forceField(p.pos, BONUSES.repulsion, 1);
   }
 
@@ -109427,6 +109445,16 @@ class Game {
     e.sever(id, part); if (w?.leg2) leg2.membre(this, w, e, id);
     if (part.kill) { this.hitCtx = { ...this.hitCtx, method: 'Décapitation' }; this.hitstop = 0.15; this.shake = Math.max(this.shake, 0.4); this.damageEnemy(e, e.hp, kd, 10, true, false, true); }
     else e.applyBleed(BONUSES.saignement);
+  }
+
+  
+  trouNoir(p, w) {
+    if (!activeBonuses(w).has('trouNoir')) return; const C = BONUSES.trouNoir, c = p.pos;
+    if ((p.trouA ?? -9) < this.time - 0.3 || p.trouA > this.time) { p.trouA = this.time; this.effects.shockwave(c, C.radius, 0x6a4aff, true); this.effects.shockwave(c, C.radius * 0.45, 0xb98aff, true); }
+    for (const e of this.enemies) {
+      if (e.dead || Math.abs(e.pos.y - c.y) > 1.5) continue; const dx = c.x - e.pos.x, dz = c.z - e.pos.z, d = Math.hypot(dx, dz), reste = d - C.colle - e.radius * 0.5; if (d > C.radius || reste <= 0) continue;
+      const v = Math.min(reste * 9, e.def.boss || e.def.hunter || e === this.finalBoss ? C.boss : C.max); e.kb.set(dx / d * v, 0, dz / d * v); 
+    }
   }
 
   
@@ -140182,7 +140210,7 @@ export class Player {
       if (w.type === 'dashSlash') { this.pivot.rotation.y = -0.9; this.pivot.position.z = 0.2; } 
       const times = w.hitTimes ?? [w.hitAt]; 
       while (this.hitIdx < times.length && t >= times[this.hitIdx]) {
-        this.hitIdx++;
+        this.hitIdx++; g.trouNoir?.(this, w); 
         if (w.type === 'barrage') { 
           const last = this.hitIdx === times.length, side = this.hitIdx % 2 ? 1 : -1;
           const fx = Math.sin(this.attackDir), fz = Math.cos(this.attackDir);
@@ -142127,9 +142155,9 @@ export class Purse {
   spend({ gold = 0, dice = 0 }) { if (this.gold < gold || this.dice < dice) return false; this.add({ gold: -gold, dice: -dice }); return true; }
   save() { writeSave(KEY, { gold: this.gold, dice: this.dice }); }
   
-  static preset({ gold = 0 } = {}) {
-    const P = window.game?.purse, s = readSave(KEY), now = { gold: whole(gold), dice: P ? P.dice : whole(s?.dice) };
-    writeSave(KEY, now); if (P) P.gold = now.gold;
+  static preset({ gold, dice } = {}) {
+    const P = window.game?.purse, s = readSave(KEY), now = { gold: whole(gold ?? (P ? P.gold : s?.gold)), dice: whole(dice ?? (P ? P.dice : s?.dice)) };
+    writeSave(KEY, now); if (P) Object.assign(P, now);
     return now;
   }
 }
@@ -149764,6 +149792,7 @@ import { admis } from '../elites.js';
 import { difficultyOf } from '../data/difficulty.js';
 import { regle, vieDe } from '../data/equilibre.js';
 import { pico } from '../data/icones.js';
+import { oublieRelances } from '../shop.js';
 import { killValue } from '../data/shop.js';
 import { Pixels } from '../fournaise.js';
 import { saveRun } from '../run.js';
@@ -149911,7 +149940,7 @@ export class Partie {
   montreFin() { if (this.vuFin) return; this.vuFin = true; document.getElementById('message')?.classList.add('hidden'); this.g.openPanel(this.tableau); }
   gains(tenues = this.tenues) { return { gold: Math.round(killValue(this.armes[1], this.g.difficulty.id) * S.or(tenues)), dice: S.des(tenues) }; }
   bilan(fin = 'tombe') {
-    if (this.B) return; this.phase = 'fin'; this.g.run = { ...this.g.run, epreuve: { id: 'sansfin', ...this.T.encore() } }; saveRun(this.g.run); payeTemps(this.T.ville); 
+    if (this.B) return; this.phase = 'fin'; this.g.run = { ...this.g.run, epreuve: { id: 'sansfin', ...this.T.encore() } }; saveRun(this.g.run); payeTemps(this.T.ville); if (this.n > S.relance) oublieRelances(); 
     const id = this.g.difficulty.id, av = this.record, v = { vague: this.n, temps: Math.round(this.temps), tues: this.tues }, mieux = !av || v.vague > av.vague || v.vague === av.vague && v.tues > av.tues, battu = mieux && this.tenues > 0; this.B = { ...v, ...this.gains(), av, battu, fin };
     noteRecords('sansfin', { ...litRecords('sansfin', {}), ...(battu ? { [id]: v } : {}), diff: id }); const P = readVrai('purse'), n = (x) => Math.max(0, Math.round(+x || 0)); if (this.B.gold || this.B.dice) writeVrai('purse', { ...P, gold: n(P?.gold) + this.B.gold, dice: n(P?.dice) + this.B.dice }); 
   }
@@ -153571,7 +153600,7 @@ export class ShipSfx {
 
 
 
-import { readSave, writeSave, removeSave } from './save.js';
+import { readSave, writeSave, removeSave, readVrai, writeVrai } from './save.js';
 import { discovered } from './discovery.js';
 import { createItem, freshUid, objetSain } from './items.js';
 import { WEAPONS, WEAPON_LEVELS, weaponDefFor, slotOf } from './data/weapons.js';
@@ -153590,6 +153619,8 @@ const rankOf = (id) => RARITY[id]?.rank ?? 0;
 const weighted = (list, w) => { let r = Math.random() * list.reduce((s, x) => s + w(x), 0); return list.find((x) => (r -= w(x)) < 0) ?? list.at(-1); };
 const sameKind = (it) => (it.kind === 'armor' ? it.id : `${it.id}:${it.variant ?? ''}`); 
 
+
+export const oublieRelances = () => { for (const s of Object.values(STALLS)) { const v = readVrai(s.save); if (v?.rerolls) writeVrai(s.save, { ...v, rerolls: 0 }); } };
 export const renewShop = () => { Object.values(STALLS).forEach((s) => removeSave(s.save)); renewChallenge(); };
 
 
@@ -158122,8 +158153,7 @@ export class Styles {
 
 
 export function stylesWorn(equipment) {
-  const n = {}, theme = Object.fromEntries(Object.entries(STYLES).map(([id, s]) => ['th:' + s.theme, id]));
-  for (const it of Object.values(equipment)) for (const id of activeBonuses(it)) for (const s of theme[id] ? [theme[id]] : stylesOf(id)) n[s] = (n[s] ?? 0) + 1;
+  const n = {}; for (const it of Object.values(equipment)) for (const id of activeBonuses(it)) for (const s of stylesOf(id)) n[s] = (n[s] ?? 0) + 1;
   return Object.entries(n).sort((a, b) => b[1] - a[1]);
 }
 
@@ -162865,7 +162895,7 @@ function fullStyle(it, style) {
 
 function styleWeapons(style) {
   const mk = (id, variant = null) => createItem(weaponDefFor(id, variant ? 'legendaire' : 'epique', variant), { level: 5, rarity: variant ? 'legendaire' : 'epique' });
-  const staff = Object.values(WEAPONS).find((w) => w.kind === 'magic' && staffStyle(w) === style && !w.soulCollect);
+  const staff = Object.values(WEAPONS).find((w) => w.kind === 'magic' && (style === 'magie' || staffStyle(w) === style) && !w.soulCollect && !w.unique);
   return [style === 'ames' ? mk('faux', 'ames') : mk(['vitesse', 'discretion'].includes(style) ? 'dague' : 'epee'), mk({ arbalete: 'arbalete', poudre: 'revolver' }[style] ?? 'arc'), ...(style === 'ames' ? [mk('sceptre_ames')] : staff ? [mk(staff.id)] : [])];
 }
 
@@ -162920,7 +162950,9 @@ const LIFE_PRESETS = {
 
 const PURSE_PRESETS = {
   riche: { label: 'riche : 100 000 pièces', gold: 100000 },
-  vide: { label: 'vide : 0 pièce', gold: 0 },
+  des: { label: 'dés du destin : 10 000 (relancer, graver)', dice: 10000 },
+  tout: { label: 'riche et 10 000 dés', gold: 100000, dice: 10000 },
+  vide: { label: 'vide : 0 pièce, 0 dé', gold: 0, dice: 0 },
 };
 
 const porte = (label, ids) => ({ label: label + ' (équipés)', s: { elf: 3, arts: ids, slots: ids } });
@@ -163025,8 +163057,8 @@ export class TestMenu {
 
   
   showPurse() {
-    const n = Math.max(0, Math.floor(+(window.game?.purse?.gold ?? readSave('purse')?.gold) || 0));
-    this.el('tm-purse').options[0].textContent = `inchangée : ${n.toLocaleString('fr-FR')} pièce${n > 1 ? 's' : ''}`;
+    const n = Math.max(0, Math.floor(+(window.game?.purse?.gold ?? readSave('purse')?.gold) || 0)), d = Math.max(0, Math.floor(+(window.game?.purse?.dice ?? readSave('purse')?.dice) || 0));
+    this.el('tm-purse').options[0].textContent = `inchangée : ${n.toLocaleString('fr-FR')} pièce${n > 1 ? 's' : ''}, ${d.toLocaleString('fr-FR')} dé${d > 1 ? 's' : ''}`;
   }
 
   add() {
@@ -181225,6 +181257,8 @@ body.tuto #prompt { bottom: calc(var(--s) * 52 + var(--tuto-h, 82px) + 30px); }
 #chaleur.on { display: flex; } #chaleur b { font: 16px/16px 'KenMini', monospace; -webkit-font-smoothing: none; color: #ffd98a; } #chaleur i { display: block; width: 200px; height: 12px; background: #0c0608; box-shadow: 0 0 0 2px #08070b; }
 #chaleur u { display: block; height: 100%; width: 0; background: #c8501c; box-shadow: inset 0 4px 0 #f08a34; } #chaleur u.b { background: #e8641c; box-shadow: inset 0 4px 0 #ffb850; } #chaleur u.c { background: #ffd070; box-shadow: inset 0 4px 0 #fff0b8; }
 #voilelave { display: none; position: fixed; inset: 0; z-index: 4; pointer-events: none; background-size: 16px 16px; image-rendering: pixelated; }
+ 
+.b-cat { margin: 4px 0 0; } .b-cat > span { white-space: nowrap; margin-right: 8px; } .b-cat .sty { --sty: 18px; margin: 0 4px 0 0; vertical-align: middle; }
  
 .sc { --m: 3; --ink: #f4ead2; --dim: #a89cb4; --gold: #ffd66a; --edge: 1px 0 0 #08070b, -1px 0 0 #08070b, 0 1px 0 #08070b, 0 -1px 0 #08070b, 0 2px 0 #08070b;
   box-sizing: border-box; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) clamp(330px, 27vw, 560px); gap: 22px; color: var(--ink); font: 16px/1.4 'KenMini', monospace; text-align: left; -webkit-font-smoothing: none; }
