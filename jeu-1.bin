@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2026-12-30-972d';</script>
+  <script>window.VERSION_JEU = '2026-12-30-a3f8';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -11296,9 +11296,13 @@ export class ArtifactBar {
     if (this.pauvre(A)) { g.effects.floater(`Pas assez d'âmes (${this.cout(A)})`, g.player.pos, '#8ff0ff'); g.bruits?.joue('magie/rate', null, { v: 0.8 }); return; }
     const n = A.ames ? this.cout(A) : 0; if (effet(id)?.(g, n && n !== A.ames ? { ...A, ames: n } : A) === false) return;
     if (n) g.player.souls = Math.max(0, g.player.souls - n); 
-    this.brille(id);
+    this.brille(id); g.gear?.roulades?.libres.delete(id); 
     this.cd[id] = (A.cooldown ?? 10) * (A.familier ? g.familiers.repos() : 1);
   }
+
+  
+  offre(id) { const A = ARTIFACTS[id], n = this.rang[id] ?? 0; if (A.charges) { const c = A.charges[n % A.charges.length]; if (effet(id)?.(this.g, A, c) === false) return false; this.rang[id] = (n + 1) % A.charges.length; } else if (effet(id)?.(this.g, A) === false) return false; this.brille(id); return true; }
+  enCours(id) { return reste(this.g, id) > 0; }
 
   
   suivante(A) { const n = A.charges.length, i0 = this.rang[A.id] ?? 0; for (let k = 0; k < n; k++) { const i = (i0 + k) % n; if (!(this.cd[`${A.id}:${A.charges[i].id}`] > 0)) return i; } return -1; }
@@ -45493,6 +45497,11 @@ export const THEMES = {
     t3: 'Tes familiers frappent et soignent 40 % plus fort.',
     t5: 'Le grand coup d\'un familier entraîne les autres sur la même proie, et se recharge 30 % plus vite.',
     mult: 1.4, repos: 0.7 },
+  
+  acrobate: { name: 'Acrobate', icon: pico('acrobate'), color: '#8fe8b0',
+    t3: 'Ta roulade revient deux fois plus vite.',
+    t5: 'Chaque roulade enchaînée rend tes effets de roulade 15 % plus forts (6 fois au plus).',
+    repos: 0.5, per: 0.15, max: 6, time: 3 },
 };
 export const THEME_IDS = Object.keys(THEMES);
 
@@ -45511,6 +45520,8 @@ export const PERKS = {
   teteDure: { slot: 'casque', name: 'Tête dure', icon: pico('heaume'), desc: 'Rien ne te retient : typhons, emprises, ensevelissement, tu t\'en dégages aussitôt.' },
   cornes: { slot: 'casque', name: 'Cornes', icon: pico('cornes'), desc: 'Foncer en courant dans un ennemi lui donne un coup de tête qui l\'étourdit 1 s.', dmg: 10, stun: 1 },
   oeilMeute: { slot: 'casque', name: 'Œil de la meute', icon: pico('oeilMeute'), desc: 'Tes familiers se jettent sur l\'ennemi que tu frappes, et lui font +40 %.', mult: 1.4 },
+  reveil: { slot: 'casque', name: 'Réveil', icon: pico('reveil'), desc: 'Au bout de quelques roulades, un de tes artéfacts part tout seul, même en recharge. Plus il est fort, plus il en faut. (Pas ceux qui te déplacent ou te transforment.)', par: 5, mini: 3 },
+  remontoir: { slot: 'casque', name: 'Remontoir', icon: pico('remontoir'), desc: 'Chaque roulade avance d\'1 s la recharge de tes artéfacts et de tes sorts.', sec: 1 },
   
   
   carapace: { slot: 'plastron', name: 'Carapace', icon: pico('carapace'), desc: 'Un bouclier (20 % de la vie) qui se recharge après 6 s sans être touché.', pct: 0.2, delay: 6 },
@@ -45520,6 +45531,8 @@ export const PERKS = {
   peauBraise: { slot: 'plastron', name: 'Peau de braise', icon: pico('braises'), desc: 'Les ennemis qui te frappent au corps à corps prennent feu.', burn: { type: 'burn', duration: 3, dps: 6, fixe: 1 } },
   fardeau: { slot: 'plastron', name: 'Fardeau', icon: pico('sac'), desc: '+3 % de dégâts par objet dans le sac, mais la roulade est plus courte.', per: 0.03, roll: 0.8 },
   lienVie: { slot: 'plastron', name: 'Lien de vie', icon: pico('lienVie'), desc: 'Chaque familier à tes côtés prend sur lui 7 % des dégâts que tu reçois.', per: 0.07 },
+  herisson: { slot: 'plastron', name: 'Hérisson', icon: pico('herisson'), desc: 'Rouler dans les ennemis les blesse (90 % de ton arme), les bouscule et les étourdit.', part: 0.9, force: 10, stun: 0.5 },
+  peauNeuve: { slot: 'plastron', name: 'Peau neuve', icon: pico('peauNeuve'), desc: 'Esquiver un coup en roulant rend 4 % de la vie et repousse les ennemis autour.', soin: 0.04, radius: 3.2, force: 14 },
   
   coupDouble: { slot: 'gants', name: 'Coup double', icon: pico('deuxcoups'), desc: 'Le 3ᵉ coup d\'un combo frappe deux fois.' },
   mainLeste: { slot: 'gants', name: 'Main leste', icon: pico('dagueballe'), desc: 'Alterner tir et mêlée : le premier coup de mêlée après un tir fait +50 %.', mult: 1.5, time: 3 },
@@ -45528,6 +45541,8 @@ export const PERKS = {
   renvoi: { slot: 'gants', name: 'Renvoi', icon: pico('renvoi'), desc: 'Tes coups de mêlée renvoient les projectiles à l\'envoyeur.' },
   doigtsVoleur: { slot: 'gants', name: 'Doigts de voleur', icon: pico('gant'), desc: 'Frapper un ennemi qui ne t\'a pas vu lui vole de l\'or.' },
   curee: { slot: 'gants', name: 'Curée', icon: pico('curee'), desc: 'Tuer un ennemi excite tes familiers : ils attaquent deux fois plus souvent pendant 4 s.', mult: 2.2, time: 4 },
+  roseVents: { slot: 'gants', name: 'Rose des vents', icon: pico('roseVents'), desc: 'Chaque roulade tire avec ton arme à distance dans 8 directions (50 % des dégâts), sans munition.', n: 8, part: 0.5 },
+  revers: { slot: 'gants', name: 'Revers', icon: pico('revers'), desc: 'Le premier coup, tir ou sort après une roulade est critique : +80 %.', mult: 1.8, time: 2 },
   
   doubleSaut: { slot: 'jambieres', name: 'Double saut', icon: pico('doublesaut'), desc: 'Un second saut en l\'air.' },
   roulade: { slot: 'jambieres', name: 'Longue roulade', icon: pico('culbute'), desc: 'La roulade va 40 % plus loin.', mult: 1.4 },
@@ -45536,12 +45551,16 @@ export const PERKS = {
   rebond: { slot: 'jambieres', name: 'Rebond', icon: pico('ressort'), desc: 'Retomber sur la tête d\'un ennemi te renvoie en l\'air et l\'étourdit.', stun: 1 },
   elan: { slot: 'jambieres', name: 'Élan', icon: pico('elan'), desc: 'Après 3 s de course, ton premier coup fait +50 %.', time: 3, mult: 1.5 },
   ruee: { slot: 'jambieres', name: 'Ruée', icon: pico('ruee'), desc: 'Ta roulade lance tes familiers devant toi : ils traversent tout.' },
+  toupie: { slot: 'jambieres', name: 'Toupie', icon: pico('toupie'), desc: 'À la fin de la roulade, ton arme de mêlée frappe tout autour (70 % des dégâts), avec ses bonus.', part: 0.7 },
+  deuxTours: { slot: 'jambieres', name: 'Deux tours', icon: pico('deuxTours'), desc: 'Une deuxième roulade peut suivre aussitôt la première (toutes les 2 s).', cd: 2 },
   
   pasSilencieux: { slot: 'bottes', name: 'Pas silencieux', icon: pico('patte'), desc: 'Tes pas et tes roulades ne font aucun bruit.' },
   piedSur: { slot: 'bottes', name: 'Pied sûr', icon: pico('botte'), desc: 'Les pics, les fléchettes et les sables mouvants ne te font plus rien.' },
   tracesFeu: { slot: 'bottes', name: 'Traces de feu', icon: pico('empreintes'), desc: 'Courir laisse des flammes qui brûlent ceux qui te poursuivent.', burn: { type: 'burn', duration: 3, dps: 6, fixe: 1 } },
   coupTalon: { slot: 'bottes', name: 'Coup de talon', icon: pico('talon'), desc: 'Retomber sur un ennemi le blesse, d\'autant plus que la chute est haute.', per: 3.2 },
   pasMeute: { slot: 'bottes', name: 'Pas de meute', icon: pico('pasMeute'), desc: '+5 % de vitesse par familier à tes côtés.', per: 0.05 },
+  petard: { slot: 'bottes', name: 'Pétard', icon: pico('petard'), desc: 'Ta roulade laisse une bombe là d\'où tu pars : elle explose juste après (120 % de ton arme).', part: 1.2, radius: 2.4, meche: 0.7 },
+  aspire: { slot: 'bottes', name: 'Aspiration', icon: pico('aspire'), desc: 'Ta roulade attire les ennemis à moins de 6 m vers l\'endroit que tu quittes.', radius: 6, max: 34, boss: 6 },
   septLieues: { slot: 'bottes', name: 'Bottes de sept lieues', icon: pico('botteailee'), desc: 'Hors combat, tu cours 40 % plus vite.', mult: 1.4 },
 };
 export const PERKS_OF = (slot) => Object.keys(PERKS).filter((k) => PERKS[k].slot === slot);
@@ -45760,6 +45779,17 @@ export const ICON_ART = {
   poing: '............|..kkkkkkkk..|.kfkfkfkfFk.|.kfkfkfkfFk.|.kfffffffFFk|.kkkkkkffFFk|.kffffFkfFFk|.kfffFFkfFk.|..kkkkkfFFk.|...kfffFFk..|...kRRRRRk..|...kkkkkkk..',
   gant: '...k.k.k....|..kbkbkbkk..|..kbkbkbkbk.|..kbkbkbkbk.|k.kbbbbbbBk.|bkkbbbbbbBk.|kbbbbbbbBBk.|.kbbbbbbBBk.|..kbbbbBBk..|...kYYYYk...|...kBBBNk...|...kkkkkk...',
   doublesaut: '.....gg.....|....gggg....|...gggggg...|..gggGGggg..|.ggg....ggg.|.GG..gg..GG.|....gggg....|...gggggg...|..gggGGggg..|.ggg....ggg.|.GG......GG.|............',
+  acrobate: '....kkk.....|...kfFk..g..|...kffk...g.|..kkkkk...g.|.kGGGGGk..g.|kfkGGGkfk.g.|.k.kGGk.k.g.|...kBBBk.g..|..kBkkBkg...|.kBk.kgk....|..k.gg......|............',
+  reveil: '.kkk....kkk.|kYYYk..kYYYk|kYkkkkkkkkYk|.kkeeeeeekk.|.keeekeeeek.|keeeekeeeeek|keeeekkkeeek|keeeeeeeeeek|.keeeeeeeek.|.kkeeeeeekk.|kOkkkkkkkkOk|.kk......kk.',
+  remontoir: '.kkkk.......|kYYYYk......|kYkkYk......|kYYYYk......|.kYYkk..kkk.|.kkYYYkkYYk.|...kYYYYkYYk|....kYYkkkYk|...kYYYYYYYk|..kYYkkYYYk.|..kYk..kkk..|...k........',
+  herisson: '...k..k..k..|..kbkkbkkbk.|.kkBbBbBbBk.|kbBbBbBbBbBk|.kBbBbBbBbk.|kbBBbBbBbffk|.kBbBbBBffkf|kbBBBBBfffFk|.kNBNBNffFFk|..kkkkkkkkk.|...kFk.kFk..|............',
+  peauNeuve: '....kkkk....|..kkeeqqkk..|.keeq..qeek.|.keq.gg.qek.|.kq.gGGg.qk.|.kq.gGGg.qk.|.keqgGGgqek.|.kkegGGgekk.|..keqGGqek..|...keqqek...|....kkkk....|............',
+  roseVents: '.....WW.....|.W...WW...W.|..W..WW..W..|...W.kk.W...|.....yy.....|WWWkyYYykWWW|WWWkyYYykWWW|.....yy.....|...W.kk.W...|..W..WW..W..|.W...WW...W.|.....WW.....',
+  revers: '..rrrr......|.r....r...k.|r......r.kWk|r.r....kkWsk|rrr...kWWsk.|.r...kWWsk..|....kWWsk...|kk.kWWsk....|kYkkWsk.....|.kYYkk......|.kBkYk......|kBk.kk......',
+  toupie: '.....kk.....|.....kBk....|..kkkkkkkk..|.kRRyyRRyyk.|kRRRyyRRyyyk|kDRRYYRRYYYk|.kDRYYRRYYk.|..kDRYRRYk..|s..kDYRYk..s|.s..kDYk..s.|..s..kk..s..|...ssssss...',
+  deuxTours: '...ggggg....|..g.....g...|.g...g...g..|.g..g....ggg|.g..g.....g.|.g...ccc....|..g.c...c...|...c.....c..|...c......c.|...c...ccccc|....c...ccc.|.....ccc.c..',
+  petard: '.......y.y..|........o.y.|......kBo...|.....kBk.y..|...kkSkk....|..kSSSSSk...|.kSWsSSSSk..|.kSsSSSSSk..|.kSSSSSSSk..|.kSSSSSSSk..|..kSSSSSk...|...kkkkk....',
+  aspire: 'v...........|.vv...VVV...|...VVV...V..|..V..vvv..V.|.V..v...v.V.|.V.v..P.v.V.|.V.v.PP.v.V.|..V.v..v.V..|..V..vv..V..|...V....V.v.|....VVVV..v.|.........v..',
   roulade: '...ccccc....|..cCCCCCc...|.cC.....Cc..|cC.......c..|cC.....ccccc|c.......ccc.|c........c..|cC..........|.cC.....Cc..|..cCCCCCc...|...ccccc....|............',
   course: '......kkk...|......kffk..|......kfFk..|...kkkkkk...|..kCCCCk.kk.|.kfkCCCkkfk.|.kk.kCCffk..|...kUUUkk...|..kUUkUUk...|.kUUk.kUUk..|kBBk...kBk..|kkk....kBBk.',
   glisse: '............|..kkk.......|..kffk......|..kfFk......|.kkkkk......|.kCCCCk.....|.kfCCCUkk...|..kkCUUUUkk.|...kkkUUUBBk|......kkkBBk|ssssssssssss|.s.s..s..s..',
@@ -45847,6 +45877,7 @@ export const ICON_ART = {
   elan: '.....kkkkk..|ww...kbbBk..|.....kbbBk..|.www.kYYOk..|.....kbbBkk.|www..kbbbbBk|.....kBBBBBk|.ww..kNNNNNk|......kkkkk.|o.oo.oo.o...|.oyoyyoyoo..|............',
   
   familier: 'k..........k|kk........kk|kVk......kVk|kVVkkkkkkVVk|kVVVVVVVVVVk|kVyyVVVVyyVk|kVykVVVVkyVk|kVVVVppVVVVk|.kVVkVVkVVk.|..kVVkkVVk..|...kkVVkk...|.....kk.....',
+  acrobatie: { de: 'acrobate' },
   meneur: 'y....yy....y|Yy..yYYy..yY|YYyyYYYYyyYY|OYYrYYYYrYYO|OOOOOOOOOOOO|............|...ee..ee...|.ee.e..e.ee.|.ee.eeee.ee.|...eeeeee...|..eeeqqeee..|..eqq..qqe..',
   oeilMeute: '............|...kkkkkk...|.kkyyyyyykk.|kyyyYkkYyyyk|kyyYkwkkYyyk|kyyYkkkkYyyk|kyyYkkkkYyyk|kYyyYkkYyyYk|.kkYYYYYYkk.|...kkkkkk...|.r.r.rr.r.r.|............',
   lienVie: '.rr.rr......|rwrrrrr.....|rrrrrrR.....|.rrrrRs.....|..rrR.ss....|...R...ss...|....ss..e.e.|.....ss.e.e.|......se...e|.......eeee.|.......eeqe.|.......q..q.',
@@ -47277,6 +47308,10 @@ export const DONS = {
   danse: b('Danse des lames', 'roulade', 1, 'danseLames', 2, { dons: ['danseLames'], plus: [{ danseLames: { hits: 5 } }], dit: [null, 'Après une roulade, tes 5 coups suivants partent 60 % plus vite.'] }),
   statique: b('Statique', 'roulade', 1, 'statique', 2, { dons: ['statique'], plus: [{ statique: { mult: 2.1, stun: 1.2 } }], dit: [null, 'Le coup après une roulade fait plus du double, et étourdit plus longtemps.'] }),
   echo: b('Écho', 'roulade', 1, 'double', 2, { th: 'echo' }),
+  rose: b('Rose des vents', 'roulade', 2, 'roseVents', 2, { pk: ['roseVents'], pour: 'tir', plus: [{ 'pk:roseVents': { n: 12, part: 0.7 } }], dit: [null, '12 tirs au lieu de 8, et plus forts.'] }),
+  toupie: b('Toupie', 'roulade', 1, 'toupie', 2, { pk: ['toupie'], pour: 'melee', plus: [{ 'pk:toupie': { part: 1.2 } }], dit: [null, 'Le tour de lame fait 120 % des dégâts.'] }),
+  petard: b('Pétard', 'roulade', 1, 'petard', 2, { pk: ['petard', 'aspire'], plus: [{ 'pk:petard': { part: 2, radius: 3.2 } }], dit: ['Ta roulade attire les ennemis vers une bombe que tu laisses derrière toi.', 'La bombe est bien plus forte, et porte plus loin.'] }),
+  acrobate: b('Acrobate', 'roulade', 1, 'acrobate', 2, { th: 'acrobate' }),
   bond: b('Bond', 'roulade', 0, 'doublesaut', 1, { pk: ['doubleSaut', 'coupTalon'], dit: ['Un second saut en l\'air, et retomber sur un ennemi le blesse.'] }),
   
   percer: b('Pointe d\'acier', 'tir', 1, 'percante', 1, { dons: ['traitPercant', 'ballePercante'], pour: 'tir' }),
@@ -47600,6 +47635,7 @@ export const STYLES = {
   vitesse: { name: 'Vitesse', color: '#f0f0ff', theme: 'vitesse' },
   ames: { name: 'Âmes', color: '#8ff0ff', theme: 'ames' },
   magie: { name: 'Magie', color: '#8a9aff' }, 
+  acrobatie: { name: 'Roulade', color: '#8fe8b0', theme: 'acrobate' }, 
   familier: { name: 'Familiers', color: '#ffcf7a', theme: 'meneur' }, 
 };
 export const STYLE_IDS = Object.keys(STYLES);
@@ -47716,8 +47752,8 @@ const ARMURE = {
   ...Object.fromEntries(Object.entries(STYLES).filter(([, s]) => s.theme).map(([id, s]) => ['th:' + s.theme, [id]])),
   ...Object.fromEntries(Object.entries({ saignement: 'vampire berserker', terre: 'epines', discretion: 'chasseur echo', ames: 'necromant', lumiere: 'avare', tenebres: 'joueur' }).flatMap(([s, l]) => l.split(' ').map((k) => ['th:' + k, [s]]))),
   ...Object.fromEntries(Object.entries({
-    terre: 'teteDure cornes carapace coeurPierre contrecoup fardeau poigne bousculade piedSur coupTalon', vitesse: 'coupDouble mainLeste doubleSaut roulade glissade rebond elan septLieues', discretion: 'oeilGuetteur doigtsVoleur pasSilencieux',
-    familier: 'oeilMeute lienVie curee ruee pasMeute', feu: 'peauBraise tracesFeu', glace: 'sangFroid briseur', lumiere: 'secondCoeur renvoi', ames: 'dernierSouffle' }).flatMap(([s, l]) => l.split(' ').map((k) => ['pk:' + k, [s]]))),
+    terre: 'teteDure cornes carapace coeurPierre contrecoup fardeau poigne bousculade piedSur coupTalon', vitesse: 'coupDouble mainLeste doubleSaut glissade rebond elan septLieues', discretion: 'oeilGuetteur doigtsVoleur pasSilencieux',
+    acrobatie: 'roulade reveil remontoir herisson peauNeuve roseVents revers toupie deuxTours petard aspire', familier: 'oeilMeute lienVie curee ruee pasMeute', feu: 'peauBraise tracesFeu', glace: 'sangFroid briseur', lumiere: 'secondCoeur renvoi', ames: 'dernierSouffle' }).flatMap(([s, l]) => l.split(' ').map((k) => ['pk:' + k, [s]]))),
 };
 export const stylesOf = (id) => STYLE_BONUSES[id]?.style ?? OLD_STYLES[id] ?? ARMURE[id] ?? [];
 
@@ -75777,6 +75813,7 @@ import { activeBonuses, rollArmorTraits, refreshBonusPool, refreshMoves } from '
 import { MeatPickup } from './interactables.js';
 import { frappeuse } from './mains.js';
 import { removeSave } from './save.js';
+import { Roulades } from './roulades.js';
 import { pico } from './data/icones.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -75825,6 +75862,7 @@ export class Gear {
     document.head.append(st);
     const mk = (id) => { const d = document.createElement('div'); d.id = id; document.body.append(d); return d; };
     this.warnEl = mk('gearwarn'); this.slowEl = mk('gearslow'); this.undyEl = mk('gearundying');
+    this.roulades = new Roulades(game, this); 
     this.refresh(); removeSave('ghost'); 
     if (!game.inLobby) this.floorStart();
   }
@@ -75924,6 +75962,7 @@ export class Gear {
   
   strikeMult(p, w, BN, land) {
     const g = this.g; let m = 1; const say = (t, c) => land && g.effects.floater(t, up(p.pos, 0.9), c, true);
+    m *= this.roulades.revers(land);
     const melee = w.kind === 'melee'; 
     if (BN.has('maudite')) m *= B.maudite.dmgMult;
     if (BN.has('lameAffamee')) m *= 1 + Math.min(B.lameAffamee.max, (this.itemOf(w)?.fed ?? 0) * B.lameAffamee.per);
@@ -76180,7 +76219,7 @@ export class Gear {
 
   
   onRoll() {
-    this.g.styles.onRoll(); this.g.familiers?.onRoll();
+    this.g.styles.onRoll(); this.g.familiers?.onRoll(); this.roulades.part();
     if (this.tier('echo') >= 3) this.makeDecoy();
     this.rollTrail = this.tier('braise') >= 3 ? 0 : null;
     if (this.tier('braise') >= 5) this.flameHits = Math.max(this.flameHits, TH.braise.roll);
@@ -76231,6 +76270,7 @@ export class Gear {
     if (this.has('coeurPierre') && this.stillT >= PK.coeurPierre.after) b('crouch', `${pico('coeurpierre')} Cœur de pierre`);
     if (this.has('septLieues') && !this.inCombat()) b('crouch', `${pico('botteailee')} Sept lieues`);
     { const F = this.g.familiers, n = F?.nombre() ?? 0; if (n && (this.has('pasMeute') || this.has('lienVie') || this.tier('meneur') >= 3)) b('crouch', `${pico('meneur')} Meute ×${n}`); if (n && F.cureeT > 0) b('frenzy', `${pico('curee')} Curée ${Math.ceil(F.cureeT)} s`); }
+    out.push(...this.roulades.hudParts());
     if (this.raised.length) b('crouch', `${pico('tombe')} Relevés ×${this.raised.length}`);
     const fed = Math.max(0, ...lames.map((w) => (activeBonuses(w).has('lameAffamee') ? w.fed ?? 0 : 0)));
     if (fed) b('chain', `${pico('crocs')} Lame affamée +${Math.min(50, fed)} %`);
@@ -76240,6 +76280,7 @@ export class Gear {
 
   update(dt) {
     const g = this.g, p = this.p, time = g.time;
+    this.roulades.update(dt);
     
     this.idleHit += dt; this.sinceHit = (this.sinceHit ?? 99) + dt; this.slowCd -= dt;
     for (const k of ['riposteT', 'shotT', 'undyingT']) if (this[k] > 0) this[k] -= dt;
@@ -90440,6 +90481,9 @@ export default {
   "Meneur": "Pack leader",
   "Tes familiers frappent et soignent 40 % plus fort.": "Your familiars hit and heal 40% harder.",
   "Le grand coup d'un familier entraîne les autres sur la même proie, et se recharge 30 % plus vite.": "A familiar's big attack brings the others onto the same prey, and recharges 30% faster.",
+  "Acrobate": "Acrobat",
+  "Ta roulade revient deux fois plus vite.": "Your roll recharges twice as fast.",
+  "Chaque roulade enchaînée rend tes effets de roulade 15 % plus forts (6 fois au plus).": "Each chained roll makes your roll effects 15% stronger (up to 6 times).",
   "+40 % de dégâts": "+40% damage",
   "+30 % de vitesse": "+30% speed",
   "Or doublé": "Double gold",
@@ -90460,6 +90504,10 @@ export default {
   "Foncer en courant dans un ennemi lui donne un coup de tête qui l'étourdit 1 s.": "Running into an enemy gives it a headbutt that stuns it for 1 s.",
   "Œil de la meute": "Eye of the pack",
   "Tes familiers se jettent sur l'ennemi que tu frappes, et lui font +40 %.": "Your familiars pounce on the enemy you hit, and deal +40% to it.",
+  "Réveil": "Awakening",
+  "Au bout de quelques roulades, un de tes artéfacts part tout seul, même en recharge. Plus il est fort, plus il en faut. (Pas ceux qui te déplacent ou te transforment.)": "After a few rolls, one of your artifacts goes off by itself, even while recharging. The stronger it is, the more rolls it takes. (Not those that move or transform you.)",
+  "Remontoir": "Winding key",
+  "Chaque roulade avance d'1 s la recharge de tes artéfacts et de tes sorts.": "Each roll takes 1 s off the recharge of your artifacts and spells.",
   "Carapace": "Carapace",
   "Un bouclier (20 % de la vie) qui se recharge après 6 s sans être touché.": "A shield (20% of your health) that recharges after 6 s without being hit.",
   "Cœur de pierre": "Heart of stone",
@@ -90474,6 +90522,10 @@ export default {
   "+3 % de dégâts par objet dans le sac, mais la roulade est plus courte.": "+3% damage per item in your bag, but your roll is shorter.",
   "Lien de vie": "Life link",
   "Chaque familier à tes côtés prend sur lui 7 % des dégâts que tu reçois.": "Each familiar by your side takes on 7% of the damage you receive.",
+  "Hérisson": "Hedgehog",
+  "Rouler dans les ennemis les blesse (90 % de ton arme), les bouscule et les étourdit.": "Rolling into enemies hurts them (90% of your weapon), shoves them and stuns them.",
+  "Peau neuve": "Shed skin",
+  "Esquiver un coup en roulant rend 4 % de la vie et repousse les ennemis autour.": "Dodging a blow with a roll restores 4% health and pushes back nearby enemies.",
   "Coup double": "Double hit",
   "Le 3ᵉ coup d'un combo frappe deux fois.": "The 3rd hit of a combo strikes twice.",
   "Main leste": "Quick hand",
@@ -90487,6 +90539,10 @@ export default {
   "Frapper un ennemi qui ne t'a pas vu lui vole de l'or.": "Hitting an enemy that hasn't seen you steals gold from it.",
   "Curée": "Feeding frenzy",
   "Tuer un ennemi excite tes familiers : ils attaquent deux fois plus souvent pendant 4 s.": "Killing an enemy excites your familiars: they attack twice as often for 4 s.",
+  "Rose des vents": "Compass rose",
+  "Chaque roulade tire avec ton arme à distance dans 8 directions (50 % des dégâts), sans munition.": "Each roll fires your ranged weapon in 8 directions (50% damage), using no ammo.",
+  "Revers": "Backhand",
+  "Le premier coup, tir ou sort après une roulade est critique : +80 %.": "The first hit, shot or spell after a roll is a critical: +80%.",
   "Double saut": "Double jump",
   "Un second saut en l'air.": "A second jump in midair.",
   "Longue roulade": "Long roll",
@@ -90500,6 +90556,10 @@ export default {
   "Après 3 s de course, ton premier coup fait +50 %.": "After running for 3 s, your first hit deals +50%.",
   "Ruée": "Rush",
   "Ta roulade lance tes familiers devant toi : ils traversent tout.": "Your roll launches your familiars ahead of you: they go through everything.",
+  "Toupie": "Spinning top",
+  "À la fin de la roulade, ton arme de mêlée frappe tout autour (70 % des dégâts), avec ses bonus.": "At the end of the roll, your melee weapon strikes all around (70% damage), with its bonuses.",
+  "Deux tours": "Double roll",
+  "Une deuxième roulade peut suivre aussitôt la première (toutes les 2 s).": "A second roll can follow the first at once (every 2 s).",
   "Pas silencieux": "Silent steps",
   "Tes pas et tes roulades ne font aucun bruit.": "Your footsteps and rolls make no noise.",
   "Pied sûr": "Sure-footed",
@@ -90510,6 +90570,10 @@ export default {
   "Retomber sur un ennemi le blesse, d'autant plus que la chute est haute.": "Landing on an enemy hurts it. The higher the fall, the more it hurts.",
   "Pas de meute": "Pack stride",
   "+5 % de vitesse par familier à tes côtés.": "+5% speed per familiar by your side.",
+  "Pétard": "Firecracker",
+  "Ta roulade laisse une bombe là d'où tu pars : elle explose juste après (120 % de ton arme).": "Your roll leaves a bomb where you started: it explodes right after (120% of your weapon).",
+  "Aspiration": "Suction",
+  "Ta roulade attire les ennemis à moins de 6 m vers l'endroit que tu quittes.": "Your roll pulls enemies within 6 m to the spot you leave.",
   "Bottes de sept lieues": "Seven-league boots",
   "Hors combat, tu cours 40 % plus vite.": "Out of combat, you run 40% faster.",
   
@@ -91516,6 +91580,10 @@ export default {
   "Après une roulade, tes 5 coups suivants partent 60 % plus vite.": "After a roll, your next 5 hits are 60% faster.",
   "Statique": "Static",
   "Le coup après une roulade fait plus du double, et étourdit plus longtemps.": "The hit after a roll deals more than double, and stuns for longer.",
+  "12 tirs au lieu de 8, et plus forts.": "12 shots instead of 8, and stronger.",
+  "Le tour de lame fait 120 % des dégâts.": "The spinning blade deals 120% damage.",
+  "Ta roulade attire les ennemis vers une bombe que tu laisses derrière toi.": "Your roll pulls enemies towards a bomb you leave behind.",
+  "La bombe est bien plus forte, et porte plus loin.": "The bomb is much stronger and reaches further.",
   "Bond": "Leap",
   "Un second saut en l'air, et retomber sur un ennemi le blesse.": "A second jump in mid-air, and landing on an enemy hurts it.",
   "Pointe d'acier": "Steel tip",
@@ -91943,7 +92011,6 @@ export default {
   "Épée rouillée": "Rusty sword",
   "Sous l'eau et sans gravité, l'Écrasement devient un Piqué.": "Underwater and in zero gravity, Slam becomes Dive.",
   "Taille": "Slash",
-  "Revers": "Backhand",
   "Coup montant": "Rising strike",
   "Taille aérienne": "Aerial slash",
   "Écrasement": "Slam",
@@ -92502,7 +92569,6 @@ export default {
   "Mon nom. Je n'ai plus de nom.": "My name. I have no name anymore.",
   "Debout.": "On your feet.",
   
-  "Réveil": "Awakening",
   "Test": "=",
   
   "Dévié !": "Deflected!",
@@ -96498,6 +96564,11 @@ export default {
   "Rapporte-le à un nécromancien du cercle": "Bring it to a necromancer in the circle",
   "· {0} en main": "· {0} in hand",
   "Éclats : {0} / 6 remis{1}": "Shards: {0} / 6 given{1}",
+  
+  "{0} Acrobate +{1} %": "{0} Acrobat +{1}%",
+  "{0} Revers prêt": "{0} Backhand ready",
+  "{0} Réveil {1}/{2}": "{0} Awakening {1}/{2}",
+  "{0} Deux tours prêt": "{0} Double roll ready",
   
   "Objets broyés": "Items crushed",
   "Objet broyé": "Item crushed",
@@ -109553,7 +109624,7 @@ class Game {
     if (this.player.bete && !(n = this.player.bete.garde(n))) return; 
     if (source) n *= this.difficulty.damage * (source.def?.boss || source === this.finalBoss ? this.difficulty.boss ?? 1 : 1); 
     this.familiers?.vie.eclabousse(n, source, element); 
-    if (this.player.rolling) { this.effects.floater('Esquive', this.player.pos, '#9fd3ff'); this.bruits.joue('heros/esquive', null, { ecart: 0.25 }); this.style.onEsquive(); return; }
+    if (this.player.rolling) { this.effects.floater('Esquive', this.player.pos, '#9fd3ff'); this.bruits.joue('heros/esquive', null, { ecart: 0.25 }); this.style.onEsquive(); this.gear.roulades?.esquive(source); return; }
     if (this.player.sandShield?.absorb(n, source)) return; 
     if (this.player.cage?.prend(n, source)) return; 
     if (this.compagnon?.pare(n, source)) return; 
@@ -147100,6 +147171,138 @@ export class Cuts {
 
 
 
+import * as THREE from 'three';
+import { THEMES as TH, PERKS as PK } from './data/gear.js';
+import { ARTIFACTS } from './data/artifacts.js';
+import { BONUSES } from './data/bonuses.js';
+import { activeBonuses } from './items.js';
+import { creeTir } from './arcs.js';
+import { pico } from './data/icones.js';
+import * as son from './bruitsJeu.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), TAU = Math.PI * 2, hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), PX = 1 / 16;
+
+const SEULS = new Set(['fusion_violette', 'orbe_azur', 'orbe_ecarlate', 'corne_dragon', 'graine_druide', 'bec_kraken', 'doigt_souverain', 'griffe_ames', 'main_fossoyeur', 'calice_ames', 'choeur_damnes', 'reliquaire', 'crane_ricanant', 'triskele', 'idole_devoreur',
+  'conque_large', 'perle_leviathan', 'cle_caveau', 'cote_colosse', 'geode_mere', 'ombre_decousue', 'gyroscope', 'planetaire', 'crapaudine', 'oeuf_tiede', 'bulle_vivante', 'fer_orage', 'collier_noir', 'cocon_aube']);
+
+export const tours = (A) => Math.max(PK.reveil.mini, Math.ceil((A.ames ? A.ames * 1.2 : A.charges ? Math.max(...A.charges.map((c) => c.cooldown)) : A.cooldown ?? 10) / PK.reveil.par));
+
+
+const TEX = {};
+const toile = (cle, w, h, f) => (TEX[cle] ??= (() => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); f((a, b, k) => { x.fillStyle = k; x.fillRect(a, b, 1, 1); }); const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t; })());
+const VENT = ['#ffffff', '#dfe6f4', '#98a4bc', '#4a5268'];
+const tour = (f) => toile('tour' + f, 64, 30, (p) => { 
+  for (let y = 0; y < 30; y++) for (let x = 0; x < 64; x++) {
+    const a = (x - 31.5) / 31.5, b = (y - 14.5) / 14.5, r = Math.hypot(a, b); if (r > 1) continue; const t = (Math.atan2(b, a) / TAU + 1 - f / 12 + 1) % 0.5 / 0.5, large = 0.34 * Math.sin(Math.PI * Math.min(1, t * 1.15)) * (0.35 + 0.65 * t); if (t > 0.86 || r < 1 - large) continue;
+    const k = (1 - r) / (large || 1); if (t < 0.3 && (x + y) % 2) continue; p(x, y, VENT[k < 0.2 ? 1 : k < 0.5 ? 0 : k < 0.8 ? 2 : 3]);
+  }
+});
+const BOMBE = ['.......k....', '......kbk...', '.....kb.....', '....kkk.....', '...kSSSk....', '..kSsWSSk...', '.kSsWSSSSk..', '.kSsSSSSSk..', '.kSSSSSSSk..', '..kSSSSSk...', '...kkkkk....'], TONS = { k: '#0d0a12', b: '#b0824a', S: '#3a3f52', s: '#6a7288', W: '#dfe6f4' };
+const bombe = (rouge) => toile('bombe' + rouge, 12, 11, (p) => BOMBE.forEach((l, y) => [...l].forEach((c, x) => { if (TONS[c]) p(x, y, rouge && c === 'S' ? '#c8302a' : rouge && c === 's' ? '#ff7a68' : TONS[c]); })));
+const plan = (t, w, h) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.set(w * PX, h * PX, 1); return s; };
+
+export class Roulades {
+  constructor(g, G) { this.g = g; this.G = G; this.serie = 0; this.serieT = 0; this.n = 0; this.reversT = 0; this.tourT = 0; this.bombes = []; this.tourne = []; this.peaux = []; this.roule = null; this.attend = 0; this.libres = new Map(); this.rang = 0; }
+  get p() { return this.g.player; }
+  has(k) { return this.G.has(k); }
+  k() { return this.G.tier('acrobate') >= 5 ? 1 + TH.acrobate.per * this.serie : 1; } 
+  arme() { const e = this.p.equipment; return [e.melee, e.gauche, e.ranged].filter((w) => w?.damage).sort((a, b) => b.damage - a.damage)[0] ?? e.melee; }
+  degats() { return (this.arme()?.damage ?? 12) * this.p.stats.damageMult * this.k(); }
+  eau() { return this.g.moves?.medium?.(this.p) === 'eau'; }
+
+  
+  part() {
+    const g = this.g, p = this.p; this.roule = { vus: new Set(), de: p.pos.clone(), esq: false }; if (g.inLobby) return;
+    if (this.G.tier('acrobate') >= 5) { this.serie = this.serieT > 0 ? Math.min(TH.acrobate.max, this.serie + 1) : 0; this.serieT = TH.acrobate.time; if (this.serie) g.effects.sparks(V(p.pos.x, p.pos.y + 0.3, p.pos.z), 0x8fe8b0, 3 + this.serie * 2); }
+    if (this.has('roseVents')) this.rose();
+    if (this.has('aspire')) this.aspire();
+    if (this.has('petard')) this.pose();
+    if (this.has('remontoir')) this.remonte();
+    if (this.has('reveil') && this.liste().length) this.n++;
+  }
+
+  
+  rose() {
+    const g = this.g, p = this.p, C = PK.roseVents, w0 = p.equipment.ranged; if (!w0) return; const w = w0.ammo && !w0.javelot ? w0 : { ...w0, thrown: true, arrowGravity: 0, maxRange: 12, javelot: null, harpon: null, boomerang: null, essaim: null };
+    const BN = activeBonuses(w), fois = [...BN].reduce((m, id) => m * (BONUSES[id]?.dmgMult ?? 1), 1), n = w.damage * (w.pellets ? w.pellets * 0.5 : w.essaim || w0.essaim ? 4 : 1) * C.part * fois * p.stats.damageMult * g.skills.damageMult(w) * this.k(), a0 = Math.atan2(p.rollDir.x, p.rollDir.z), v = Math.min(42, w.projectileSpeed ?? 28), o = V(p.pos.x, p.pos.y + 0.9, p.pos.z);
+    for (let i = 0; i < C.n; i++) { const a = a0 + i / C.n * TAU, d = V(Math.sin(a), 0, Math.cos(a)), pr = creeTir(g, o.clone().addScaledVector(d, 0.45), d, w, n, v, { i: 0, charge: 1, jumeau: true }); pr.twin = true; pr.life = Math.min(pr.life ?? 4, 1.6); g.projectiles.push(pr); }
+    son.tire(g, w, 0.8); g.effects.shockwave(p.pos, 1.3, 0xffe2a8); for (let i = 0; i < 8; i++) g.effects.sparks(V(p.pos.x + Math.sin(a0 + i / 8 * TAU) * 0.7, p.pos.y + 0.8, p.pos.z + Math.cos(a0 + i / 8 * TAU) * 0.7), 0xffd36b, 1);
+  }
+
+  
+  aspire() {
+    const g = this.g, C = PK.aspire, c = this.roule.de; g.effects.shockwave(c, C.radius, 0x8c54dc, true); g.effects.shockwave(c, C.radius * 0.5, 0xd0acff, true); g.bruits?.joue('magie/attire', c, { v: 0.55, r: 1.2, max: 2 });
+    for (const e of g.enemies) { if (e.dead || e.raised || e.fixe || Math.abs(e.pos.y - c.y) > 1.5) continue; const dx = c.x - e.pos.x, dz = c.z - e.pos.z, d = hd(c, e.pos), reste = d - 0.35; if (d > C.radius + e.radius || reste <= 0) continue; const v = Math.min(reste * 9, e.def.boss || e.def.hunter ? C.boss : C.max); e.kb.set(dx / d * v, 0, dz / d * v); }
+  }
+
+  
+  pose() { const g = this.g, at = this.roule.de.clone(), s = plan(bombe(0), 12, 11); s.center.set(0.42, 0); s.position.set(at.x, at.y + 0.04, at.z); g.scene.add(s); this.bombes.push({ s, at, t: PK.petard.meche, n: this.degats() * PK.petard.part, w: this.arme() }); g.bruits?.joue('magie/feu_part', at, { v: 0.35, r: 1.5, max: 2 }); while (this.bombes.length > 4) this.saute(this.bombes.shift()); }
+  saute(b) {
+    const g = this.g, C = PK.petard, eau = this.eau(); g.scene.remove(b.s); b.s.material.dispose(); if (b.w) g.quiver.burst(b.at, C.radius, b.n, b.w, 'Pétard', { color: eau ? 0xb0ecff : 0xff8a2a, pal: eau ? 'bulles' : 'feu', push: 6 }); g.effects.shockwave(b.at, C.radius, eau ? 0xb0ecff : 0xffb43a); g.shake = Math.max(g.shake, 0.14);
+  }
+
+  
+  remonte() {
+    const g = this.g, s = PK.remontoir.sec, cd = g.artifacts?.cd ?? {}; let n = 0; const F = g.familiers?.vie;
+    for (const id of g.quests?.s.slots ?? []) for (const c in cd) if (id && (c === id || c.startsWith(id + ':')) && cd[c] > 0 && !F?.attente?.(c)) { cd[c] = Math.max(0.01, cd[c] - s); n++; }
+    for (const [id, t] of this.libres) this.libres.set(id, Math.max(0, t - s)); for (const c of this.p.lanceurs()) for (const id in c.cd) if (c.cd[id] > 0) { c.cd[id] = Math.max(0, c.cd[id] - s); n++; }
+    if (n) { g.effects.floater(`${pico('remontoir')} −${s} s`, this.p.pos, '#ffe88a'); g.bruits?.joue('magie/rouage', null, { v: 0.4, r: 1.3, max: 2 }); }
+  }
+
+  
+  liste() { const g = this.g, q = g.quests; if (!q?.slotsOpen) return []; return q.s.slots.filter((id) => id && SEULS.has(id) && !ARTIFACTS[id].dormant && (!ARTIFACTS[id].familier || g.familiers?.la(id))); }
+  suivant() { const L = this.liste().filter((id) => !g_dure(this.g, id)); return L.length ? L[this.rang % L.length] : null; }
+  eveille() {
+    const g = this.g, id = this.suivant(); if (!id || this.n < tours(ARTIFACTS[id])) return; const A = ARTIFACTS[id], cd = g.artifacts.cd[id] ?? 0; let ok; try { ok = g.artifacts.offre(id); } catch (e) { console.error('[réveil]', id, e); ok = false; } this.rang++; if (ok === false) return; 
+    this.n = 0; this.libres.set(id, cd); g.effects.sparks(V(this.p.pos.x, this.p.pos.y + 1, this.p.pos.z), 0xffd66a, 14); g.effects.shockwave(this.p.pos, 1.6, 0xffd66a, true); g.effects.floater(`${pico('reveil')}`, V(this.p.pos.x, this.p.pos.y + 0.9, this.p.pos.z), '#ffd66a', true); g.bruits?.joue('magie/rouage', null, { v: 0.6, r: 0.9 });
+  }
+
+  
+  esquive(source) {
+    const g = this.g, p = this.p; if (!source || !this.roule || this.roule.esq || !this.has('peauNeuve')) return; this.roule.esq = true; const C = PK.peauNeuve, h = p.heal(p.stats.maxHp * C.soin); if (h >= 1) g.effects.floater(`+${Math.round(h)}`, p.pos, '#6fe07a', true);
+    const m = this.G.twin(p.sprite.mesh, 0xf0e6cc, 0.75); m.visible = true; m.position.copy(p.sprite.mesh.position); g.scene.add(m); this.peaux.push({ m, t: 0 }); g.effects.shockwave(p.pos, C.radius, 0xf0e6cc); g.bruits?.joue('magie/repousse', p.pos, { v: 0.6 });
+    for (const e of g.styles.near(p.pos, C.radius)) if (!e.fixe) { const d = hd(e.pos, p.pos) || 1; e.kb.set((e.pos.x - p.pos.x) / d * C.force, 0, (e.pos.z - p.pos.z) / d * C.force); }
+  }
+
+  
+  finit() {
+    const g = this.g, p = this.p; this.roule = null; if (this.G.tier('acrobate') >= 3) p.rollCd *= TH.acrobate.repos;
+    if (this.has('deuxTours') && this.tourT <= 0) { this.tourT = PK.deuxTours.cd * (this.G.tier('acrobate') >= 3 ? TH.acrobate.repos : 1); p.rollCd = 0; }
+    if (g.inLobby || !p.alive) return; if (this.has('toupie')) this.toupie(); if (this.has('revers')) this.reversT = PK.revers.time; if (this.has('reveil')) this.attend = 0.8;
+  }
+
+  
+  toupie() {
+    const g = this.g, p = this.p, C = PK.toupie, e = p.equipment, w = [e.melee, e.gauche].find((x) => x?.kind === 'melee'); if (!w) return; const r = Math.min(3, (w.range ?? 1.5) + 0.35), s = plan(tour(0), 64, 30); s.scale.set(r * 2.1, r * 1.05, 1); s.renderOrder = 4; g.scene.add(s); this.tourne.push({ s, t: 0 });
+    g.bruits?.joue('armes/tourbillon', p.pos, { v: 0.7, r: 1.2, max: 2 }); this.muet = true; try { g.resolveMelee(p, { ...w, name: 'Toupie', type: 'toupie', arc: TAU, range: r, damage: w.damage * C.part * this.k(), knockback: 5, hitstop: 0.03, shake: 0.08, adapt: false, backstab: null, tip: null, grab: null, then: null }, p.attackDir); } finally { this.muet = false; }
+  }
+
+  
+  revers(land) { if (this.muet || !(this.reversT > 0) || !this.has('revers')) return 1; if (land) { this.reversT = 0; this.g.effects.floater('Critique !', this.p.pos, '#ffd36b', true); } return 1 + (PK.revers.mult - 1) * this.k(); }
+
+  
+  update(dt) {
+    const g = this.g, p = this.p, R = this.roule; this.serieT -= dt; this.tourT -= dt; this.reversT -= dt; if (this.serieT <= 0) this.serie = 0;
+    if (R && p.rolling && this.has('herisson') && !g.inLobby) { 
+      const C = PK.herisson; if (Math.random() < dt * 26) g.effects.sparks(V(p.pos.x, p.pos.y + 0.4, p.pos.z), 0xe8dcb0, 1);
+      for (const e of g.styles.near(p.pos, 0.55)) if (!R.vus.has(e)) { R.vus.add(e); const d = p.rollDir; g.styles.hurt(e, this.degats() * C.part, this.arme(), 'Hérisson', { kd: { x: d.x, z: d.z }, force: C.force }); if (!e.dead) g.styles.stun(e, C.stun); g.effects.sparks(V(e.pos.x, e.pos.y + 0.6, e.pos.z), 0xffe2a8, 7); g.bruits?.joue('armes/chair_perce', e.pos, { v: 0.7, max: 3 }); g.shake = Math.max(g.shake, 0.08); }
+    } else if (R && !p.rolling) this.finit();
+    if (this.attend > 0) { this.attend -= dt; if (!p.rolling && p.alive && !p.held && !g.cine && !g.inLobby) { this.attend = 0; this.eveille(); } }
+    for (const [id, t] of this.libres) { const cd = g.artifacts.cd, r = Math.max(0, t - dt * g.artifacts.vite(id)); this.libres.set(id, r); const haut = (cd[id] ?? 0) > r + 0.5; if (haut) cd[id] = r; const F = this.fin ??= new Map(), f = haut || g_dure(g, id) ? 4 : (F.get(id) ?? 4) - dt; F.set(id, f); if (f <= 0) { this.libres.delete(id); F.delete(id); } } 
+    for (const b of this.bombes) { b.t -= dt; b.s.material.map = bombe(b.t < 0.3 && Math.floor(b.t * 20) % 2 ? 1 : 0); if (Math.random() < dt * 30 && !this.eau()) g.effects.sparks(V(b.at.x + 0.05, b.at.y + 0.65, b.at.z), 0xffd36b, 1); if (b.t <= 0) this.saute(b); } if (this.bombes.length) this.bombes = this.bombes.filter((b) => b.t > 0);
+    for (const q of this.tourne) { q.t += dt; const f = Math.min(5, Math.floor(q.t / 0.045)); q.s.material.map = tour(f * 2 % 12); q.s.material.opacity = f < 4 ? 1 : 0.55; q.s.position.set(p.pos.x, p.pos.y + 0.5, p.pos.z); if (q.t > 0.27) { g.scene.remove(q.s); q.s.material.dispose(); } } if (this.tourne.length) this.tourne = this.tourne.filter((q) => q.t <= 0.27);
+    for (const q of this.peaux) { q.t += dt; q.m.material.opacity = 0.75 * (1 - Math.floor(q.t / 0.12) / 6); q.m.scale.y *= 1 - dt * 0.9; if (q.t > 0.7) { g.scene.remove(q.m); q.m.material.dispose(); } } if (this.peaux.length) this.peaux = this.peaux.filter((q) => q.t <= 0.7);
+  }
+
+  hudParts() {
+    const L = [], b = (c, t) => L.push(`<div class="buff ${c}">${t}</div>`); if (this.serie > 0) b('chain', `${pico('acrobate')} Acrobate +${Math.round(this.serie * TH.acrobate.per * 100)} %`); if (this.reversT > 0) b('frenzy', `${pico('revers')} Revers prêt`);
+    if (this.has('reveil')) { const id = this.suivant(); if (id) b('elan', `${pico('reveil')} Réveil ${Math.min(this.n, tours(ARTIFACTS[id]))}/${tours(ARTIFACTS[id])}`); } if (this.has('deuxTours') && this.tourT <= 0) b('crouch', `${pico('deuxTours')} Deux tours prêt`); return L;
+  }
+}
+const g_dure = (g, id) => g.artifacts?.enCours(id);
+
+
+
 
 
 
@@ -162912,9 +163115,10 @@ import { ESSAIS as NOVA_ESSAIS, essaie as essaieNova } from './nova/essais.js';
 import { Courant, PROJETS } from './courant/index.js';
 
 const MEUTE = { casque: 'oeilMeute', plastron: 'lienVie', gants: 'curee', jambieres: 'ruee', bottes: 'pasMeute' }; 
+const ROULE = { casque: ['reveil', 'remontoir'], plastron: ['herisson', 'peauNeuve'], gants: ['roseVents', 'revers'], jambieres: ['toupie', 'deuxTours'], bottes: ['petard', 'aspire'] }; 
 
 function fullStyle(it, style) {
-  if (it?.kind === 'armor') { rerollBonusSlot(it, 0, style); for (const s of it.bonusSlots) s.chosen = 0; const k = style === 'familier' && MEUTE[it.slot], s = k && it.bonusSlots[1]; if (s) s.options = ['pk:' + k, s.options.find((o) => o !== 'pk:' + k) ?? s.options[0]]; if (s) for (const o of it.bonusSlots.slice(2)) if (o.options[o.chosen] === 'pk:' + k) o.chosen = o.options.findIndex((x) => x !== 'pk:' + k); }
+  if (it?.kind === 'armor') { rerollBonusSlot(it, 0, style); for (const s of it.bonusSlots) s.chosen = 0; const k = style === 'familier' && MEUTE[it.slot], s = k && it.bonusSlots[1]; if (s) s.options = ['pk:' + k, s.options.find((o) => o !== 'pk:' + k) ?? s.options[0]]; if (s) for (const o of it.bonusSlots.slice(2)) if (o.options[o.chosen] === 'pk:' + k) o.chosen = o.options.findIndex((x) => x !== 'pk:' + k); if (style === 'acrobatie' && ROULE[it.slot]) ROULE[it.slot].forEach((q, i) => { const o = it.bonusSlots[i + 1]; if (o) { o.options = ['pk:' + q, o.options.find((x) => !ROULE[it.slot].includes(x.slice(3))) ?? 'pk:' + ROULE[it.slot][1 - i]]; o.chosen = 0; } }); }
   else if (it?.bonusSlots && stylesFor(it).includes(style)) for (let i = 0; i < it.bonusSlots.length; i++) { rerollBonusSlot(it, i, style); it.bonusSlots[i].chosen = 0; }
   return it;
 }
