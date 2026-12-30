@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2026-12-30-66ba';</script>
+  <script>window.VERSION_JEU = '2026-12-30-e719';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -94517,7 +94517,7 @@ export default {
   "Iris, archère": "Iris, archer",
   "Balthazar, magicien": "Balthazar, wizard",
   "Gunnar, forgeron": "Gunnar, blacksmith",
-  "Gaspard, aubergiste": "Gaspard, innkeeper",
+  "Marthe, aubergiste": "Marthe, innkeeper",
   "Hilde, boulangère": "Hilde, baker",
   "Célestin, apothicaire": "Célestin, apothecary",
   "Lison, apprentie": "Lison, apprentice",
@@ -95934,8 +95934,8 @@ export default {
   "Une fois, il a tamponné sa tartine.": "Once, he stamped his toast.",
   "Elle était en règle.": "It was all in order.",
   "L'aubergiste a fait dix ans dans la crypte.": "The innkeeper spent ten years in the crypt.",
-  "C'est ce qu'il dit.": "That's what he says.",
-  "Il a peur d'Odile, l'araignée de sa cave.": "He's scared of Odile, the spider in his cellar.",
+  "C'est ce qu'elle dit.": "That's what she says.",
+  "Elle a peur d'Odile, l'araignée de sa cave.": "She's scared of Odile, the spider in her cellar.",
   "Le garde de la porte compte ses heures.": "The guard at the gate counts his hours.",
   "À voix haute. Et il se trompe.": "Out loud. And he gets it wrong.",
   "Je ne corrige pas : je n'aime pas les maths.": "I don't correct him: I don't like math.",
@@ -97261,7 +97261,7 @@ export default {
   "Poker": "Poker",
   "Le Bal des menteurs": "The Liars' Ball",
   "Le but :": "The goal:",
-  "t'approcher de 21 plus que Gaspard, sans dépasser.": "get closer to 21 than Gaspard, without going over.",
+  "t'approcher de 21 plus que Marthe, sans dépasser.": "get closer to 21 than Marthe, without going over.",
   "Les figures valent 10. L'as vaut 11, ou 1 si tu dépasses.": "Face cards are worth 10. An ace is worth 11, or 1 if you would go over.",
   "Tirer :": "Hit:",
   "une carte de plus.": "one more card.",
@@ -97271,9 +97271,9 @@ export default {
   "ta mise double, une seule carte de plus.": "your bet doubles, only one more card.",
   "Séparer :": "Split:",
   "deux cartes de même valeur font deux mains.": "two cards of the same value become two hands.",
-  "Gaspard tire à 16 et reste à 17. As et 10 d'entrée : blackjack, payé trois pour deux. À égalité, tu reprends ta mise.": "Gaspard hits on 16 and stands on 17. An ace and a 10 right away: blackjack, paid three to two. On a tie, you take your bet back.",
+  "Marthe tire à 16 et reste à 17. As et 10 d'entrée : blackjack, payé trois pour deux. À égalité, tu reprends ta mise.": "Marthe hits on 16 and stands on 17. An ace and a 10 right away: blackjack, paid three to two. On a tie, you take your bet back.",
   "Un conseil :": "A tip:",
-  "double sur 10 ou 11. Sépare toujours les as et les 8. Si Gaspard montre 2 à 6, ne prends pas de risque : la maison dépasse souvent.": "double on 10 or 11. Always split aces and 8s. If Gaspard shows 2 to 6, take no risks: the house often busts.",
+  "double sur 10 ou 11. Sépare toujours les as et les 8. Si Marthe montre 2 à 6, ne prends pas de risque : la maison dépasse souvent.": "double on 10 or 11. Always split aces and 8s. If Marthe shows 2 to 6, take no risks: the house often busts.",
   "la meilleure main de cinq cartes, ou faire coucher tout le monde.": "the best five-card hand, or making everyone fold.",
   "Chacun a deux cartes cachées. Cinq cartes communes arrivent : trois, puis une, puis une. On mise à chaque fois.": "Everyone has two hidden cards. Five shared cards arrive: three, then one, then one. You bet each time.",
   "Parole :": "Check:",
@@ -97309,13 +97309,13 @@ export default {
   "Dix ans de crypte, vingt ans de cartes. Pas de triche : la maison y perdrait.": "Ten years of crypt, twenty years of cards. No cheating: the house would lose by it.",
   "Personne pour l'instant. Ils viennent le soir, à la nuit tombée.": "Nobody yet. They come in the evening, after nightfall.",
   "Des dés cachés, des annonces, un menteur.": "Hidden dice, bids, and one liar.",
-  "Toi contre Gaspard. Le plus près de 21, sans dépasser.": "You against Gaspard. Closest to 21, without going over.",
+  "Toi contre Marthe. Le plus près de 21, sans dépasser.": "You against Marthe. Closest to 21, without going over.",
   "À toute heure.": "At any hour.",
   "Deux cartes cachées, cinq au milieu, et du culot.": "Two hidden cards, five in the middle, and some nerve.",
   "À quoi joue-t-on ?": "What shall we play?",
   "Miser {0}": "Bet {0}",
   "Tu n'as pas assez de pièces.": "You do not have enough coins.",
-  "Gaspard tire à 16, reste à 17 · blackjack payé trois pour deux": "Gaspard hits on 16, stands on 17 · blackjack pays three to two",
+  "Marthe tire à 16, reste à 17 · blackjack payé trois pour deux": "Marthe hits on 16, stands on 17 · blackjack pays three to two",
   "Installe-toi. Pas de coudes sur le tapis.": "Take a seat. No elbows on the felt.",
   "Les cartes sont propres. Les tiennes ?": "The cards are clean. Are your hands?",
   "Une petite, avant la fermeture ?": "A quick one, before closing?",
@@ -97337,8 +97337,8 @@ export default {
   "Dépassé": "Bust",
   "Égalité": "Tie",
   "Blackjack !": "Blackjack!",
-  "Blackjack de Gaspard": "Gaspard has blackjack",
-  "Gaspard dépasse": "Gaspard busts",
+  "Blackjack de Marthe": "Marthe has blackjack",
+  "Marthe dépasse": "Marthe busts",
   "Tu reprends ta mise": "You take your bet back",
   "Du premier coup. Bravo.": "First try. Well done.",
   "Je déteste cette main. Bien joué.": "I hate that hand. Well played.",
@@ -97395,7 +97395,7 @@ export default {
   "À toi : annonce plus haut, ou crie « Menteur ! ».": "Your turn: call higher, or shout “Liar!”.",
   "À toi d'ouvrir : combien de dés, et quel signe ?": "You open: how many dice, and which sign?",
   "Tu as pris 300 pièces ce soir. Ils ne jouent plus contre toi avant demain.": "You took 300 coins tonight. They will not play you again before tomorrow.",
-  "Tu as perdu 300 pièces ce soir. Gaspard range les cartes jusqu'à demain.": "You lost 300 coins tonight. Gaspard puts the cards away until tomorrow.",
+  "Tu as perdu 300 pièces ce soir. Marthe range les cartes jusqu'à demain.": "You lost 300 coins tonight. Marthe puts the cards away until tomorrow.",
   
   "La fresque": "The mural",
   "Vers la gauche": "Left",
@@ -98396,7 +98396,7 @@ export default {
   "[E] Jouer aux dés": "[E] Play dice",
   "{0} ce soir": "{0} tonight",
   "Le": "The",
-  "croupier": "dealer",
+  "croupière": "dealer",
   "Blindes : {0} et {1} pièces.": "Blinds: {0} and {1} coins.",
   "— Nouvelle donne —": "— New hand —",
   "{0} : se couche": "{0}: folds",
@@ -102349,7 +102349,7 @@ export default {
   
   chasse: { at: [41.3, 27.1] },
   
-  npcs: [['lizard_m', 15, 35.5, 'Basile'], ['lizard_f', 20.8, 32.6, 'Salomé'], ['elf_f', 53.5, 14.4, 'Iris, archère'], ['wizzard_m', 19.6, 16.6, 'Balthazar, magicien'], ['dwarf_m', 55.05, 33.65, 'Gunnar, forgeron'], ['innkeeper', -98, 26, 'Gaspard, aubergiste'],
+  npcs: [['lizard_m', 15, 35.5, 'Basile'], ['lizard_f', 20.8, 32.6, 'Salomé'], ['elf_f', 53.5, 14.4, 'Iris, archère'], ['wizzard_m', 19.6, 16.6, 'Balthazar, magicien'], ['dwarf_m', 55.05, 33.65, 'Gunnar, forgeron'], ['innkeeper', -98, 26, 'Marthe, aubergiste'],
     ['dwarf_f', 36.4, 36.9, 'Hilde, boulangère'], ['doc', 41.2, 32.9, 'Célestin, apothicaire'], ['wizzard_f', 38.3, 36.2, 'Lison, apprentie'], ['elf_m', 30.2, 54.8, 'Florian, fermier'],
     ['guard_m', 36, 49.3, 'Garde de la porte'], ['guard_f', 39.5, 49.3, 'Garde de la porte'],
     ['pretre', 38.7, 16.1, 'Prêtre'], ['maire', -100.5, 47, 'Maire'], 
@@ -143465,7 +143465,7 @@ export const RAGOTS = [
   { who: 'couturiere', L: ['Philomène a pris mes mesures sans me toucher.', 'Elle a regardé. Elle a soupiré.', 'Je n\'ai pas demandé les chiffres.'] },
   { who: 'maire', L: ['Le maire dort dans son bureau.', 'La tête sur le registre des toits.', 'Le matin, il a des tuiles écrites sur la joue.'] },
   { who: 'maire', L: ['Le maire a un tampon pour tout.', 'Une fois, il a tamponné sa tartine.', 'Elle était en règle.'] },
-  { who: 'innkeeper', L: ['L\'aubergiste a fait dix ans dans la crypte.', 'C\'est ce qu\'il dit.', 'Il a peur d\'Odile, l\'araignée de sa cave.'] },
+  { who: 'innkeeper', L: ['L\'aubergiste a fait dix ans dans la crypte.', 'C\'est ce qu\'elle dit.', 'Elle a peur d\'Odile, l\'araignée de sa cave.'] },
   { who: 'guard_m', L: ['Le garde de la porte compte ses heures.', 'À voix haute. Et il se trompe.', 'Je ne corrige pas : je n\'aime pas les maths.'] },
   { who: 'guard_f', L: ['La gardienne a arrêté un corbeau, hier.', 'Pour vagabondage.', 'Relâché. Faute de preuves.'] },
   { who: null, L: ['Le vieux maître de la troupe ?', 'Il dort avec sa baguette sous l\'oreiller.', 'Il dirige même ses rêves. En mesure.'] },
@@ -159699,7 +159699,7 @@ export class Cartes {
     if (!p.npc && this.ce.des.length < 3 && libre(J.des.places[2]) && GENS[this.soir.kind(p)]) { p.until = Math.max(p.until, JUSQUE - 0.04); return J.des.places[2]; } return null;
   }
   presents(t) { return (this.R?.jeux?.[t].places ?? []).map((s) => s.by).filter((p) => p && p !== this.g.assise && p.seat && p.where === 'taverne' && !p.gone).map((p) => ({ id: p.npc ? p.npc.key : this.soir.kind(p), qui: p.id, nom: p.name.split(',')[0], look: p.look, p })); }
-  get gaspard() { return 'innkeeper'; }
+  get marthe() { return 'innkeeper'; }
 
   
   spots() {
@@ -160197,8 +160197,8 @@ const PLACES = { 1: [310], 2: [186, 434], 3: [92, 310, 528] };
 export const MISES = { bj: [2, 10, 20, 50], poker: [50, 100, 150], des: [5, 10, 20] }, BLINDES = { 50: [1, 2], 100: [2, 4], 150: [3, 6] };
 export const TITRES = { bj: 'Blackjack', poker: 'Poker', des: 'Le Bal des menteurs' };
 const AIDES = {
-  bj: ['<p><b>Le but :</b> t\'approcher de 21 plus que Gaspard, sans dépasser.</p>', '<p>Les figures valent 10. L\'as vaut 11, ou 1 si tu dépasses.</p>', '<p><b>Tirer :</b> une carte de plus. <b>Rester :</b> tu t\'arrêtes. <b>Doubler :</b> ta mise double, une seule carte de plus. <b>Séparer :</b> deux cartes de même valeur font deux mains.</p>',
-    '<p>Gaspard tire à 16 et reste à 17. As et 10 d\'entrée : blackjack, payé trois pour deux. À égalité, tu reprends ta mise.</p>', '<p><b>Un conseil :</b> double sur 10 ou 11. Sépare toujours les as et les 8. Si Gaspard montre 2 à 6, ne prends pas de risque : la maison dépasse souvent.</p>'],
+  bj: ['<p><b>Le but :</b> t\'approcher de 21 plus que Marthe, sans dépasser.</p>', '<p>Les figures valent 10. L\'as vaut 11, ou 1 si tu dépasses.</p>', '<p><b>Tirer :</b> une carte de plus. <b>Rester :</b> tu t\'arrêtes. <b>Doubler :</b> ta mise double, une seule carte de plus. <b>Séparer :</b> deux cartes de même valeur font deux mains.</p>',
+    '<p>Marthe tire à 16 et reste à 17. As et 10 d\'entrée : blackjack, payé trois pour deux. À égalité, tu reprends ta mise.</p>', '<p><b>Un conseil :</b> double sur 10 ou 11. Sépare toujours les as et les 8. Si Marthe montre 2 à 6, ne prends pas de risque : la maison dépasse souvent.</p>'],
   poker: ['<p><b>Le but :</b> la meilleure main de cinq cartes, ou faire coucher tout le monde.</p>', '<p>Chacun a deux cartes cachées. Cinq cartes communes arrivent : trois, puis une, puis une. On mise à chaque fois.</p>', '<p><b>Parole :</b> tu passes sans payer. <b>Suivre :</b> tu paies autant que les autres. <b>Relancer :</b> tu montes. <b>Tapis :</b> tout ce que tu as devant toi.</p>',
     '<p>Deux joueurs paient d\'office au début, à tour de rôle : les blindes.</p>', '<p><b>Regarde-les.</b> Chacun a ses petites manies avant de miser. Passe la souris sur un visage pour relire tes notes.</p>'],
   des: ['<p><b>En une phrase :</b> annonce combien de dés, sous tous les gobelets, montrent le même signe ; le suivant monte, ou crie « Menteur ! ».</p>', '<p>Tu ne vois que tes dés. Monter : plus de dés, ou autant de dés d\'un signe plus à droite.</p>', '<p>Le <b>crâne</b> compte pour n\'importe quel signe.</p>',
@@ -160296,7 +160296,7 @@ export class Salon {
     this.enJeu = 0; this.engage = false; const C = this.C, des = this.quoi === 'des', L = C.presents(this.quoi), lim = C.limite(); this.table('', des ? 'des' : 'cartes'); this.S = null;
     const gens = L.length ? `<div class="tvc-qui">${L.map((j) => `<i data-look="${j.look}"></i>`).join('')}</div><span>${L.map((j) => j.nom).join(', ')}</span>` : '<span>Personne pour l\'instant. Ils viennent le soir, à la nuit tombée.</span>', img = (c, x, y, r) => `<img src="${c === null ? dos() : carte(c)}" alt="" style="left:calc(var(--q)*${x});top:calc(var(--q)*${y});transform:rotate(${r}deg)">`, jeu = (id, n, im, t, off) => `<button type="button" class="tvc-jeu" data-id="${id}" data-n="${n}"${off ? ' disabled' : ''}><b>${TITRES[id]}</b><div class="tvc-img">${im}</div>${t}</button>`;
     const e = this.div('tvc-choix', des ? jeu('des', 1, `<img src="${gobelet()}" alt="" style="left:calc(var(--q)*8);top:calc(var(--q)*12);width:calc(var(--q)*44);height:calc(var(--q)*42)">${[1, 0, 4].map((s, k) => `<img src="${face(s)}" alt="" style="left:calc(var(--q)*${56 + (k % 2) * 25});top:calc(var(--q)*${30 - (k > 1 ? 27 : 0)});width:calc(var(--q)*22);height:calc(var(--q)*25)">`).join('')}`, `<span>Des dés cachés, des annonces, un menteur.</span>${gens}`, lim || !L.length)
-      : jeu('bj', 1, img(12, 22, 2, -8) + img(24, 48, 2, 7), '<span>Toi contre Gaspard. Le plus près de 21, sans dépasser.</span><span>À toute heure.</span>', lim) + jeu('poker', 2, img(null, 8, 4, -14) + img(38, 34, 0, 0) + img(49, 60, 4, 14), `<span>Deux cartes cachées, cinq au milieu, et du culot.</span>${gens}`, lim || !L.length));
+      : jeu('bj', 1, img(12, 22, 2, -8) + img(24, 48, 2, 7), '<span>Toi contre Marthe. Le plus près de 21, sans dépasser.</span><span>À toute heure.</span>', lim) + jeu('poker', 2, img(null, 8, 4, -14) + img(38, 34, 0, 0) + img(49, 60, 4, 14), `<span>Deux cartes cachées, cinq au milieu, et du culot.</span>${gens}`, lim || !L.length));
     for (const i of e.querySelectorAll('[data-look]')) portrait(i.dataset.look).then((u) => { i.style.backgroundImage = `url(${u})`; });
     const p = this.demande([], lim ? LIMITES[lim] : 'À quoi joue-t-on ?'); this.allume(e.querySelector('button:not(:disabled)')); const id = await p; e.remove(); return this[id === 'bj' ? 'bj' : id === 'poker' ? 'poker' : 'des']();
   }
@@ -160306,8 +160306,8 @@ export class Salon {
 
   
   async bj() {
-    const C = this.C, T = (this.Tb ??= new BJ()); this.table('bj', 'cartes'); this.S = null; const G = { id: 'gaspard', nom: 'Gaspard', look: C.gaspard };
-    const cx = 170; this.sieges([G], false); const s = this.S[0]; s.e.style.left = `calc(var(--q)*${cx - 66})`; s.plaque.textContent = 'croupier'; this.div('tvc-or', 'Gaspard tire à 16, reste à 17 · blackjack payé trois pour deux', 'left:0;width:100%;top:calc(var(--q)*88)'); this.dire(0, tire(['Installe-toi. Pas de coudes sur le tapis.', 'Les cartes sont propres. Les tiennes ?', 'Une petite, avant la fermeture ?']));
+    const C = this.C, T = (this.Tb ??= new BJ()); this.table('bj', 'cartes'); this.S = null; const G = { id: 'marthe', nom: 'Marthe', look: C.marthe };
+    const cx = 170; this.sieges([G], false); const s = this.S[0]; s.e.style.left = `calc(var(--q)*${cx - 66})`; s.plaque.textContent = 'croupière'; this.div('tvc-or', 'Marthe tire à 16, reste à 17 · blackjack payé trois pour deux', 'left:0;width:100%;top:calc(var(--q)*88)'); this.dire(0, tire(['Installe-toi. Pas de coudes sur le tapis.', 'Les cartes sont propres. Les tiennes ?', 'Une petite, avant la fermeture ?']));
     for (;;) {
       const lim = C.limite(); if (lim) { this.dire(0, lim === 'haut' ? 'Tu me ruines. Reviens demain.' : 'Assez pour ce soir. Rentre dormir.'); await this.demande([{ id: 'x', t: 'Me lever', or: true }], LIMITES[lim]); return this.ferme(); }
       const m = await this.demande([...this.mises(MISES.bj), { id: 'autre', t: 'Autre jeu', n: 5 }], 'Combien mises-tu ?'); if (m === 'autre') return this.fini();
@@ -160331,7 +160331,7 @@ export class Salon {
     }
     this.ligne(''); const montre = T.etat === 'lui' || noir(T.lui) || noir(T.mains[0].L) || T.mains.some((m) => total(m.L).n <= 21); if (montre) { await this.dodo(300); await this.retourne(lui[1], T.lui[1]); luiB(); await this.dodo(350); }
     for (let c; (c = T.croupier()) !== null;) { await luiCarte(c); luiB(); await this.dodo(420); }
-    const R = T.bilan(), rend = R.reduce((s, r) => s + r.rend, 0), mis = R.reduce((s, r) => s + r.mise, 0), d = rend - mis, mot = { saute: 'Dépassé', egal: 'Égalité', blackjack: 'Blackjack !', noir: 'Blackjack de Gaspard', luisaute: 'Gaspard dépasse', gagne: 'Gagné', perd: 'Perdu' };
+    const R = T.bilan(), rend = R.reduce((s, r) => s + r.rend, 0), mis = R.reduce((s, r) => s + r.mise, 0), d = rend - mis, mot = { saute: 'Dépassé', egal: 'Égalité', blackjack: 'Blackjack !', noir: 'Blackjack de Marthe', luisaute: 'Marthe dépasse', gagne: 'Gagné', perd: 'Perdu' };
     if (rend) C.rend(rend); this.engage = false; C.compte('bj', d); await Promise.all(R.map(async (r, k) => { const M = mains[k]; M.tas.remove(); if (r.rend) { this.bruit(r.rend > r.mise ? 'heros/pieces_tas' : 'heros/pieces', 0.7); await this.glisse(r.rend, [M.x - 10, r.rend > r.mise ? 80 : 240], [M.x - 10, 262]); } else await this.glisse(r.mise, [M.x - 10, 240], [M.x - 10, 30]); })); this.or();
     this.annonce(R.length > 1 && R[0].r !== R[1].r ? `${mot[R[0].r]} · ${mot[R[1].r]}` : mot[R[0].r], d ? `${d > 0 ? '+' : '-'}${Math.abs(d)} pièces` : 'Tu reprends ta mise', d < 0, 102, 22); this.bruit(d > 0 ? 'interface/confirme' : 'interface/refus', d > 0 ? 0.8 : 0.4);
     this.dire(0, tire(R.length === 1 && R[0].r === 'blackjack' ? ['Du premier coup. Bravo.', 'Je déteste cette main. Bien joué.'] : R[0].r === 'saute' ? ['Une de trop. Toujours une de trop.', 'Ça déborde.'] : d > 0 ? ['Bien joué. Je te sers un verre ?', 'La maison paie.', 'Profite.'] : d < 0 ? ['La maison te remercie.', 'Ça paiera le bois de chauffe.', 'Encore une ?'] : ['Personne ne perd. Ça me va.']));
@@ -160439,7 +160439,7 @@ export class Salon {
     return this.demande(B(), d ? 'À toi : annonce plus haut, ou crie « Menteur ! ».' : 'À toi d\'ouvrir : combien de dés, et quel signe ?', { sur, pm: (x) => { sur(x > 0 ? '+' : '-'); this.bruit('interface/survol', 0.5); } }).then((id) => (id === 'menteur' ? { menteur: true } : { n, s }));
   }
 }
-const LIMITES = { haut: 'Tu as pris 300 pièces ce soir. Ils ne jouent plus contre toi avant demain.', bas: 'Tu as perdu 300 pièces ce soir. Gaspard range les cartes jusqu\'à demain.' };
+const LIMITES = { haut: 'Tu as pris 300 pièces ce soir. Ils ne jouent plus contre toi avant demain.', bas: 'Tu as perdu 300 pièces ce soir. Marthe range les cartes jusqu\'à demain.' };
 export const nomGeste = (G, j) => (quiEst(j.id).nom ? G.t : `${j.nom} ${G.t}`);
 
 
