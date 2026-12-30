@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2026-12-30-249a';</script>
+  <script>window.VERSION_JEU = '2026-12-30-972d';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -47631,7 +47631,7 @@ export const STYLE_BONUSES = {
   }),
   ...D('electrique', {
     arcElectrique: { name: 'Arc électrique', desc: '25 % de chances par coup : un éclair saute sur 2 ennemis proches (50 % des dégâts).', chance: 0.25, jumps: 2, range: 6, pct: 0.5 },
-    surtension: { name: 'Surtension', desc: 'Tous les 6 coups, la foudre tombe sur la cible et l\'étourdit.', every: 6, pct: 1, stun: 0.7 },
+    surtension: { name: 'Surtension', desc: 'Tous les 6 coups, la foudre tombe sur la cible et l\'étourdit.', every: 6, pct: 1, stun: 0.7, large: 1.5 },
     conducteur: { name: 'Conducteur', desc: '+35 % de dégâts sur un ennemi trempé ou étourdi.', mult: 1.35 },
     statique: { name: 'Statique', desc: 'Une roulade te charge : le coup suivant fait +50 % et étourdit.', mult: 1.5, stun: 0.8 },
   }),
@@ -47662,7 +47662,7 @@ export const STYLE_BONUSES = {
   ...D('arc', {
     tirTendu: { name: 'Tir tendu', desc: '+35 % de dégâts quand l\'arc est bandé à fond.', mult: 1.35 },
     mainVive: { name: 'Main vive', desc: 'L\'arc se bande 30 % plus vite.', draw: 0.7 },
-    pluieFleches: { name: 'Pluie de flèches', desc: 'Toutes les 5 flèches qui touchent, 5 autres tombent du ciel sur la cible.', every: 5, n: 5, pct: 0.4, radius: 1.8 },
+    pluieFleches: { name: 'Pluie de flèches', desc: 'Toutes les 5 flèches tirées, 5 autres tombent du ciel là où la dernière arrive.', every: 5, n: 5, pct: 0.4, radius: 1.8 },
     pasArcher: { name: 'Pas de l\'archer', desc: 'Bander l\'arc ne te ralentit plus, et après une roulade il est déjà bandé.' },
   }),
   ...D('arbalete', {
@@ -59295,7 +59295,7 @@ export function rebond(p, st, e, kd, damage) {
   if (enDuo(p) && !e.dead) { const s = etape(p, p.equipment.melee, { ...st, damage, type: 'plunge' }); p.game.strike(p, s, [{ e, kd }], s.damage); }
 }
 function touche(p, S) {
-  const g = p.game, w = S.st; if (!p.alive) return; g.trouNoir?.(p, w); const dir = S.vise ?? p.attackDir;
+  const g = p.game, w = S.st; if (!p.alive) return; g.attaque?.(p, w); const dir = S.vise ?? p.attackDir;
   if (w.type === 'throw') { g.waves.push(new Cleaver(g, p, w, dir, false, p.equipment.gauche)); return; } 
   if (w.laniere) return gaucheFouet(g, p, w, dir); 
   if (w.type === 'thrust') { const a = dir + 0.1 + (w.fan?.[S.i - 1] ?? 0), l = w.range - 0.3; g.moves.streak(new THREE.Vector3(p.pos.x + Math.sin(a) * (0.35 + l / 2) + Math.cos(dir) * 0.16, p.pos.y + 0.6, p.pos.z + Math.cos(a) * (0.35 + l / 2) - Math.sin(dir) * 0.16), a, l, w.big ? 0.7 : 0.5, w.big ? 0.26 : 0.18, w.crit ? 0xffd36b : 0xffffff); }
@@ -76008,15 +76008,18 @@ export class Gear {
           if (!e.dead && !e.def.boss) { e.state = 'stun'; e.stunT = Math.max(e.stunT ?? 0, TH.orage.stun); }
         }
       }
-      if (++this.hits >= TH.orage.every) {
-        this.hits = 0; let from = targets[0].e; const seen = new Set(targets.map((t) => t.e));
-        for (let k = 0; k < TH.orage.jumps; k++) {
-          const nx = g.enemies.filter((e) => !e.dead && !e.raised && !seen.has(e) && hd(e.pos, from.pos) < TH.orage.jumpRange).sort((a, b) => hd(a.pos, from.pos) - hd(b.pos, from.pos))[0];
-          if (!nx) { if (!k) this.skyBolt(from.pos); break; }
-          this.bolt(up(from.pos), up(nx.pos)); seen.add(nx); g.dmgElement = 'electrique';
-          g.damageEnemy(nx, Math.max(3, dealt / targets.length * TH.orage.pct), null, 2, false); g.dmgElement = null; from = nx;
-        }
-      }
+      this.orage(targets[0].e.pos, dealt / targets.length, targets);
+    }
+  }
+
+  
+  orage(at, d, targets) {
+    if (this.tier('orage') < 3 || ++this.hits < TH.orage.every) return; const g = this.g, seen = new Set(targets.map((t) => t.e)); this.hits = 0; let from = at;
+    for (let k = 0; k < TH.orage.jumps; k++) {
+      const nx = g.enemies.filter((e) => !e.dead && !e.raised && !seen.has(e) && hd(e.pos, from) < TH.orage.jumpRange).sort((a, b) => hd(a.pos, from) - hd(b.pos, from))[0];
+      if (!nx) { if (!k) this.skyBolt(from); break; }
+      this.bolt(up(from), up(nx.pos)); seen.add(nx); g.dmgElement = 'electrique';
+      g.damageEnemy(nx, Math.max(3, d * TH.orage.pct), null, 2, false); g.dmgElement = null; from = nx.pos;
     }
   }
 
@@ -91686,7 +91689,7 @@ export default {
   "+35 % de dégâts quand l'arc est bandé à fond.": "+35% damage when the bow is fully drawn.",
   "Main vive": "Quick hand",
   "L'arc se bande 30 % plus vite.": "The bow draws 30% faster.",
-  "Toutes les 5 flèches qui touchent, 5 autres tombent du ciel sur la cible.": "For every 5 arrows that hit, 5 more fall from the sky onto the target.",
+  "Toutes les 5 flèches tirées, 5 autres tombent du ciel là où la dernière arrive.": "Every 5 arrows fired, 5 more fall from the sky where the last one lands.",
   "Pas de l'archer": "Archer's step",
   "Bander l'arc ne te ralentit plus, et après une roulade il est déjà bandé.": "Drawing the bow no longer slows you down, and after a roll it is already drawn.",
   "Carreau lourd": "Heavy bolt",
@@ -108054,7 +108057,7 @@ export class SpellCaster {
   
   
   onCast(id, w, B) {
-    const g = this.game, p = this.p, fl = (t, c) => g.effects.floater(t, p.pos, c), gesture = /:(hold|spiral|line)/.exec(id)?.[1]; g.geste?.('sort', w, p.attackDir, 0); g.stats?.plus('sorts'); 
+    const g = this.game, p = this.p, fl = (t, c) => g.effects.floater(t, p.pos, c), gesture = /:(hold|spiral|line)/.exec(id)?.[1]; g.geste?.('sort', w, p.attackDir, 0); g.stats?.plus('sorts'); g.styles.attaque(w, 1.6, g.aim.clone()); 
     if (B.has('concentration')) this.conc = Math.min(SB.concentration.max, (this.conc ?? 0) + 1);
     if (B.has('hate')) { this.ticking = true; for (const k in this.cd) if (k !== id) this.cd[k] -= SB.hate.sec; this.ticking = false; }
     if (B.has('ondeChoc')) {
@@ -109313,7 +109316,7 @@ class Game {
       if (dist > 0.9 && (dx * fx + dz * fz) / dist < cosHalf) continue;
       targets.push({ e, kd: dist > 0.01 ? { x: dx / dist, z: dz / dist } : { x: fx, z: fz } });
     }
-    this.strike(p, w, targets, w.damage, opts);
+    this.strike(p, w, targets, w.damage, opts); if (!targets.length && !opts.ghost) this.styles.rien(w);
     if (w.adapt && !opts.ghost) this.moves.hit(p, w, targets); 
   }
 
@@ -109331,7 +109334,7 @@ class Game {
       }
     }
     this.effects.pathSlash(from, to, w.width * 2);
-    this.strike(p, w, targets, w.damage, opts);
+    this.strike(p, w, targets, w.damage, opts); if (!targets.length && !opts.ghost) this.styles.rien(w);
   }
 
   
@@ -109348,7 +109351,7 @@ class Game {
       if (dist > w.radius + e.radius || Math.abs(e.pos.y - p.pos.y) > (p.nuee?.porte ? 2.6 : w.vreach ?? 1.0)) continue;
       targets.push({ e, kd: dist > 0.01 ? { x: dx / dist, z: dz / dist } : { x: 1, z: 0 } });
     }
-    this.strike(p, w, targets, damage, { ...opts, big: true }); if (!opts.ghost) this.trouNoir(p, w);
+    if (!opts.ghost) this.attaque(p, w); this.strike(p, w, targets, damage, { ...opts, big: true }); if (!targets.length && !opts.ghost) this.styles.rien(w);
   }
 
   
@@ -109446,6 +109449,9 @@ class Game {
     if (part.kill) { this.hitCtx = { ...this.hitCtx, method: 'Décapitation' }; this.hitstop = 0.15; this.shake = Math.max(this.shake, 0.4); this.damageEnemy(e, e.hp, kd, 10, true, false, true); }
     else e.applyBleed(BONUSES.saignement);
   }
+
+  
+  attaque(p, w) { if (p !== this.player) return; this.styles.attaque(w, w.type === 'throw' || w.crescent || w.orbit || w.waves ? 1.1 : 0.6); this.trouNoir(p, w); }
 
   
   trouNoir(p, w) {
@@ -140210,7 +140216,7 @@ export class Player {
       if (w.type === 'dashSlash') { this.pivot.rotation.y = -0.9; this.pivot.position.z = 0.2; } 
       const times = w.hitTimes ?? [w.hitAt]; 
       while (this.hitIdx < times.length && t >= times[this.hitIdx]) {
-        this.hitIdx++; g.trouNoir?.(this, w); 
+        this.hitIdx++; if (w.type !== 'sheathe') g.attaque?.(this, w); 
         if (w.type === 'barrage') { 
           const last = this.hitIdx === times.length, side = this.hitIdx % 2 ? 1 : -1;
           const fx = Math.sin(this.attackDir), fz = Math.cos(this.attackDir);
@@ -141986,7 +141992,7 @@ export class Projectile {
       
       if (g.level.shotGround(this.pos.x, this.pos.z) > this.pos.y) {
         if (this.bounces > 0 && this.ricochet(prev)) continue;
-        this.impact(prev);
+        this.rate(prev); this.impact(prev);
         return;
       }
       
@@ -142009,7 +142015,7 @@ export class Projectile {
           g.hitCtx = { weapon: this.w.id, weaponName: this.w.baseName ?? this.w.name, method: this.w.thrown ? 'Lancer' : 'Tir', el: typeDuTir(this.w, this.ammoId) }; 
           g.range?.onShot(e); 
           const dealt = g.damageEnemy(e, dmg, kd, this.w.knockback, dmg > this.damage * 1.3);
-          g.maitrise.touche(this, e); g.gear.afterHit(P, this.w, B, e, kd, was); g.styles.hit(P, this.w, B, e, kd, dealt); g.gear.afterStrike(P, this.w, B, one, dealt, {}); g.styles.struck(P, this.w, B, one, dealt); g.styles.nailed(this, e);
+          g.maitrise.touche(this, e); g.gear.afterHit(P, this.w, B, e, kd, was); g.styles.hit(P, this.w, B, e, kd, dealt); g.gear.afterStrike(P, this.w, B, one, dealt, {}); this.aTouche = true; g.styles.struck(P, this.w, B, one, dealt); g.styles.nailed(this, e);
           const fx = AMMO[this.ammoId]?.effect;
           if (fx && !e.dead && !g.quiver.react(e, fx, this)) g.applyAmmoEffect(e, fx); 
           g.quiver.hit(this, e); if (this.w.leg4) leg4.touche(this, e); 
@@ -142050,9 +142056,11 @@ export class Projectile {
       }
     }
     this.life -= dt;
-    if (this.life <= 0) { this.remove(); return; }
+    if (this.life <= 0) { this.rate(this.pos); this.remove(); return; }
     this.orient();
   }
+  
+  rate(at) { if (this.sty && !this.twin && !this.aTouche) this.game.styles?.rien(this.w, at, this.w.pellets ? 0.12 : 0); }
 
   
   ricochet(from) {
@@ -157824,7 +157832,7 @@ const SIGNS = {
 export class Styles {
   constructor(game) {
     this.g = game; this.n = {}; this.last = null; this.lastTick = {}; this.on = new Set(); this.touchedOnes = new Set();
-    this.pops = []; this.flights = []; this.waves = []; this.rain = []; this.clouds = []; this.queue = []; this.orbit = []; this.plates = [];
+    this.pops = []; this.flights = []; this.waves = []; this.rain = []; this.clouds = []; this.queue = []; this.partis = []; this.orbit = []; this.plates = [];
     this.stone = 0; this.fast = { n: 0, t: 0 }; this.gust = { n: 0, t: 0 }; this.dance = 0; this.static = false; this.drawn = false; this.nail = false; this.hot = 0; this.pactT = 0; this.dawnT = 0; this.soulN = 0;
   }
   get p() { return this.g.player; }
@@ -157932,31 +157940,48 @@ export class Styles {
   struck(p, w, BN, targets, dealt, ghost = false) {
     const g = this.g, e = targets.find((t) => !t.e.dead)?.e ?? targets[0].e, at = e.pos.clone(), d = (dealt / targets.length) * (w.pellets ? Math.min(4, w.pellets * 0.5) : 1), el = w.element ?? null, now = g.time;
     this.last = { d, w }; if (ghost || !this.tick(w)) return;
+    { const k = w.uid ?? w.id, i = this.partis.findIndex((o) => o.k === k); if (i >= 0) this.partis.splice(i, 1); } 
     const luck = (id) => BN.has(id) && Math.random() < B[id].chance, tough = !e.dead;
     if (BN.has('statique') && this.static) { this.static = false; g.gear.skyBolt(at); if (tough) this.stun(e, B.statique.stun); this.say('Décharge !', up(at, 0.8), '#9fd8ff', true); }
     if (luck('arcElectrique')) {
       const C = B.arcElectrique; let from = e; const seen = new Set(targets.map((t) => t.e));
       for (let k = 0; k < C.jumps; k++) { const nx = this.closest(from.pos, C.range).find((o) => !seen.has(o)); if (!nx) { if (!k && tough) { g.gear.skyBolt(at); this.hurt(e, d * C.pct, w, 'Arc électrique', { el: 'electrique' }); } break; } seen.add(nx); g.gear.bolt(up(from.pos), up(nx.pos)); this.hurt(nx, d * C.pct, w, 'Arc électrique', { el: 'electrique' }); from = nx; }
     }
-    if (this.every(BN, 'surtension')) { const C = B.surtension; g.gear.skyBolt(at); this.ground(ring('electrique', 13), at, 1.5); g.shake = Math.max(g.shake, 0.2); this.hurt(e, d * C.pct, w, 'Surtension', { el: 'electrique', big: true }); this.stun(e, C.stun); }
+    if (luck('stalagmite')) { this.spike(at, 'terre', 1.2); g.bruits?.joue('magie/pierre_part', at); g.quiver.puff(at, 'poussiere', 5, 0.7, 0.7); this.hurt(e, d * B.stalagmite.pct, w, 'Stalagmite', { big: true }); }
+    if (BN.has('peauPierre') && this.stone < B.peauPierre.max) this.stone++;
+    if (BN.has('bulle') && tough && e.soakT > 0 && Math.random() < B.bulle.chance && this.stun(e, B.bulle.time)) { this.pop(bubbleArt(), e.pos, 1.9, 1.9, B.bulle.time, { cy: 0.5, y: 0.75, loop: 5, follow: e }); this.say('Bulle', up(e.pos, 0.9), '#a8e6ff'); g.bruits?.joue('magie/bulle_souffle', e.pos); }
+    if (BN.has('rafale')) { const C = B.rafale; this.fast.n = Math.min(C.max, this.fast.n + 1); this.fast.t = C.time; }
+    if (this.dance > 0 && w.kind !== 'ranged') this.dance--;
+    if (BN.has('ameArrachee') && tough && !e.leurre && Math.random() < (e.def.boss ? B.ameArrachee.bossChance : B.ameArrachee.chance)) { g.pickups.push(new SoulOrb(g, e.pos)); this.pop(wisp('ames'), at, 0.9, 1.2, 0.6, { y: 0.6, vy: 2.4, loop: 10 }); g.bruits?.joue('magie/fantome', at, { v: 0.5, r: 1.35 }); this.say('Âme arrachée', up(at, 0.8), '#8ff0ff'); }
+    
+    if (this.tier('vitesse') >= 5) { this.gust.n = Math.min(TH.vitesse.max, this.gust.n + 1); this.gust.t = TH.vitesse.time; }
+    this.tousLes(p, w, BN, at, d, el, e);
+  }
+  
+  tousLes(p, w, BN, at, d, el, e = null) {
+    const g = this.g;
+    if (this.every(BN, 'surtension')) { const C = B.surtension; g.gear.skyBolt(at); this.ground(ring('electrique', 13), at, 1.5); g.shake = Math.max(g.shake, 0.2); for (const o of e ? [e] : this.near(at, C.large)) { this.hurt(o, d * C.pct, w, 'Surtension', { el: 'electrique', big: true }); this.stun(o, C.stun); } }
     if (this.every(BN, 'souffleHiver')) { const C = B.souffleHiver; this.ground(ring('glace', 15), at, C.radius, 0.5); g.bruits?.joue('magie/givre_part', at, { v: 1.2, r: 0.8 }); g.quiver.puff(at, 'givre', 10, C.radius * 0.8, 0.8); for (const o of this.near(at, C.radius)) { this.hurt(o, d * C.pct, w, 'Souffle d\'hiver', { kd: this.away(o, at), force: 3 }); if (!o.dead) { chill(g, o, B.engelure); this.spike(o.pos, 'glace', 0.6); } } }
     if (this.every(BN, 'grace')) this.bless(B.grace.heal);
     if (this.every(BN, 'griffes')) { const C = B.griffes; this.spike(at, 'tenebres', 1.35, true); g.bruits?.joue('magie/ombre_eclat', at, { v: 0.9, r: 0.9 }); this.ground(ring('tenebres'), at, C.radius); for (const o of this.near(at, C.radius)) { this.hurt(o, d * C.pct, w, 'Griffes d\'ombre'); this.stun(o, C.hold); } }
     if (this.every(BN, 'secousse')) { const C = B.secousse; this.ground(ring('terre', 11), at, C.radius); g.bruits?.joue('magie/secousse', at); g.quiver.puff(at, 'poussiere', 10, C.radius * 0.8, 0.8); g.shake = Math.max(g.shake, 0.28); for (const o of this.near(at, C.radius)) { this.hurt(o, d * C.pct, w, 'Secousse', { kd: this.away(o, at), force: o === e ? 0 : 5 }); this.stun(o, C.stun); } }
-    if (luck('stalagmite')) { this.spike(at, 'terre', 1.2); g.bruits?.joue('magie/pierre_part', at); g.quiver.puff(at, 'poussiere', 5, 0.7, 0.7); this.hurt(e, d * B.stalagmite.pct, w, 'Stalagmite', { big: true }); }
-    if (BN.has('peauPierre') && this.stone < B.peauPierre.max) this.stone++;
     if (this.every(BN, 'deferlante')) this.sendWave(p.pos, p.aimFacing, B.deferlante, d, w);
-    if (BN.has('bulle') && tough && e.soakT > 0 && Math.random() < B.bulle.chance && this.stun(e, B.bulle.time)) { this.pop(bubbleArt(), e.pos, 1.9, 1.9, B.bulle.time, { cy: 0.5, y: 0.75, loop: 5, follow: e }); this.say('Bulle', up(e.pos, 0.9), '#a8e6ff'); g.bruits?.joue('magie/bulle_souffle', e.pos); }
     if (w.kind === 'ranged' && this.every(BN, 'pluieFleches')) { const C = B.pluieFleches; for (let i = 0; i < C.n; i++) this.drop(at, C.radius, d * C.pct, w, i * 0.07); }
-    if (BN.has('rafale')) { const C = B.rafale; this.fast.n = Math.min(C.max, this.fast.n + 1); this.fast.t = C.time; }
-    if (this.dance > 0 && w.kind !== 'ranged') this.dance--;
     if (this.every(BN, 'milleCoups')) { const C = B.milleCoups; this.ground(blades(), up(p.pos, 0.5), C.radius, 0.4); this.say('Mille coups !', up(p.pos, 0.9), '#ffffff', true); g.bruits?.joue('armes/tourbillon', null); g.bruits?.joue('magie/echo_lame', null, { r: 1.15 }); for (const o of this.near(p.pos, C.radius)) this.hurt(o, d * C.pct, w, 'Mille coups', { kd: this.away(o, p.pos), force: 4, big: true, el }); }
-    if (BN.has('ameArrachee') && tough && !e.leurre && Math.random() < (e.def.boss ? B.ameArrachee.bossChance : B.ameArrachee.chance)) { g.pickups.push(new SoulOrb(g, e.pos)); this.pop(wisp('ames'), at, 0.9, 1.2, 0.6, { y: 0.6, vy: 2.4, loop: 10 }); g.bruits?.joue('magie/fantome', at, { v: 0.5, r: 1.35 }); this.say('Âme arrachée', up(at, 0.8), '#8ff0ff'); }
-    if (this.every(BN, 'nueeAmes')) { const C = B.nueeAmes; if (p.souls >= C.cost && this.swarm(C, d, w)) p.souls -= C.cost; }
-    
+    if (this.every(BN, 'nueeAmes')) { const C = B.nueeAmes; if (p.souls >= C.cost && this.swarm(C, d, w)) p.souls -= C.cost; else if (!e) this.n.nueeAmes = C.every - 1; } 
     if (this.tier('lumiere') >= 3 && this.every(null, 'th:lumiere', TH.lumiere)) this.bless(TH.lumiere.heal);
-    if (this.tier('vitesse') >= 5) { this.gust.n = Math.min(TH.vitesse.max, this.gust.n + 1); this.gust.t = TH.vitesse.time; }
     if (this.tier('givre') >= 5 && this.every(null, 'th:givre', TH.givre)) g.gear.freezeAround();
+  }
+  
+  attaque(w, attente = 0.6, at = null) { this.partis.push({ k: w.uid ?? w.id, w, fin: this.g.time + attente, at }); }
+  
+  rien(w, at = null, reste = 0) { const k = w.uid ?? w.id, q = this.partis.find((o) => o.k === k); if (q) { q.fin = Math.min(q.fin, this.g.time + reste); if (at) q.at = at.clone(); } }
+  vide(q) {
+    const g = this.g, p = this.p, w = q.w; if (!p.alive || !this.tick(w)) return; const BN = activeBonuses(w), at = q.at?.clone() ?? p.pos.clone();
+    if (!q.at) { const l = Math.min(2, (w.range ?? 2) * 0.7); at.x += Math.sin(p.attackDir) * l; at.z += Math.cos(p.attackDir) * l; }
+    const y = g.level.groundAt(at.x, at.z); if (Number.isFinite(y) && y < p.pos.y + 1.2) at.y = y; else at.copy(p.pos); 
+    const d = (w.damage ?? this.last?.d ?? 10) * p.stats.damageMult * g.skills.damageMult(w) * (w.pellets ? Math.min(4, w.pellets * 0.5) : 1);
+    this.tousLes(p, w, BN, at, d, w.element ?? null); g.gear.orage(at, d, []);
   }
   bless(pct) { const p = this.p, h = p.heal(p.stats.maxHp * pct); this.pop(pillar('lumiere'), p.pos, 1.8, 4.4, 0.6, { follow: p }); this.g.bruits?.joue('magie/sacre', null, { v: 0.6, r: 1.1 }); if (h >= 1) this.say(`+${Math.round(h)}`, p.pos, '#ffe27a', true); }
   
@@ -157977,7 +158002,7 @@ export class Styles {
   
   
   shot(p, w, BN, charge) {
-    const own = shootStyle(w), out = { mult: 1, fan: [], boom: null, nail: 0 };
+    const own = shootStyle(w), out = { mult: 1, fan: [], boom: null, nail: 0 }; this.attaque(w, 1.6, this.g.aim.clone());
     if (BN.has('tirTendu') && charge >= 1) { out.mult *= B.tirTendu.mult; this.g.effects.sparks(up(p.pos, 0.9), 0xe8dcb0, 5); }
     if (BN.has('carreauLourd')) out.mult *= B.carreauLourd.mult;
     if (BN.has('derniereBalle') && w.mag === 0) { out.mult *= B.derniereBalle.mult; this.say('Dernière balle', up(p.pos, 0.8), '#ffd36b'); }
@@ -158088,6 +158113,7 @@ export class Styles {
     for (const f of [this.fast, this.gust]) if (f.n && (f.t -= dt) <= 0) f.n = 0;
     if (!this.on.has('peauPierre')) this.stone = 0;
     for (const q of this.queue) if ((q.t -= dt) <= 0) { q.done = true; if (g.state === 'playing') q.fn(); } this.queue = this.queue.filter((q) => !q.done);
+    for (let i = 0; i < this.partis.length; i++) if (this.partis[i].fin <= now) { const [q] = this.partis.splice(i--, 1); if (g.state === 'playing') this.vide(q); }
     
     for (const it of this.pops) {
       it.t += dt; const k = it.t / it.life, n = it.tex.length; it.s.material.map = it.tex[it.loop ? Math.floor(it.t * it.loop) % n : Math.min(n - 1, Math.floor(k * n))];
