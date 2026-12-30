@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2026-12-30-e719';</script>
+  <script>window.VERSION_JEU = '2026-12-30-316e';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -47081,12 +47081,37 @@ export const SUITE = {
 };
 
 
+
+export const palier = (n) => Math.floor((n - 1) / 10); 
+export const LOIS = [
+  { id: 'course', des: 11, icone: 'botteailee', nom: 'Ils courent', dit: 'Tous les monstres vont plus vite.' },
+  { id: 'cadence', des: 21, icone: 'deuxcoups', nom: 'Ils s\'acharnent', dit: 'Ils frappent plus vite et plus souvent.' },
+  { id: 'elites', des: 31, icone: 'couronne', nom: 'Un élite à chaque vague', dit: 'Plus une seule vague sans monstre d\'élite.' },
+  { id: 'cuir', des: 41, icone: 'carapace', nom: 'Peau dure', dit: 'Le poison, le saignement et les coups en part de vie leur font moitié moins.' },
+  { id: 'venge', des: 51, icone: 'eclat', nom: 'Ils explosent', dit: 'Certains éclatent en mourant : sors du cercle.' },
+  { id: 'repit', des: 61, icone: 'coeurfele', nom: 'Moins de repos', dit: 'Tu reprends moitié moins de vie entre deux vagues.' },
+  { id: 'nuee', des: 71, icone: 'crane', nom: 'La nuée', dit: 'Ils sont bien plus nombreux, et plus à la fois.' },
+  { id: 'chefs', des: 81, icone: 'meneur', nom: 'Les chefs', dit: 'Deux élites de plus à chaque vague.' },
+  { id: 'fureur', des: 91, icone: 'cornes', nom: 'La fureur', dit: 'Plus vite encore, et presque sans repos entre deux coups.' },
+];
+const DES = Object.fromEntries(LOIS.map((l) => [l.id, l.des])), loi = (id, n) => n >= DES[id];
+export const aLoi = loi;
+
 export const SANSFIN = {
-  vivants: 40,                                       
-  budget: [8, 1.75, 48],                             
-  vie: (n) => 0.85 + 0.055 * (n - 1) + 0.0042 * (n - 1) ** 2,  
-  coup: (n) => 0.9 + 0.032 * (n - 1) + 0.0012 * (n - 1) ** 2,  
-  soin: 0.2,                                         
+  vivants: (n) => (loi('nuee', n) ? 54 : 40),         
+  budget: (n) => Math.min(48, 8 + 1.9 * n) * (n > 21 ? 1 + (n - 21) * 0.0125 : 1) * (loi('nuee', n) ? 1.3 : 1), 
+  
+  vie: (n) => (0.85 + 0.07 * (n - 1) + 0.0042 * (n - 1) ** 2) * 1.12 ** palier(n),
+  coup: (n) => (0.9 + 0.04 * (n - 1) + 0.0012 * (n - 1) ** 2) * 1.08 ** palier(n),
+  vite: (n) => 1 + Math.min(0.3, 0.004 * (n - 1)) + (loi('course', n) ? 0.14 : 0) + (loi('fureur', n) ? 0.12 : 0),                        
+  repit: (n) => (1 - Math.min(0.35, 0.005 * (n - 1))) * (loi('cadence', n) ? 0.72 : 1) * (loi('fureur', n) ? 0.8 : 1),                  
+  arme: (n) => (1 - Math.min(0.2, 0.003 * (n - 1))) * (loi('cadence', n) ? 0.88 : 1), armeMin: 0.28,                                     
+  entre: (n) => Math.max(0.4, 0.8 - n * 0.006),      
+  presse: (n) => Math.min(6, Math.floor(n / 12)),    
+  elites: (n) => (n % 10 === 0 ? 0 : n % 5 === 0 ? 1 + Math.floor(n / 25) : loi('elites', n) ? 1 : 0) + (loi('chefs', n) ? 2 : 0), 
+  cuir: 0.5,                                         
+  venge: { part: 0.4, rayon: 1.35, arme: 0.85, coup: 0.8, max: 9 }, 
+  soin: (n) => (n % 10 === 0 ? 0.4 : Math.max(0.12, 0.2 - 0.0016 * n)) * (loi('repit', n) ? 0.5 : 1), 
   mana: 0.5, munitions: 0.25,                        
   souffle: 1.1, avant: 1.6,                          
   delai: (n) => 75 + Math.min(60, n * 3),            
@@ -47116,7 +47141,17 @@ export const TROUPES = [
   { id: 'fournaise', nom: 'La Fournaise', des: 8, de: [['scarabee_braise', 0.9, 4], ['cendrelle', 0.8, 3], ['salamandre', 1.1, 3], ['crapaud_magma', 2, 2]], lourds: [['salamandrin', 4.4], ['tortue_volcan', 3.4]], chefs: ['salamandre', 'salamandrin'] },
 ];
 
-export const GEANTS = [{ id: 'galvanor', vie: 1.5 }, { id: 'ours_polaire', vie: 1.5 }, { id: 'tyran', vie: 1 }];
+export const BOSS = [
+  { id: 'galvanor', pouvoir: 'orage', taille: 1 }, { id: 'ours_polaire', pouvoir: 'givre', taille: 1.05 }, { id: 'grand_demon', pouvoir: 'brasier', taille: 1.9 }, { id: 'tyran', pouvoir: 'bond', taille: 0.9 },
+  { id: 'minotaure', pouvoir: 'cuirasse', taille: 1.35 }, { id: 'xeno_brute', pouvoir: 'ombre', taille: 1.2 }, { id: 'abomination', pouvoir: 'sangsue', taille: 1.7 },
+];
+export const bossDe = (n) => { const k = n / 10 - 1, nb = n >= 100 ? 3 : n >= 80 ? 2 : 1; return Array.from({ length: nb }, (_, i) => BOSS[(k + i * 3) % BOSS.length]); };
+export const BOSSV = {
+  vie: 1500, plusieurs: 0.65,                        
+  escorte: 0.45,                                     
+  repos: [5.2, 3], arme: 1.05, part: 0.9,            
+  appel: [0.66, 0.33], renforts: 6, fureur: 0.4,     
+};
 
 
 export const HUMEURS = [
@@ -60931,7 +60966,7 @@ export class Enemy {
   applyStatus(fx) {
     const g = this.game; if (fx.type === 'burn' && this.def.ignifuge) { if ((this.froidA ?? -9) < g.time - 2.5) { this.froidA = g.time; g.effects.floater('Ignifugé', this.pos, '#ffb060'); } return; } 
     if (fx.type === 'burn') { if (!this.burn) { g.effects.floater('Brûlure', this.pos, '#ff8a2a'); g.bruits?.joue('magie/feu_prend', this.pos); } this.burn = { t: fx.duration, dps: fx.fixe ? fx.dps * puissance(armeDe(g.player)) : fx.dps, acc: 0, tint: fx.tint }; } 
-    if (fx.type === 'poison') { if (!this.poison) { g.effects.floater('Poison', this.pos, '#7ad35a'); g.bruits?.joue('magie/poison', this.pos); } this.poison = { t: fx.duration, pct: fx.pctPerSec, acc: 0 }; }
+    if (fx.type === 'poison') { if (!this.poison) { g.effects.floater('Poison', this.pos, '#7ad35a'); g.bruits?.joue('magie/poison', this.pos); } this.poison = { t: fx.duration, pct: fx.pctPerSec * (this.cuir ?? 1), acc: 0 }; }
     if (fx.type === 'frost') {
       if (this.frost) { 
         this.frost = null; this.stunT = fx.stun; this.state = 'stun';
@@ -61298,7 +61333,7 @@ export class Enemy {
       if (b.acc >= 1) {
         b.acc -= 1;
         g.hitCtx = cut ? { weapon: b.weapon.id, weaponName: b.weapon.baseName ?? b.weapon.name, method: 'Plaies' } : { weapon: 'saignement', weaponName: 'Saignement', method: 'hémorragie' };
-        g.damageEnemy(this, Math.max(1, (on ? Math.round(d.hp * b.pct) : 0) + cut * (b.flat ?? 0)), null, 0, false, false, true);
+        g.damageEnemy(this, Math.max(1, (on ? Math.round(d.hp * b.pct * (this.cuir ?? 1)) : 0) + cut * (b.flat ?? 0)), null, 0, false, false, true);
         if (this.dead) return;
       }
       if (b.wt <= 0) b.wounds = 0;
@@ -75930,7 +75965,7 @@ export class Gear {
       e.hemo = (e.hemo ?? 0) + 1; g.effects.sparks(up(e.pos, 0.9), 0xff3a3a, e.hemo * 2);
       if (e.hemo >= B.hemorragie.stacks) {
         e.hemo = 0; g.effects.floater('Hémorragie !', up(e.pos, 0.9), '#ff3a3a', true); g.effects.shockwave(e.pos, 1.6, 0xb0201a); g.bruits?.joue('magie/saigne', e.pos, { v: 1.4, r: 0.75 });
-        g.hitCtx = { ...g.hitCtx, method: 'Hémorragie' }; g.damageEnemy(e, e.def.hp * (e.def.boss ? B.hemorragie.bossPct : B.hemorragie.pct), kd, 0, true, false, true);
+        g.hitCtx = { ...g.hitCtx, method: 'Hémorragie' }; g.damageEnemy(e, e.def.hp * (e.cuir ?? 1) * (e.def.boss ? B.hemorragie.bossPct : B.hemorragie.pct), kd, 0, true, false, true);
       }
     }
     if (BN.has('marque') && !e.dead && (!this.mark || this.mark.e.dead)) this.setMark(e);
@@ -91296,6 +91331,23 @@ export default {
   "Un an": "One year",
   "Sans limite": "No limit",
   
+  "Ils courent": "They run",
+  "Tous les monstres vont plus vite.": "Every monster moves faster.",
+  "Ils s'acharnent": "Relentless",
+  "Ils frappent plus vite et plus souvent.": "They strike faster and more often.",
+  "Un élite à chaque vague": "An elite every wave",
+  "Plus une seule vague sans monstre d'élite.": "No more waves without an elite monster.",
+  "Le poison, le saignement et les coups en part de vie leur font moitié moins.": "Poison, bleeding and health-percentage hits deal half as much to them.",
+  "Ils explosent": "They explode",
+  "Certains éclatent en mourant : sors du cercle.": "Some burst when they die: get out of the circle.",
+  "Moins de repos": "Less rest",
+  "Tu reprends moitié moins de vie entre deux vagues.": "You recover half as much health between waves.",
+  "La nuée": "The swarm",
+  "Ils sont bien plus nombreux, et plus à la fois.": "There are many more of them, and more at once.",
+  "Les chefs": "The chiefs",
+  "Deux élites de plus à chaque vague.": "Two more elites every wave.",
+  "La fureur": "Fury",
+  "Plus vite encore, et presque sans repos entre deux coups.": "Faster still, with almost no rest between strikes.",
   "La Vase": "The Mire",
   "Les Braises": "The Embers",
   "La Horde": "The Horde",
@@ -92200,7 +92252,6 @@ export default {
   "Tu frappes deux fois plus fort. Les monstres aussi.": "You hit twice as hard. So do the monsters.",
   "Des géants": "Giants",
   "Moitié moins de monstres, mais bien plus grands : deux fois plus de vie, et ils frappent plus fort.": "Half as many monsters, but much bigger: twice the health, and they hit harder.",
-  "La nuée": "The swarm",
   "Moitié plus de monstres. Chacun a moitié moins de vie et frappe moins fort.": "Half again as many monsters. Each has half the health and hits softer.",
   "La cour des élites": "Court of elites",
   "Quatre monstres d'élite ou plus. Chacun garde une belle arme.": "Four or more elite monsters. Each one guards a fine weapon.",
@@ -94672,7 +94723,6 @@ export default {
   "Mode sceptre": "Scepter mode",
   "Mode noir : flammes éternelles": "Black mode: eternal flames",
   "Mode classique": "Classic mode",
-  "{0} (−{1} âmes)": "{0} (−{1} souls)",
   "Raté": "Missed",
   "Dessin non reconnu": "Drawing not recognized",
   "Le marteau est en main": "The hammer is in your hand",
@@ -96542,13 +96592,15 @@ export default {
   "La Salle change": "The Hall changes",
   
   "Commencer les vagues": "Start the waves",
+  "Trois boss": "Three bosses",
+  "Deux boss": "Two bosses",
+  "Un boss": "A boss",
+  "Des monstres d'élite": "Elite monsters",
   "Un monstre d'élite": "An elite monster",
-  "Trois monstres d'élite": "Three elite monsters",
-  "Un géant approche": "A giant approaches",
   "Vague {0}": "Wave {0}",
   
   "Des vagues, sans fin": "Waves without end",
-  "Elles partent de ta force et montent toujours. Un monstre d'élite toutes les 5 vagues, pire toutes les 10.": "They start from your strength and never stop rising. An elite monster every 5 waves, worse every 10.",
+  "Elles partent de ta force et montent toujours. Un boss toutes les 10 vagues ; après lui, les monstres gagnent une force de plus.": "They start from your strength and never stop rising. A boss every 10 waves; after it, the monsters gain one more power.",
   "Un bonus sur deux": "One bonus out of two",
   "Après chaque vague, tu en gardes un jusqu'à la fin. Il y en a {0}.": "After each wave, you keep one until the end. There are {0}.",
   "Ton équipement ne risque rien": "Your gear is safe",
@@ -96732,6 +96784,10 @@ export default {
   "Sélectionne le texte, puis Ctrl + C": "Select the text, then Ctrl + C",
   "Le navigateur refuse": "The browser refuses",
   
+  "Discret": "Unseen",
+  "Chargeur +": "Magazine +",
+  "Ébloui : −50 %": "Dazzled: −50%",
+  
   "Une sirène t'appelle !": "A siren is calling you!",
   "Libre !": "Free!",
   
@@ -96790,8 +96846,6 @@ export default {
   "Sceptre — {0} : un énorme éclair s'abat sur le cercle ({1} dégâts, paralyse {2} s), recharge {3} s · Marteau — {4} : tu te téléportes devant chaque ennemi proche du cercle ({5} max) et fais un slam qui appelle la foudre ({6} dégâts), recharge {7} s": "Scepter — {0}: a huge lightning bolt strikes the circle ({1} damage, paralyzes for {2} s), cooldown {3} s · Hammer — {4}: you teleport to each enemy near the circle ({5} max) and slam down, calling the lightning ({6} damage), cooldown {7} s",
   "Sceptre — {0} : lance le marteau au bout du trait ({1} dégâts à l'aller), il y reste planté ; s'il est déjà par terre, il repart de là vers le nouveau bout du trait · Marteau — {2} : rappelle le marteau ({3} dégâts au retour, +{4} % par charge) puis combo du marteau au clic gauche": "Scepter — {0}: throws the hammer to the end of the line ({1} damage on the way out), where it stays planted; if it is already on the ground, it flies from there to the end of the new line · Hammer — {2}: calls the hammer back ({3} damage on the way back, +{4}% per charge), then hammer combo with left click",
   
-  "Discret": "Unseen",
-  
   "Pleine tête !": "Headshot!",
   "Gelé !": "Frozen!",
   "Ébloui": "Dazzled",
@@ -96799,9 +96853,7 @@ export default {
   "Décharge !": "Discharge!",
   "Mille coups !": "Thousand cuts!",
   "Aurore !": "Dawn!",
-  "Chargeur +": "Magazine +",
   "Maudit": "Cursed",
-  "Ébloui : −50 %": "Dazzled: −50%",
   "−{0} âme{1}": "−{0} soul{1?s}",
   "Ombres du néant": "Shadows of the Void",
   "Plaques {0}/{1}": "Plates {0}/{1}",
@@ -97315,6 +97367,7 @@ export default {
   "À quoi joue-t-on ?": "What shall we play?",
   "Miser {0}": "Bet {0}",
   "Tu n'as pas assez de pièces.": "You do not have enough coins.",
+  "croupière": "dealer",
   "Marthe tire à 16, reste à 17 · blackjack payé trois pour deux": "Marthe hits on 16, stands on 17 · blackjack pays three to two",
   "Installe-toi. Pas de coudes sur le tapis.": "Take a seat. No elbows on the felt.",
   "Les cartes sont propres. Les tiennes ?": "The cards are clean. Are your hands?",
@@ -98396,7 +98449,6 @@ export default {
   "[E] Jouer aux dés": "[E] Play dice",
   "{0} ce soir": "{0} tonight",
   "Le": "The",
-  "croupière": "dealer",
   "Blindes : {0} et {1} pièces.": "Blinds: {0} and {1} coins.",
   "— Nouvelle donne —": "— New hand —",
   "{0} : se couche": "{0}: folds",
@@ -112023,7 +112075,7 @@ class Meute {
       if (m.d > MALIN.loin || abs(e.pos.y - p.pos.y) > 3.5) { m.pose = false; m.tour = 0; continue; } L.push(e); if (m.tour || !CALME.has(e.state)) { pris++; if (e.def.ranged) tirs++; }
       const s = sorte(e.def); if (s === 'corps') C.push(e); else if (s === 'tir') T.push(e);
     }
-    if (!L.length) return; const A = this.bulleAir(p), S = max(1, (L.length < MALIN.foule ? MALIN.ensemble[0] : MALIN.ensemble[1]) - (A === null ? 0 : 1));
+    if (!L.length) return; const A = this.bulleAir(p), S = max(1, (L.length < MALIN.foule ? MALIN.ensemble[0] : MALIN.ensemble[1]) - (A === null ? 0 : 1)) + (g.presse ?? 0);
     this.cercle(C, p, A); this.essais = 2; for (const e of T) this.tireur(e, e.malin, p, t);
     this.S = S; if (pris > S || t < this.repit) return; 
     let b = null, bs = Infinity; const corps = L.length > T.length; for (const e of L) {
@@ -112084,7 +112136,7 @@ class Meute {
     }
   }
   
-  creneau(e, dist, t) { const x = this.quand(e, dist, t), w = e.malin.vif ? MALIN.ecart * 0.75 : MALIN.ecart; let n = 0; for (const o of this.L) if (o !== e && !o.dead) { if (o.malin.impact && abs(o.malin.impact - x) < w) return false; if (!CALME.has(o.state) && ++n >= this.S) return false; } return true; }
+  creneau(e, dist, t) { const x = this.quand(e, dist, t), w = (e.malin.vif ? MALIN.ecart * 0.75 : MALIN.ecart) / (1 + (this.g.presse ?? 0) * 0.3); let n = 0; for (const o of this.L) if (o !== e && !o.dead) { if (o.malin.impact && abs(o.malin.impact - x) < w) return false; if (!CALME.has(o.state) && ++n >= this.S) return false; } return true; }
   quand(e, dist, t) {
     const d = e.def, s = e.state; if (d.ranged) return t + d.windup + dist / (d.projectile?.speed ?? 10); if (d.flyer) return t + d.windup + dist / d.flyer.dive;
     if (s === 'crouch' ? e.charging : d.charge && dist > d.charge.min && (e.chargeT ?? 0) <= t) return t + d.charge.windup + dist / d.charge.speed; if (s === 'crouch' || (d.pounce && dist > d.pounce.min && (e.pounceT ?? 0) <= t)) return t + d.pounce.windup + d.pounce.vy / 15; return t + d.windup;
@@ -149386,6 +149438,54 @@ export class SandStorm {
 }
 
 
+
+import { Vector3 } from 'three';
+import { pico } from '../data/icones.js';
+import { gerbe } from '../artefacts/combatOutils.js';
+import { LightningStrike } from '../pixelLightning.js';
+import { BOSSV } from '../data/sansfin.js';
+
+const R = Math.random, TAU = Math.PI * 2, { sin, cos, max, min, hypot } = Math, A = new Vector3();
+
+
+export class Ronds {
+  constructor(g) { this.g = g; this.L = []; }
+  pose(e, x, z, r, n, { arme = 1, tons, foudre = false, retard = 0 } = {}) { const y = this.g.level.groundAt(x, z); if (Number.isFinite(y)) this.L.push({ e, x, z, y, r, n, arme, tons, foudre, t: -retard }); }
+  vide() { this.L.length = 0; }
+  update(dt) {
+    if (!this.L.length) return; const g = this.g, C = g.elites; C.plein = true; let fin = false; 
+    for (const o of this.L) {
+      o.t += dt; if (o.t < 0) continue; C.cercle(o.x, o.z, o.y, o.r, o.tons, min(1, o.t / o.arme)); if (o.t < o.arme) continue; o.fini = fin = true; A.set(o.x, o.y + 0.15, o.z);
+      if (o.foudre) { g.spells.push(new LightningStrike(g, A.clone().setY(o.y), 'large', { height: 16 })); g.bruits?.joue('decor/foudre', A, { loin: 18, max: 2, r: 1.05 }); }
+      else { g.effects.shockwave(A.clone(), o.r, parseInt(o.tons[2].slice(1), 16), true); g.bruits?.joue('magie/terre_fend', A, { v: 0.7, loin: 18, max: 2, ecart: 0.2 }); }
+      gerbe(g, A, o.tons, 9, { vite: 3.2, haut: 4.5, vie: 0.5, taille: 2 }); C.blesse(o.e, o.x, o.y, o.z, o.r, o.n, 1.6);
+    } if (fin) this.L = this.L.filter((o) => !o.fini);
+  }
+}
+
+
+export class Boss {
+  
+  constructor(P, e, B, rang) { Object.assign(this, { P, g: P.g, e, B, rang, t: 2.5, suite: 0, appels: 0, fureur: false, fini: false, tons: e.elite?.P.tons ?? ['#5a1414', '#b32a22', '#f0b03a', '#fff0b0'] }); this.av = e.pos.clone(); this.v = { x: 0, z: 0 }; this.pp = P.g.player.pos.clone(); }
+  update(dt) {
+    const g = this.g, e = this.e, p = g.player.pos, k = min(1, dt * 6); if (dt > 0) { const x = (p.x - this.pp.x) / dt, z = (p.z - this.pp.z) / dt, l = max(1, hypot(x, z) / 7); this.v.x += (x / l - this.v.x) * k; this.v.z += (z / l - this.v.z) * k; this.pp.copy(p); }
+    if (e.dead) { if (e.bossAI?.fx.length && !g.enemies.includes(e)) e.bossAI.update(dt); this.fini = !e.bossAI?.fx.length; return; } 
+    const f = e.hp / e.def.hp; if (this.appels < BOSSV.appel.length && f < BOSSV.appel[this.appels]) { this.appels++; this.cri('meneur'); this.P.renforts(BOSSV.renforts + this.rang * 2); }
+    if (!this.fureur && f < BOSSV.fureur) { this.fureur = true; e.speedMult *= 1.2; e.def = { ...e.def, cooldown: e.def.cooldown * 0.7 }; this.cri('cornes'); g.effects.shockwave(e.pos.clone(), 4, 0xff5a1a, true); }
+    if (e.frozenT > 0 || e.iceBlock || e.locked || g.timeStop?.frozen || e.state === 'stun' || e.state === 'cast') return; if ((this.t -= dt) > 0) return;
+    this.t = max(BOSSV.repos[1], BOSSV.repos[0] - this.rang * 0.22) * (this.fureur ? 0.7 : 1) * (0.9 + R() * 0.2); this[['pluie', 'couronne', 'croix'][this.suite++ % 3]]();
+  }
+  cri(ic) { const g = this.g, e = this.e; g.shake = max(g.shake, 0.6); g.bruits?.joue('boss/rugit', e.pos, { v: 0.9, loin: 30 }); g.effects.floater(pico(ic), A.set(e.pos.x, e.pos.y + (e.def.barY ?? 2), e.pos.z), this.tons[2], true); }
+  rond(x, z, r, retard, arme = BOSSV.arme) { this.P.ronds.pose(this.e, x, z, r, this.e.def.damage * this.e.damageMult * BOSSV.part, { arme: arme * (this.fureur ? 0.85 : 1), tons: this.tons, foudre: this.e.elite?.id === 'orage', retard }); }
+  
+  pluie() { const p = this.g.player.pos, n = 4 + min(6, this.rang); this.rond(p.x, p.z, 1.5, 0); this.rond(p.x + this.v.x * 0.7, p.z + this.v.z * 0.7, 1.5, 0.2); for (let i = 0; i < n; i++) { const a = i / n * TAU + R(), d = 2.6 + R() * 2.4; this.rond(p.x + sin(a) * d, p.z + cos(a) * d, 1.4, 0.35 + i * 0.12); } }
+  
+  couronne() { const q = this.e.pos, a0 = R() * TAU, N = 3 + (this.rang > 2) + (this.rang > 5); for (let k = 0; k < N; k++) { const d = 2 + k * 2.1, n = Math.round(d * 2.4), b = a0 + k * 0.5; for (let i = 0; i < n; i++) { const a = b + (i + 0.5) / n * TAU; if ((i + 0.5) / n < 0.2) continue; this.rond(q.x + sin(a) * d, q.z + cos(a) * d, 1.15, k * 0.42); } } }
+  
+  croix() { const p = this.g.player.pos, a0 = R() * TAU, L = 3 + min(3, this.rang >> 1), B = this.rang > 3 ? 3 : 2; this.rond(p.x, p.z, 1.3, 0); for (let b = 0; b < B; b++) for (let k = -L; k <= L; k++) { if (!k) continue; const a = a0 + b * Math.PI / B; this.rond(p.x + sin(a) * k * 2, p.z + cos(a) * k * 2, 1.1, Math.abs(k) * 0.12); } }
+}
+
+
 import * as THREE from 'three';
 import { TILE } from '../config.js';
 import { Dangers } from '../dangers.js';
@@ -149511,7 +149611,7 @@ export class Dons {
 
   
   repos(n) {
-    const g = this.g, p = g.player, w = p.equipment.ranged, f = this.a('fioles'), soin = Math.round(p.heal(p.stats.maxHp * (S.soin + 0.12 * this.a('baume')))); if (p.maxMana) p.mana = Math.min(p.maxMana, p.mana + p.maxMana * S.mana);
+    const g = this.g, p = g.player, w = p.equipment.ranged, f = this.a('fioles'), soin = Math.round(p.heal(p.stats.maxHp * (S.soin(n) + 0.12 * this.a('baume')))); if (p.maxMana) p.mana = Math.min(p.maxMana, p.mana + p.maxMana * S.mana);
     if (w?.ammo && AMMO[w.ammo]) { const max = ammoMax(w.ammo), a = p.ammo[w.ammo] ?? 0, k = [S.munitions, 0.5, 1][this.a('carquois')]; if (a < max) p.ammo[w.ammo] = Math.min(max, a + Math.ceil(max * k)); if (p.slotAmmoCount?.() === 0) p.autoAmmoSlot(w.ammo); }
     if (f > 1 || (f === 1 && n % 2 === 0)) this.potion(); if (n % S.elite === 0) g.gear.used = {}; 
     return soin;
@@ -149543,10 +149643,10 @@ export class Dons {
   ouverts() { return Object.values(DONS).filter((d) => this.niveau(d) < this.max(d) && !this.depasse(d) && this.peut(d)); }
 
   
-  deux(vague) {
+  deux(vague, mini = 0) { 
     let L = this.ouverts(); if (L.length < 6) L = [...new Set([...L, ...['bras', 'oeil', 'savoir', 'vigueur', 'cuir', 'critique', 'jambes'].map((id) => DONS[id]).filter((d) => this.peut(d))])]; 
     const F = {}; for (const id of this.ordre) F[DONS[id].fam] = (F[DONS[id].fam] ?? 0) + 1;
-    const rare = () => { const P = RARETES.map(({ poids: [a, k, lim] }) => (k < 0 ? Math.max(lim, a + k * vague) : Math.min(lim, a + k * vague))); return tire([0, 1, 2, 3], (i) => P[i]); };
+    const rare = () => { const P = RARETES.map(({ poids: [a, k, lim] }) => (k < 0 ? Math.max(lim, a + k * vague) : Math.min(lim, a + k * vague))); return Math.max(mini, tire([0, 1, 2, 3], (i) => P[i])); };
     const parmi = (C, r) => { for (const k of [0, -1, 1, -2, 2, -3, 3]) { const Q = C.filter((d) => d.rare === r + k); if (Q.length) return Q; } return C; }, frais = (d) => (vague - (this.refus.get(d.id) ?? -9) < 3 ? 0.15 : 1);
     const r = rare(), suite = L.filter((d) => F[d.fam] && d.dons || F[d.fam] && d.th || this.a(d.id)), A = tire(parmi(suite.length ? suite : L, r), (d) => frais(d) * (1 + 0.6 * Math.min(4, F[d.fam] ?? 0)) * (this.a(d.id) ? 1.3 : 1));
     const B = tire(parmi(L.filter((d) => d.fam !== A.fam), R() < 0.35 ? rare() : r), (d) => frais(d) * (F[d.fam] ? 0.6 : 1.2)); return R() < 0.5 ? [A, B] : [B, A];
@@ -149564,7 +149664,7 @@ import { ironKit } from '../ironKit.js';
 import { barIcon } from '../gameBar.js';
 import { spriteURL } from '../sprites.js';
 import { mmss } from '../hud.js';
-import { DONS, RARETES, FAMILLES, SANSFIN as S } from '../data/sansfin.js';
+import { DONS, RARETES, FAMILLES, LOIS } from '../data/sansfin.js';
 
 export const dit = (t) => String(t).replaceAll('œ', 'oe').replaceAll('Œ', 'Oe').replace(/ (?=[%:!?])/g, '\u00a0'); 
 const boite = (id, cls = '') => { const e = document.createElement('div'); e.id = id; e.className = cls; document.body.appendChild(e); return e; };
@@ -149573,15 +149673,15 @@ const cases = (P, vide = '') => { const D = P.dons, L = Object.keys(D.n); return
 
 export class Ecran {
   constructor(P) {
-    this.P = P; const g = P.g, e = this.e = document.createElement('div'); e.id = 'sfhud'; e.innerHTML = '<div class="sf-haut"><small>Vague</small><b class="sf-n"></b><span class="sf-reste"></span></div><i class="sf-barre"><u></u></i><div class="sf-rec"></div><div class="sf-dons"></div>';
+    this.P = P; const g = P.g, e = this.e = document.createElement('div'); e.id = 'sfhud'; e.innerHTML = '<div class="sf-haut"><small>Vague</small><b class="sf-n"></b><span class="sf-reste"></span></div><i class="sf-barre"><u></u></i><div class="sf-rec"></div><div class="sf-lois"></div><div class="sf-dons"></div>';
     document.getElementById('hud')?.prepend(e); this.q = (c) => e.querySelector(c); ironKit(); 
     e.addEventListener('mousedown', (v) => { if (v.button === 0) g.input.mouse.left = true; if (v.button === 2) g.input.mouse.right = true; }); this.montre(true);
   }
   pose(c, v) { const k = `v${c}`; if (this[k] === v) return; this[k] = v; this.q(c).innerHTML = v; }
   montre(tout = false) {
-    const P = this.P, r = P.phase === 'combat' ? P.file.length + P.arrivent.length + P.vifs.length : P.phase === 'attente' ? P.total ?? 0 : 0, delai = P.phase === 'combat' ? Math.ceil(S.delai(P.n) - P.tv) : 99, R = P.record;
+    const P = this.P, r = P.phase === 'combat' ? P.file.length + P.arrivent.length + P.vifs.length : P.phase === 'attente' ? P.total ?? 0 : 0, delai = P.phase === 'combat' ? Math.ceil(P.limite() - P.tv) : 99, R = P.record;
     this.pose('.sf-n', String(P.n)); this.pose('.sf-reste', `${pico('crane')}<b>${r}</b>`); const w = `${Math.round(100 * Math.min(1, r / Math.max(1, P.total ?? 1)))}%`; if (this.w !== w) { this.w = w; this.q('.sf-barre u').style.width = w; }
-    this.pose('.sf-rec', delai <= 12 ? `<span class="sf-presse">La suite arrive : ${delai} s</span>` : !R ? 'Premier essai' : P.n > R.vague ? '<span class="sf-bat">Record battu !</span>' : `Record : vague ${R.vague}`); if (tout) this.pose('.sf-dons', cases(P));
+    this.pose('.sf-rec', delai <= 12 ? `<span class="sf-presse">La suite arrive : ${delai} s</span>` : !R ? 'Premier essai' : P.n > R.vague ? '<span class="sf-bat">Record battu !</span>' : `Record : vague ${R.vague}`); if (tout) { this.pose('.sf-dons', cases(P)); this.pose('.sf-lois', LOIS.filter((l) => l.des <= P.n).map((l) => `<span ${bulle(dit(l.dit), dit(l.nom))}>${pico(l.icone)}</span>`).join('')); }
   }
 }
 
@@ -149662,7 +149762,8 @@ import { ENEMIES } from '../data/enemies.js';
 import { POUVOIRS } from '../data/elites.js';
 import { admis } from '../elites.js';
 import { difficultyOf } from '../data/difficulty.js';
-import { regle } from '../data/equilibre.js';
+import { regle, vieDe } from '../data/equilibre.js';
+import { pico } from '../data/icones.js';
 import { killValue } from '../data/shop.js';
 import { Pixels } from '../fournaise.js';
 import { saveRun } from '../run.js';
@@ -149670,18 +149771,19 @@ import { readVrai, writeVrai } from '../save.js';
 import { litRecords, noteRecords, finEpreuve, relanceEpreuve, payeTemps } from '../epreuves.js';
 import { Temps, PetitSablier } from '../autel/temps.js';
 import { Calme } from '../salleTemps/calme.js';
-import { SANSFIN as S, TROUPES, GEANTS } from '../data/sansfin.js';
+import { SANSFIN as S, TROUPES, LOIS, BOSSV, aLoi, bossDe } from '../data/sansfin.js';
 import { TILE } from '../config.js';
 import { repere } from './etage.js';
 import { LIEU } from './lieu.js';
 import { Arene } from './dangers.js';
+import { Boss, Ronds } from './boss.js';
 import { Dons } from './dons.js';
 import { Ecran, Choix, Tableau } from './ecran.js';
 
 const R = Math.random, un = (L) => L[Math.floor(R() * L.length)], hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), V3 = THREE.Vector3, TAU = Math.PI * 2;
 const auPoids = (L, p) => { let r = R() * L.reduce((s, x) => s + p(x), 0); for (const x of L) if ((r -= p(x)) < 0) return x; return L.at(-1); };
 const vif = (e) => !e.dead && !e.removed && !e.dummy && !e.raised;
-const TERRE = LIEU.terre;
+const TERRE = LIEU.terre, VENGE = ['#62232f', '#da4e38', '#ee8e2e', '#facb3e'];
 
 const portes = (g) => (typeof LIEU.entrees === 'function' ? LIEU.entrees(g) : LIEU.entrees ?? []).map((E) => { if (!Array.isArray(E)) return E; const [i, j, di, dj] = E, x = (i + 0.5) * TILE, z = (j + 0.5) * TILE, y = g.level.groundAt(x, z); return { at: new V3(x, Number.isFinite(y) ? y : 0, z), out: new V3(di, 0, dj).normalize() }; });
 
@@ -149691,9 +149793,9 @@ export class Partie {
     this.base = regle(difficultyOf(g.difficulty.id), { level: q.level, floor: q.floor, player: { equipment: p.equipment } }, q.armes); 
     this.armes = q.armes; this.tenues = E.tenues ?? 0; this.tues = E.tues ?? 0; this.temps = E.temps ?? 0; this.n = this.tenues + 1; this.file = []; this.nes = []; this.arrivent = []; this.derniers = []; this.vifs = []; this.t = 0; this.tv = 0; this.compteT = 0;
     this.records = litRecords('sansfin', {}); this.record = this.records[g.difficulty.id] ?? null; this.force(this.n);
-    this.T = new Temps(g); this.salle = LIEU.batit?.(g, this.T) ?? null; this.arene = new Arene(g); this.sol = new Pixels(g, 1600, true); g.elites.outils(); this.portes = portes(g); this.dons = new Dons(g, E.dons ?? []);
+    this.T = new Temps(g); this.salle = LIEU.batit?.(g, this.T) ?? null; this.arene = new Arene(g); this.ronds = new Ronds(g); this.boss = []; this.sol = new Pixels(g, 1600, true); g.elites.outils(); this.portes = portes(g); this.dons = new Dons(g, E.dons ?? []);
     
-    g.payKill = (e) => g.gear.onGold(Math.max(1, g.goldFor(1))); g.skills.gain = () => {}; const tue = g.onEnemyKilled; g.onEnemyKilled = (e) => { if (!e.raised) this.tues++; tue.call(g, e); };
+    g.payKill = (e) => g.gear.onGold(Math.max(1, g.goldFor(1))); g.skills.gain = () => {}; const tue = g.onEnemyKilled; g.onEnemyKilled = (e) => { if (!e.raised) this.tues++; this.meurt(e); tue.call(g, e); };
     if (E.pv) p.hp = Math.max(1, Math.round(p.stats.maxHp * E.pv)); g.loot.gold = () => {}; this.musique(); this.ecran = new Ecran(this); this.choix = new Choix(this); this.tableau = new Tableau(this); this.arene.va(this.n, true); this.phase = 'attente'; this.t = 2.6; this.compose(this.n);
     this.sablier = new PetitSablier(this.T, this.ecran.e); this.sablier.montre(); 
     if (this.salle && !E.tenues && !E.ecoule) { this.phase = 'calme'; this.ecran.e.classList.add('hidden'); this.calme = new Calme(g, this.salle, { label: '[E] Commencer les vagues', part: () => { this.phase = 'attente'; this.t = 1.2; this.ecran.e.classList.remove('hidden'); this.garde(); } }); } else { this.T.coule = true; if (this.salle) this.salle.pret = true; }
@@ -149704,20 +149806,29 @@ export class Partie {
     const M = this.g.music; if (!M) return; let P = M, d = null; while (P && !d) { d = Object.getOwnPropertyDescriptor(P, 'boss'); P = Object.getPrototypeOf(P); } if (!d?.set) return;
     Object.defineProperty(M, 'boss', { configurable: true, get: () => d.get.call(M), set: (v) => d.set.call(M, v || (this.phase === 'combat' && this.n % S.elite === 0)) });
   }
-  force(n) { const B = this.base, v = S.vie(n), c = S.coup(n); this.g.difficulty = { ...B, hp: B.hp * v, damage: B.damage * c, seule: { ...B.seule, hp: B.seule.hp * v, damage: B.seule.damage * c } }; }
+  force(n) { const B = this.base, v = S.vie(n), c = S.coup(n); this.g.difficulty = { ...B, hp: B.hp * v, damage: B.damage * c, seule: { ...B.seule, hp: B.seule.hp * v, damage: B.seule.damage * c } }; this.g.presse = S.presse(n); }
 
   
   compose(n) {
-    const g = this.g, D = this.base, L = TROUPES.filter((t) => t.des <= n && !this.derniers.includes(t.id)), T = auPoids(L, (t) => 1 + t.des * 0.25), gros = n % S.gros === 0, elite = n % S.elite === 0; this.derniers = [...this.derniers, T.id].slice(-3); this.troupe = T; this.annonce = elite ? 'elite' : null;
-    let B = Math.min(S.budget[2], S.budget[0] + S.budget[1] * n) * (D.count ?? 1) ** 0.6 * (gros ? 0.45 : elite ? 0.62 : 1); const F = [];
-    if (n >= 3) for (let k = 0; k < 1 + (n > 11) + (n > 21); k++) { const [id, cout] = un(T.lourds); if (R() < 0.75 && B > cout * 1.6) { F.push({ type: id }); B -= cout; } }
-    while (B > 0.2 && F.length < 70) { const [id, cout] = auPoids(T.de, (m) => m[2]); F.push({ type: id }); B -= cout; }
+    const D = this.base, L = TROUPES.filter((t) => t.des <= n && !this.derniers.includes(t.id)), T = auPoids(L, (t) => 1 + t.des * 0.25), gros = n % S.gros === 0; this.derniers = [...this.derniers, T.id].slice(-3); this.troupe = T; const nb = S.elites(n), F = []; this.nbElites = nb;
+    let B = S.budget(n) * (D.count ?? 1) ** 0.6 * (gros ? BOSSV.escorte : n % S.elite === 0 ? 0.75 : 1);
+    if (n >= 3) for (let k = 0; k < 1 + (n > 11) + (n > 21) + (n > 45) + (n > 65); k++) { const [id, cout] = un(T.lourds); if (R() < 0.75 && B > cout * 1.6) { F.push({ type: id }); B -= cout; } }
+    while (B > 0.2 && F.length < 130) { const [id, cout] = auPoids(T.de, (m) => m[2]); F.push({ type: id }); B -= cout; }
     for (let k = F.length - 1; k > 0; k--) { const j = Math.floor(R() * (k + 1)); [F[k], F[j]] = [F[j], F[k]]; }
-    if (elite) { 
-      const geant = gros && (n / S.gros) % 2 === 1 ? GEANTS[(n / S.gros >> 1) % GEANTS.length] : null, nb = gros ? (geant ? 1 : 3) : 1; if (geant) { F.unshift({ type: geant.id, vie: geant.vie }); this.annonce = 'geant'; } else if (gros) this.annonce = 'trois';
-      for (let k = 0; k < nb; k++) F.splice(Math.min(F.length, 1 + k * 3), 0, { type: un(T.chefs), elite: true });
-    }
+    for (let k = 0; k < nb; k++) F.splice(Math.min(F.length, 1 + k * 4), 0, { type: un(T.chefs), elite: true });
+    this.chefs = gros ? bossDe(n) : []; this.chefs.forEach((c, k) => F.splice(k * 3, 0, { type: c.id, boss: c }));
     this.file = F; this.total = F.length; this.prepare();
+  }
+  
+  renforts(n) { for (let k = 0; k < n; k++) this.file.push({ type: auPoids(this.troupe.de, (m) => m[2])[0] }); this.total += n; }
+  
+  limite() { return this.chefs.length && (this.file.some((m) => m.boss) || this.arrivent.some((m) => m.boss) || this.boss.some((b) => !b.e.dead)) ? Infinity : this.chefs.length ? S.delai(this.n) + 90 : S.delai(this.n); }
+  
+  meurt(e) {
+    const g = this.g, b = this.boss.find((q) => q.e === e); if (b) { 
+      e.def = { ...e.def, boss: null }; g.shake = Math.max(g.shake, 0.9); g.hitstop = Math.max(g.hitstop ?? 0, 0.12); const q = e.pos.clone(); for (let k = 0; k < 3; k++) setTimeout(() => { if (this.phase === 'fin') return; g.effects.shockwave(q.clone(), 2.5 + k * 1.8, k % 2 ? 0xffd36b : 0xff7a2a, true); g.effects.sparks(q.clone().setY(q.y + 1), 0xffd36b, 14); }, k * 170);
+      g.bossBarInit = false; if (this.boss.every((q) => q.e.dead)) this.ronds.vide(); return; }
+    const V = S.venge; if (!aLoi('venge', this.n) || e.elite || e.raised || e.dummy || e.fall || !e.def.damage || this.ronds.L.length > V.max || R() > V.part) return; this.ronds.pose(e, e.pos.x, e.pos.z, V.rayon, e.def.damage * V.coup, { arme: V.arme, tons: VENGE });
   }
   
   prepare() { const g = this.g; for (const type of new Set(this.file.map((m) => m.type))) { if ((this.connus ??= new Set()).has(type)) continue; this.connus.add(type); g.safe(() => { const e = new Enemy(g, new V3(LIEU.centre[0] * TILE, -40, LIEU.centre[1] * TILE), g.scaledDef(ENEMIES[type])); setTimeout(() => { e.dead = e.removed = true; e.retire(); }, 900); }); } }
@@ -149732,7 +149843,7 @@ export class Partie {
 
   
   bande() {
-    const g = this.g, p = g.player.pos, n = Math.min(this.file.length, S.vivants - this.vifs.length - this.arrivent.length, 2 + Math.floor(R() * (2 + this.n / 7))); if (n <= 0) return;
+    const g = this.g, p = g.player.pos, n = Math.min(this.file.length, S.vivants(this.n) - this.vifs.length - this.arrivent.length, 2 + Math.floor(R() * (2 + this.n / 7))); if (n <= 0) return;
     const G = this.portes.filter((q) => hd(q.at, p) > S.ecart + 2), porte = G.length && R() < S.grille ? un(G) : null, ici = porte ? null : this.place(); if (!porte && !ici) return;
     if (porte) { if (!porte.ouverte) porte.ouvre?.(); porte.ouverte = true; porte.fin = Infinity; } else g.bruits?.joue('magie/terre_fend', ici, { v: 0.6, loin: 18, ecart: 0.2 });
     for (let k = 0; k < n; k++) {
@@ -149745,35 +149856,39 @@ export class Partie {
     const g = this.g, p = g.player.pos; let at = o.at;
     if (o.porte) { const G = o.porte; at = G.at.clone(); let y = Infinity; for (let k = 0; k < 16 && !Number.isFinite(y); k++) { at.copy(G.at).addScaledVector(G.out, R() * 0.6 + k * 0.15); at.x += (R() - 0.5) * 0.8; at.z += (R() - 0.5) * 0.8; y = g.level.footprintGround(at.x, at.z, 0.6); } at.y = Number.isFinite(y) ? y : G.at.y; G.fin = this.temps + 1.3; }
     else if (hd(at, p) < 2.4) { o.t = 0.4; return false; } 
-    const f = g.scaledDef(ENEMIES[o.type]), e = new Enemy(g, at.clone(), { ...f, hp: Math.round(f.hp * (o.vie ?? 1)), aggro: 90 }); e.alerted = true; e.state = 'chase'; g.enemies.push(e); g.style.n++; this.vifs.push(e);
+    const n = this.n, f = g.scaledDef(ENEMIES[o.type]), v = S.vite(n), B = o.boss, d = { ...f, aggro: 90, speed: f.speed * v, cooldown: f.cooldown * S.repit(n), windup: Math.min(f.windup, Math.max(S.armeMin, f.windup * S.arme(n))) }; if (B) d.boss = { ...(f.boss ?? {}), vague: true }; 
+    const e = new Enemy(g, at.clone(), d); e.alerted = true; e.state = 'chase'; if (aLoi('cuir', n)) e.cuir = S.cuir; g.enemies.push(e); if (!B) g.style.n++; this.vifs.push(e);
     g.effects.sparks(at.clone().setY(at.y + 0.4), LIEU.poussiere, 10); if (!o.porte) { this.nes.push({ e, t: 0 }); g.effects.shockwave(at.clone(), 1.1, 0x8a7050, true); }
     if (o.elite && admis(e)) { const deja = g.elites.L.filter((q) => !q.mort && !q.fini).map((q) => q.id), L = Object.keys(POUVOIRS).filter((id) => POUVOIRS[id].prend(e.def)), id = un(L.filter((q) => !deja.includes(q))) ?? un(L); if (id) g.safe(() => g.elites.fait(e, id)); }
-    if (o.vie) { g.shake = Math.max(g.shake, 0.5); g.bruits?.joue('boss/rugit', at, { v: 0.8, loin: 30 }); } return true;
+    if (B) {
+      const vie = Math.round(vieDe(BOSSV.vie, g.difficulty) * (this.chefs.length > 1 ? BOSSV.plusieurs : 1)); g.safe(() => g.elites.fait(e, B.pouvoir, { nom: e.def.name, vie })); e.sprite.size = (e.sprite.size ?? 1) * B.taille; e.def.barY *= B.taille; e.blob.scale.multiplyScalar(B.taille); g.bossBarInit = false;
+      this.boss.push(new Boss(this, e, B, n / S.gros - 1)); g.shake = Math.max(g.shake, 0.8); g.effects.shockwave(at.clone(), 4, 0xff5a1a, true); g.bruits?.joue('boss/rugit', at, { v: 1, loin: 40 });
+    } return true;
   }
 
   
   update(dt) {
-    const g = this.g; this.arene.update(dt); this.salle?.update(dt); this.dessine(dt); this.calme?.update(dt); for (const G of this.portes) if (G.ouverte && G.fin < this.temps) { G.ouverte = false; G.ferme?.(); }
+    const g = this.g; if (this.phase !== 'fin') { this.ronds.update(dt); for (const b of this.boss) b.update(dt); if (this.boss.some((b) => b.fini)) this.boss = this.boss.filter((b) => !b.fini); } this.arene.update(dt); this.salle?.update(dt); this.dessine(dt); this.calme?.update(dt); for (const G of this.portes) if (G.ouverte && G.fin < this.temps) { G.ouverte = false; G.ferme?.(); }
     if (this.phase === 'fin' || this.phase === 'calme' || g.state !== 'playing') return; this.T.passe(dt); this.sablier.montre(); if (this.T.fini) return this.vide(); this.temps += dt; this.t -= dt;
     if (this.phase === 'attente') { if (this.t <= 0) this.commence(); return this.ecran.montre(); }
     if (this.phase === 'souffle') { if (this.t <= 0) this.repos(); return this.ecran.montre(); }
     this.tv += dt; for (const o of this.arrivent) if ((o.t -= dt) <= 0) o.ne = this.nait(o); if (this.arrivent.some((o) => o.ne)) this.arrivent = this.arrivent.filter((o) => !o.ne);
-    if (this.file.length && this.t <= 0) { this.bande(); this.t = 0.75 + R() * 0.7; }
+    if (this.file.length && this.t <= 0) { this.bande(); this.t = S.entre(this.n) * (1 + R() * 0.9); }
     if ((this.compteT -= dt) > 0) return; this.compteT = 0.2; this.vifs = g.enemies.filter(vif); this.surveille(); this.ecran.montre();
-    if (!this.file.length && !this.arrivent.length && !this.vifs.length || this.tv > S.delai(this.n)) this.finit();
+    if (!this.file.length && !this.arrivent.length && !this.vifs.length || this.tv > this.limite()) this.finit();
   }
   
   surveille() {
     const g = this.g, p = g.player.pos, peu = this.vifs.length <= 4 && !this.file.length; for (const E of g.elites.L) if (!E.mort) E.maison?.copy(p);
-    for (const e of this.vifs) { e.alerted = true; if (e.state === 'idle') e.state = 'chase'; e.maison?.copy?.(p); e.traine = peu && hd(e.pos, p) > 11 && !e.elite && !e.def.ranged ? (e.traine ?? 0) + 0.2 : 0; if (e.traine > 6) { const q = this.place(e.radius + 0.15); e.traine = 0; if (q) { g.effects.sparks(e.pos.clone().setY(e.pos.y + 0.4), LIEU.poussiere, 10); e.pos.copy(q); this.nes.push({ e, t: 0 }); g.effects.sparks(q.clone().setY(q.y + 0.4), LIEU.poussiere, 12); } } }
+    for (const e of this.vifs) { e.alerted = true; if (e.state === 'idle') e.state = 'chase'; e.maison?.copy?.(p); e.traine = peu && hd(e.pos, p) > 11 && (!e.elite || e.def.boss) && !e.def.ranged ? (e.traine ?? 0) + 0.2 : 0; if (e.traine > 6) { const q = this.place(e.radius + 0.15); e.traine = 0; if (q) { g.effects.sparks(e.pos.clone().setY(e.pos.y + 0.4), LIEU.poussiere, 10); e.pos.copy(q); this.nes.push({ e, t: 0 }); g.effects.sparks(q.clone().setY(q.y + 0.4), LIEU.poussiere, 12); } } }
   }
   commence() {
-    const g = this.g, n = this.n, H = this.arene.va(n), dit = { elite: 'Un monstre d\'élite', trois: 'Trois monstres d\'élite', geant: 'Un géant approche' }[this.annonce]; this.phase = 'combat'; this.tv = 0; this.t = 0; this.compteT = 0; if (H) g.player.invuln = Math.max(g.player.invuln ?? 0, 1.5); 
+    const g = this.g, n = this.n, H = this.arene.va(n), E = this.nbElites, C = this.chefs, dit = C.length > 2 ? 'Trois boss' : C.length > 1 ? 'Deux boss' : C.length ? 'Un boss' : E > 1 ? 'Des monstres d\'élite' : E ? 'Un monstre d\'élite' : '', loi = LOIS.find((l) => l.des === n); this.phase = 'combat'; this.tv = 0; this.t = 0; this.compteT = 0; if (H) g.player.invuln = Math.max(g.player.invuln ?? 0, 1.5); 
    
-    g.hud.showMessage(`<b>Vague ${n}</b><br><small><span>${this.troupe.nom}</span>${dit ? `<br><span>${dit}</span>` : ''}${H ? `<br><span>${LIEU.change} : ${H.nom}</span>` : ''}</small>`, 2600); g.bruits?.joue('interface/commence', null, { v: 0.6, echo: 0 });
+    g.hud.showMessage(`<b>Vague ${n}</b><br><small><span>${this.troupe.nom}</span>${dit ? `<br><span class="${C.length ? 'sf-chef' : ''}">${dit}</span>` : ''}${loi ? `<br><span class="sf-loi-dit">${pico(loi.icone)} <span>${loi.nom}</span></span><br><span>${loi.dit}</span>` : ''}${H ? `<br><span>${LIEU.change} : ${H.nom}</span>` : ''}</small>`, loi ? 4600 : C.length ? 3400 : 2600); if (loi || C.length) g.bruits?.joue('boss/grogne', null, { v: 0.7 }); g.bruits?.joue('interface/commence', null, { v: 0.6, echo: 0 });
   }
-  finit() { this.phase = 'souffle'; this.t = S.souffle; this.tenues = this.n; this.g.bruits?.joue('ville/acclame', null, { v: 0.5 }); }
-  repos() { this.soin = this.dons.repos(this.n); this.cartes = this.dons.deux(this.n); this.phase = 'choix'; this.garde(); this.g.openPanel(this.choix); }
+  finit() { this.phase = 'souffle'; this.t = this.chefs.length ? 2 : S.souffle; this.ronds.vide(); this.tenues = this.n; this.g.bruits?.joue('ville/acclame', null, { v: 0.5 }); }
+  repos() { this.soin = this.dons.repos(this.n); this.cartes = this.dons.deux(this.n, this.n % S.gros === 0 ? 2 : 0);   this.phase = 'choix'; this.garde(); this.g.openPanel(this.choix); }
   
   prend(k) {
     if (this.phase !== 'choix') return; const d = this.cartes[k], g = this.g; this.dons.prend(d.id); this.dons.refuse(this.cartes[1 - k].id, this.n); this.n++; this.phase = 'attente'; this.t = S.avant; this.force(this.n); this.compose(this.n); this.garde();
@@ -149823,7 +149938,7 @@ import { banniere } from './salleTemps/banniere.js';
 import { Partie } from './sansfin/partie.js';
 
 const ROMAIN = ['I', 'II', 'III', 'IV', 'V'], MONSTRES = ['goule', 'orque', 'visqueux', 'chort', 'cherubin', 'ogre'];
-const REGLES = [['croisees', 'Des vagues, sans fin', 'Elles partent de ta force et montent toujours. Un monstre d\'élite toutes les 5 vagues, pire toutes les 10.'], ['etoile', 'Un bonus sur deux', `Après chaque vague, tu en gardes un jusqu'à la fin. Il y en a ${Object.keys(DONS).length}.`], ['coffre', 'Ton équipement ne risque rien', 'Tu te bats avec une copie. Ce que tu ramasses ou dépenses là-bas ne compte pas.']];
+const REGLES = [['croisees', 'Des vagues, sans fin', 'Elles partent de ta force et montent toujours. Un boss toutes les 10 vagues ; après lui, les monstres gagnent une force de plus.'], ['etoile', 'Un bonus sur deux', `Après chaque vague, tu en gardes un jusqu'à la fin. Il y en a ${Object.keys(DONS).length}.`], ['coffre', 'Ton équipement ne risque rien', 'Tu te bats avec une copie. Ce que tu ramasses ou dépenses là-bas ne compte pas.']];
 
 const ICONES = { saignement: 'saignement', poison: 'poison', feu: 'feu', glace: 'glace', foudre: 'electrique', eau: 'eau', terre: 'terre', lumiere: 'lumiere', tenebres: 'tenebres', ames: 'ames', critique: 'viseur', garde: 'bouclier', roulade: 'roulade', tir: 'arc', magie: 'livre', vie: 'coeur', vitesse: 'vitesse', force: 'poing', invocation: 'tombe' };
 
@@ -157780,7 +157895,7 @@ export class Styles {
     const C = B.catalyse, g = this.g, at = e.pos.clone(), P = { type: 'poison', duration: B.venin.duration, pctPerSec: B.venin.pct };
     this.ground(ring('poison'), at, C.radius); g.quiver.puff(at, 'venin', 14, C.radius); this.say('Catalyse !', up(at, 0.8), '#9adf4a', true); g.bruits?.joue('magie/poison', at, { v: 1.4, r: 0.75 });
     for (const o of this.near(at, C.radius, e)) o.applyStatus({ ...P, pctPerSec: o.def.boss ? B.venin.bossPct : P.pctPerSec });
-    this.hurt(e, e.def.hp * (e.def.boss ? C.bossPct : C.pct), w, 'Catalyse', { big: true });
+    this.hurt(e, e.def.hp * (e.cuir ?? 1) * (e.def.boss ? C.bossPct : C.pct), w, 'Catalyse', { big: true });
   }
   
   struck(p, w, BN, targets, dealt, ghost = false) {
@@ -180633,7 +180748,7 @@ body.sansfin :is(#purse, #counters, #rank, #suivi) { display: none !important; }
 #sfhud { box-sizing: border-box; width: 252px; padding: 0 2px 2px; border: calc(var(--p) * 3) solid transparent; border-image: var(--k-btn) calc(var(--pn) * 3) fill / calc(var(--p) * 3) / 0 stretch; pointer-events: none; }
 .sf-haut { display: flex; align-items: baseline; gap: 8px; text-shadow: var(--edge); } .sf-haut small { font: 22px/1 'KenHigh', monospace; color: var(--dim); } .sf-haut .sf-n { font: 40px/.95 'KenHigh', monospace; color: var(--gold); } .sf-reste { margin-left: auto; align-self: center; display: flex; align-items: center; gap: 6px; font: 26px/1 'KenHigh', monospace; } .sf-reste .sty { --sty: 22px; margin: 0; }
 .sf-barre { display: block; height: 6px; margin: 3px 0 5px; background: #0b0a0f; box-shadow: 0 0 0 2px var(--k); } .sf-barre u { display: block; height: 100%; background: linear-gradient(#e87a5a 0 50%, #a83c2c 50%); }
-.sf-rec { color: var(--dim); } .sf-bat { color: var(--gold); } .sf-presse { color: #ff9a6a; } .sf-dons { display: flex; flex-wrap: wrap; gap: 6px; } .sf-dons:not(:empty) { margin-top: 6px; } .sf-dons .sf-don { width: 28px; height: 28px; } .sf-dons .sty { --sty: 20px; }
+.sf-rec { color: var(--dim); } .sf-lois { display: flex; flex-wrap: wrap; gap: 6px; color: #ff8a6a; pointer-events: auto; } .sf-lois:not(:empty) { margin: 5px 0 2px; } .sf-lois .sty { --sty: 20px; margin: 0; } .sf-loi-dit, .sf-chef { color: #ff8a6a; } .sf-bat { color: var(--gold); } .sf-presse { color: #ff9a6a; } .sf-dons { display: flex; flex-wrap: wrap; gap: 6px; } .sf-dons:not(:empty) { margin-top: 6px; } .sf-dons .sf-don { width: 28px; height: 28px; } .sf-dons .sty { --sty: 20px; }
 
  
 .sf-fen { display: flex; flex-direction: column; align-items: center; animation: invin .14s steps(3); } .sf-fen h2 { margin: 0; font: 44px/1 'KenHigh', monospace; color: var(--gold); text-shadow: var(--edge); text-align: center; }
