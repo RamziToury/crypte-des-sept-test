@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2026-12-31-422d';</script>
+  <script>window.VERSION_JEU = '2026-12-31-f546';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -11982,6 +11982,139 @@ export class PetitSablier {
     const h = Math.ceil(k / 2), b = 5 - Math.floor(k / 2); for (let i = 5 - h; i < 5; i++) trait(HAUT[i][0], HAUT[i][1], 3 + i, i === 5 - h ? '#ffe08a' : '#e0a040'); for (let i = 5 - b; i < 5; i++) trait(BAS[i][0], BAS[i][1], 10 + i, i === 5 - b ? '#ffe08a' : '#e0a040');
     if (T.coule && k) { c.fillStyle = '#ffe08a'; c.fillRect(6 + (Math.floor(T.ecoule * 3) & 1), 8, 1, 2); for (let y = 10; y < 15 - b; y++) if ((y + Math.floor(T.ecoule * 3)) % 3) c.fillRect(6, y, 1, 1); }
     this.b.textContent = mmss(s); this.e.classList.toggle('presse', T.S.min !== null && T.reste < 30);
+  }
+}
+
+
+
+
+
+import * as THREE from 'three';
+import { loadTexture, spriteURL } from './sprites.js';
+import { Carres, PX, Panneau, image, toile, tons } from './artefacts/aventureOutils.js';
+import { activeBonuses } from './items.js';
+import { BONUSES } from './data/bonuses.js';
+import { Eclat, Rai } from './laser/tir.js';
+import { sons } from './laser/sons.js';
+
+const { max, min, sin, cos, abs, hypot, atan2, floor, round, sqrt, PI } = Math, TAU = PI * 2;
+const TEMPS = { vole: 0.42, ouvre: 0.34, finie: 0.9, ferme: 0.2, rentre: 0.38 }, TETE = 0.78, ANNEAU = 0.55; 
+const BLEU = tons(['#ffffff', '#e8feff', '#3ac8f0', '#1a6ab0', '#123058']), FUMEE = tons(['#d3d0d8', '#9a96a4', '#6a6674']), FER = tons(['#222222', '#8e93a0', '#565c6c', '#cfccc4']), ROUGE = tons(['#ff5a4a', '#7a1a1a']);
+const A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3(), H = new THREE.Vector3(), F = new THREE.Vector3(), O = new THREE.Vector3();
+const ANGLE = (a) => atan2(sin(a), cos(a)), doux = (k) => k * k * (3 - 2 * k), rnd = (a, b) => a + Math.random() * (b - a);
+const vivant = (e) => !e.dead && !e.removed && !e.raised && !e.parked && !e.intangible && !e.fall && !e.leurre && e.def?.id !== 'cristal'; 
+const sol = (g, x, z, y) => { const h = g.level.groundAt(x, z); return Number.isFinite(h) && abs(h - y) < 3 ? h : null; };
+
+
+class Attirail {
+  constructor(g) {
+    this.scene = g.scene; this.vol = null; this.clicA = -9; this.I = {};
+    this.corps = new Panneau(g.scene, image(['aa', 'aa'], { a: '#f4f1e8' }), { ordre: 4, debout: true }); this.carres = new Carres(g.scene, 420, { ordre: 5 });
+    this.ombre = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: toile(14, 8, (x, y) => (((x - 6.5) / 7) ** 2 + ((y - 3.5) / 4) ** 2 < 1 ? '#0c1018' : null)), transparent: true, opacity: 0.36, depthWrite: false })); this.ombre.renderOrder = 2; this.ombre.visible = false; g.scene.add(this.ombre);
+    for (const [k, f] of [['pliee', 'weapon_balise_main'], ['ouvre', 'balise/ouvre'], ['posee', 'balise/posee'], ['vide', 'balise/vide']]) loadTexture(spriteURL(`assets/armes/${f}`)).then((t) => { if (t) { this.I[k] = t; if (k === 'pliee') this.corps.image(t); } });
+    g.allege?.demande([this.corps.m, this.carres.m, this.ombre]);
+  }
+  cache() { this.corps.cache(); this.ombre.visible = false; this.carres.n = 0; this.carres.fin(); }
+}
+const attirail = (p) => (p.balise?.scene === p.game.scene ? p.balise : (p.balise = new Attirail(p.game)));
+export const dehors = (p) => !!p.balise?.vol; 
+
+
+export function main(p, w, input) {
+  const g = p.game; if (g.vrai) return false; const T = attirail(p), clic = input.mouse.right && !p.prevRight; if (T.vol && !g.waves.includes(T.vol)) T.vol.fin();
+  if (T.vol) { if (clic) T.vol.rappelle(); T.clicA = -9; return true; }
+  if (p.reloadT >= 0 || (w.mag ?? 0) <= 0) return false; if (clic) T.clicA = g.time;
+  if (g.time - T.clicA < 0.3 && p.attackCd <= 0 && p.swingT < 0) lance(p, w, T); return true; 
+}
+
+function endroit(p, w) {
+  const g = p.game, L = g.level, P = p.pos, dx = g.aim.x - P.x, dz = g.aim.z - P.z, d = hypot(dx, dz), l = min(w.balise.lance, max(0.9, d)), a = d > 0.3 ? atan2(dx, dz) : p.aimFacing ?? 0, terre = g.moves.medium(p) === 'sol', bon = P.clone(); if (!terre) bon.y += 0.1;
+  for (let s = 0.5; s <= l + 0.01; s += 0.2) {
+    const x = P.x + sin(a) * s, z = P.z + cos(a) * s, h = L.shotGround(x, z); if (h > P.y + 1.3) break; if (!terre) { bon.set(x, max(P.y + 0.1, Number.isFinite(h) ? h + 0.3 : -1e9), z); continue; }
+    const y = sol(g, x, z, P.y); if (y === null || y > P.y + 1.3 || g.moves.lavaAt(x, z, y)) continue; const f = L.footprintGround?.(x, z, 0.3) ?? y; if (f <= y + 0.35) bon.set(x, y, z);
+  }
+  return bon;
+}
+function lance(p, w, T) {
+  const g = p.game, V = new Poste(g, p, w, T, endroit(p, w)); T.vol = V; T.clicA = -9; g.waves.push(V); p.attackDir = p.aimFacing; p.attackCd = max(p.attackCd, 0.25); p.sprite.sx = 0.88; p.sprite.sy = 1.1; g.bruits?.joue('armes/lance_kunai', null, { r: 0.6, v: 0.8 });
+}
+
+
+
+class Poste {
+  constructor(g, p, w, T, vers) {
+    const a = p.aimFacing ?? 0; Object.assign(this, { g, p, w, K: w.balise, _T: T, B: activeBonuses(w), dead: false, etat: 'vole', t: 0, vie: 0, ang: a, tour: 0, tirT: 0, cote: 1, recul: 0, cherche: 0, sonde: 0, anneau: -1, _c: null });
+    this.pos = new THREE.Vector3(p.pos.x + sin(a) * 0.4, p.pos.y + 0.7, p.pos.z + cos(a) * 0.4); this.de = this.pos.clone(); this.vers = vers;
+  }
+  get M() { return this.g.moves.medium(this.p); }
+  passe(etat) { this.etat = etat; this.t = 0; }
+  rappelle() { if (this.etat !== 'garde' && this.etat !== 'ouvre' && this.etat !== 'finie') return; this._c = null; this.passe('ferme'); sons(this.g).replie(this.pos); }
+  fin(eclat = false) { if (this.dead) return; this.dead = true; const T = this._T; if (eclat) this.g.effects.sparks(this.pos.clone().setY(this.pos.y + 0.5), 0x8fd0ff, 8); if (T.vol === this) { T.vol = null; T.cache(); } }
+
+  update(dt) {
+    if (this.dead) return; const { g, p, w } = this, T = this._T, P = this.pos; if (T.scene !== g.scene) return this.fin(); if (!p.alive || p.stowed || p.equipment.ranged?.uid !== w.uid) return this.fin(true);
+    if (dt <= 0 || g.tempsArrete) return; this.t += dt; this.vie += dt; const k = min(1, this.t / (TEMPS[this.etat] ?? 1));
+    if (this.etat === 'vole') { P.lerpVectors(this.de, this.vers, k); P.y += sin(k * PI) * (0.7 + 0.08 * this.de.distanceTo(this.vers)); this.tour += dt * 15; if (k >= 1) this.plante(); }
+    else if (this.etat === 'ouvre') { if (k >= 1) this.passe('garde'); }
+    else if (this.etat === 'garde') this.veille(dt);
+    else if (this.etat === 'finie') { if (Math.random() < dt * 16) g.arcs?.grain(A.set(P.x + rnd(-0.15, 0.15), P.y + 0.5, P.z), FUMEE[floor(rnd(0, 3))], { v: 0.4, g: -1.6, vie: 0.7, k: 2.2 }); if (k >= 1) this.rappelle(); }
+    else if (this.etat === 'ferme') { if (k >= 1) { this.de.copy(P).setY(P.y + 0.3); this.passe('rentre'); } }
+    else { const m = this.main(A); P.lerpVectors(this.de, m, k * k); P.y += sin(k * PI) * 0.8; this.tour -= dt * 15; if (k >= 1) { g.bruits?.joue('armes/bois', null, { v: 0.35, r: 1.5 }); p.showRangedT = max(p.showRangedT ?? 0, 0.3); return this.fin(); } }
+    if (this.anneau >= 0 && (this.anneau += dt) > ANNEAU) this.anneau = -1; this.recul = max(0, this.recul - dt); this.dessine();
+  }
+  main(o) { const p = this.p; return o.set(p.pos.x + (p.sprite.flip ? -0.34 : 0.34), p.pos.y + 0.7, p.pos.z + 0.08); }
+  plante() {
+    const g = this.g, P = this.pos; P.copy(this.vers); this.passe('ouvre'); this.anneau = 0; sons(g).plante(P); if (this.M === 'sol') g.quiver.puff(A.copy(P), 'poussiere', 5, 0.5, 0.4); g.makeNoise(P, 3);
+  }
+
+  
+  veille(dt) {
+    const { g, p, w } = this, K = this.K, P = this.pos; if (P.distanceTo(p.pos) > K.laisse) return this.rappelle();
+    if (this.M === 'sol' && !g.level.roule && (this.sonde -= dt) <= 0) { this.sonde = 0.2; const h = sol(g, P.x, P.z, P.y); if (h === null || h < P.y - 0.6) return this.rappelle(); P.y = h; } 
+    if (w.mag <= 0) { this._c = null; sons(g).eteint(P); return this.passe('finie'); } if (g.cine) return; this.tirT -= dt; this.cherche -= dt;
+    if (this.cherche <= 0 || (this._c && !vivant(this._c.e))) { this.cherche = 0.15; const c = this.choisit(), neuf = c && c.e !== this._c?.e; if (neuf) { this.tirT = max(this.tirT, K.repere); if (!this._c) sons(g).repere(P); } this._c = c; }
+    const c = this._c; if (!c) { this.ang += dt * 1.5; return; } 
+    this.point(c, B); const e = ANGLE(atan2(B.x - P.x, B.z - P.z) - this.ang), q = K.tourne * dt; this.ang += max(-q, min(q, e)); if (abs(e) < 0.2 && this.tirT <= 0) this.tire(c, B);
+  }
+  
+  point(c, o) { return c.v ? c.v.aimPoint(o) : o.set(c.e.pos.x, c.e.pos.y + min(1.3, (c.e.haut ?? 1.2) * 0.5), c.e.pos.z); }
+  voit(b) { 
+    if (this.M === 'espace') return true; const L = this.g.level, a = this.pos, y0 = a.y + TETE, n = Math.ceil(hypot(b.x - a.x, b.z - a.z) / 0.35); for (let i = 1; i < n; i++) if (L.shotGround(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n) > y0 + (b.y - y0) * i / n + 0.05) return false; return true;
+  }
+  choisit() {
+    const g = this.g, P = this.pos, t = g.aim3?.target, R = this.w.maxRange, haut = this.M === 'sol' ? 3.2 : 7, grands = (g.aimTargets ?? []).filter((v) => v.isAimTarget && v.cible && v.alive()), pris = new Set(grands.map((v) => v.cible)); let bon = null, note = 1e9;
+    const essaie = (e, v) => { if (!vivant(e)) return; const c = { e, v }; this.point(c, B); const d = hypot(B.x - P.x, B.z - P.z); if (d > R + (v ? 0 : e.radius ?? 0) || abs(B.y - P.y - TETE) > haut) return; const n = d + (e.alerted || e.def?.boss ? 0 : 5) - (t && (t === e || t === v) ? 100 : 0); if (n < note && this.voit(B)) { note = n; bon = c; } };
+    for (const v of grands) essaie(v.cible, v); for (const e of g.enemies) if (!pris.has(e)) essaie(e, null); return bon;
+  }
+  tire(c, at) {
+    const { g, w } = this, P = this.pos, arcs = g.arcs, sx = sin(this.ang), sz = cos(this.ang); w.mag--; this.tirT = w.cooldown * (g.styles?.rate(w) ?? 1); this.cote *= -1; this.recul = 0.09; sons(g).balise(P, w.mag === 0); g.makeNoise(P, w.noise);
+    g.camera.matrixWorld.extractBasis(D, H, F); const bout = O.copy(P).addScaledVector(H, TETE - 0.03); bout.x += sx * 0.74 + sz * 0.09 * this.cote; bout.z += sz * 0.74 - sx * 0.09 * this.cote; const fin = at.clone();
+    if (arcs) { arcs.fx.push(new Rai(arcs, [bout.clone(), fin], BLEU, 0.6, 0.2), new Eclat(bout.clone(), 0.08, 3, BLEU), new Eclat(fin.clone(), 0.13, 4, BLEU)); arcs.gerbe(fin, BLEU, 5, { v: 2.4, g: 6, vie: 0.35, k: 1.5 }); }
+    this.coup(c.e, { x: sx, z: sz });
+  }
+  coup(e, kd) { 
+    const { g, p, w } = this, BN = this.B = activeBonuses(w), un = [{ e, kd }], avant = e.state; let n = w.damage * p.stats.damageMult * g.skills.damageMult(w); for (const id of BN) n *= BONUSES[id]?.dmgMult ?? 1; if (!e.struck) e.alertedBefore = !!e.alerted;
+    if (BN.has('embuscade') && !e.alerted && !e.def.boss) { n *= BONUSES.embuscade.mult; g.effects.floater('Embuscade !', e.pos, '#b9a4ff'); }
+    const tm = g.gear.targetMult(p, w, BN, e); n *= g.styles.mult(p, w, BN) * g.styles.target(p, w, BN, e) * (tm === 'kill' ? 1 : tm); if (BN.has('pointFaible') && (e.state === 'stun' || e.frost || e.bleed)) { n *= BONUSES.pointFaible.mult; g.effects.sparks(e.pos.clone().setY(e.pos.y + 0.7), 0xffd84a, 6); }
+    g.hitCtx = { weapon: w.id, weaponName: w.baseName ?? w.name, method: 'Balise' }; g.range?.onShot?.(e); g.dmgElement = w.element; let fait = 0; try { fait = g.damageEnemy(e, n, kd, w.knockback, false); } finally { g.dmgElement = null; }
+    g.maitrise.apprend(w, e); g.gear.afterHit(p, w, BN, e, kd, avant); g.styles.hit(p, w, BN, e, kd, fait); g.gear.afterStrike(p, w, BN, un, fait, {}); g.styles.struck(p, w, BN, un, fait);
+  }
+
+  
+  dessine() {
+    const g = this.g, T = this._T, C = T.carres, P = this.pos, cam = g.camera, E = this.etat, t = this.t, plie = E === 'vole' || E === 'rentre', nage = this.M !== 'sol'; cam.matrixWorld.extractBasis(D, H, F);
+    const I = T.I[plie || (E === 'ouvre' && t < 0.11) || (E === 'ferme' && t > 0.12) ? 'pliee' : E === 'ferme' || (E === 'ouvre' && t < 0.22) ? 'ouvre' : E === 'finie' ? 'vide' : 'posee']; if (I) T.corps.image(I);
+    const y = nage ? sin(this.vie * 2.4) * 0.05 : 0, s = E === 'ouvre' ? 1 + 0.16 * sin(min(1, t / 0.3) * PI * 2) * (1 - t / 0.34) : 1; T.corps.pose(P, cam, plie ? { tourne: round(this.tour / (PI / 4)) * (PI / 4) } : { pied: true, leve: y, sx: 2 - s, sy: s });
+    C.debut(cam); if (this.anneau >= 0 && !nage && !g.level.roule) { const k = doux(this.anneau / ANNEAU), r = this.w.maxRange * k; for (let i = 0; i < 96; i++) { if (i % 3 === 2) continue; const a = i / 96 * TAU, x = P.x + sin(a) * r, z = P.z + cos(a) * r, h = sol(g, x, z, P.y); if (h !== null && h < P.y + 1) C.sol(x, h, z, k > 0.75 ? 1 : 2, BLEU[k > 0.6 ? 3 : 2]); } } 
+    if ((E === 'garde' || E === 'finie') && (E !== 'ouvre')) this.tete(C, y, E === 'finie'); if (E === 'garde' && !this._c && !nage && !g.level.roule) for (let i = 0; i < 12; i++) { if ((i + floor(this.vie * 12)) % 3 === 0) continue; const q = 0.8 + i * 0.28, x = P.x + sin(this.ang) * q, z = P.z + cos(this.ang) * q, h = sol(g, x, z, P.y); if (h === null || h > P.y + 1) break; C.sol(x, h, z, i < 6 ? 1.6 : 1, BLEU[i < 5 ? 2 : 3]); } 
+    C.fin(); const h = this.M === 'espace' ? NaN : g.level.groundAt(P.x, P.z); T.ombre.visible = Number.isFinite(h) && h > P.y - 5 && h < P.y + 0.3; if (T.ombre.visible) { T.ombre.position.set(P.x, h + 0.045, P.z); T.ombre.scale.set(plie ? 0.5 : 0.9, 1, plie ? 0.28 : 0.42); }
+  }
+  tete(C, y, morte) { 
+    const P = this.pos, dx = sin(this.ang), dz = cos(this.ang), u = dx * D.x + dz * D.z, v = dx * H.x + dz * H.z, face = dx * F.x + dz * F.z, r = 1 / sqrt((u / 5.6) ** 2 + (v / 4.2) ** 2 + 1e-4), de = face < -0.1 ? min(8, r + 0.5) : min(5, r), long = face > 0.3 ? 5 : 6, rec = this.recul > 0 ? 2 : 0, dv = TETE * this._T.corps.up.uTan.value + 0.06, vers = this.g.camera.position; 
+    B.copy(P).addScaledVector(H, TETE - 0.03 + y); B.addScaledVector(A.copy(vers).sub(B).normalize(), dv); const pt = (s, c, k, t) => C.air(B.x + (dx * s + dz * 1.25 * c) * PX, B.y, B.z + (dz * s - dx * 1.25 * c) * PX, k, t);
+    for (const passe of [0, 1]) for (const c of [-1, 1]) { const q = c === this.cote ? rec : 0; for (let i = 0; i <= long; i++) { const s = de + i - q; if (s < de - 0.5) continue; if (!passe) pt(s, c, 3.1, FER[0]); else pt(s, c, 1.5, i === long && !morte ? BLEU[this.recul > 0 && c === this.cote ? 0 : 2] : FER[c > 0 ? 1 : 2]); } }
+    if (face < -0.25) return; const o = u * 2.3, bat = morte ? floor(this.vie * 7) % 2 : 1; O.copy(P).addScaledVector(H, TETE + y).addScaledVector(D, o * PX); O.addScaledVector(A.copy(vers).sub(O).normalize(), dv + 0.04); if (morte) { C.air(O.x, O.y, O.z, 2, ROUGE[bat ? 0 : 1]); return; } 
+    C.air(O.x, O.y, O.z, 3, BLEU[3]); C.air(O.x, O.y, O.z, 2, BLEU[2]); C.air(O.x, O.y, O.z, 1, BLEU[this._c ? 0 : 1]);
   }
 }
 
@@ -43425,6 +43558,23 @@ export default {
   ],
 };
 
+
+
+import { COMMON } from '../styles.js';
+
+export default {
+  id: 'balise', name: 'Balise sentinelle', kind: 'ranged', model: 'blade', color: 0x3ac8f0, element: 'electrique', levelDamage: 8,
+  hands: 1, req: { distance: 5 }, 
+  sprite: 'assets/armes/weapon_balise', heldSprite: 'assets/armes/weapon_balise_main', spriteTurn: -Math.PI / 2,
+  rightLabel: 'Clic droit : la poser lÃ  oÃ¹ tu vises Â· encore : la rappeler Â· vide, R maintenu : une autre batterie',
+  pile: 'batterie_pleine', magSize: 30, cellules: 5, teintes: ['#16304a', '#3ac8f0', '#e8feff', '#1a6ab0'], reloadTime: 1.5, 
+  damage: 36, projectileSpeed: 90, arrowGravity: 0, maxRange: 9, recoverChance: 0,
+  cooldown: 0.4, knockback: 1.5, moveSlow: 0.95, noise: 7,
+  
+  balise: { lance: 9, tourne: 13, repere: 0.22, laisse: 24 },
+  bonusSlots: 3, bonusPool: ['rechargeRapide', 'pointFaible', ...COMMON], 
+};
+
 import { COMMON } from '../styles.js';
 
 export default {
@@ -48740,7 +48890,7 @@ export const COMMON = ['hemorragie', 'contagion', 'embuscade', ...of('saignement
 export const SPEED = of('vitesse'), SOULS = of('ames');
 export const SHOOT = { arc: of('arc'), arbalete: of('arbalete'), poudre: of('poudre') };
 
-export const shootStyle = (w) => (w?.kind !== 'ranged' || w.harpon || w.boomerang || w.essaim || w.javelot ? null : estArc(w) || w.id === 'kunai' ? 'arc' : w.id.startsWith('arbalete') ? 'arbalete' : 'poudre');
+export const shootStyle = (w) => (w?.kind !== 'ranged' || w.harpon || w.boomerang || w.essaim || w.javelot || w.balise ? null : estArc(w) || w.id === 'kunai' ? 'arc' : w.id.startsWith('arbalete') ? 'arbalete' : 'poudre');
 export const staffStyle = (w) => (w.element === 'eau' ? (w.chillOnHit ? 'glace' : 'eau') : w.element);
 export const staffPool = (w) => (staffStyle(w) === 'feu' ? ['attiser', 'deflagration', 'contagion'] : of(staffStyle(w)).filter((id) => id !== 'trempe' || !w.soakOnHit)); 
 
@@ -49212,7 +49362,7 @@ import * as LEG2 from './armes/leg_lames2.js';
 import fouet from './armes/fouet.js'; import gantelets from './armes/gantelets.js'; 
 import griffes from './armes/griffes.js'; import astres from './armes/astres.js'; 
 import foreuse from './armes/foreuse.js'; import essaim from './armes/essaim.js'; 
-import laser from './armes/laser.js'; 
+import laser from './armes/laser.js'; import balise from './armes/balise.js'; 
 import boomerang from './armes/boomerang.js'; import perche from './armes/perche.js'; 
 import { ancreVersions } from './armes/leg_ancre.js'; import { harponVersions } from './armes/leg_harpon.js'; 
 import fleau from './armes/fleau.js'; import couvercle from './armes/couvercle.js'; 
@@ -49862,7 +50012,7 @@ export const WEAPONS = {
   },
   boomerang, perche, 
   foreuse, essaim, 
-  laser, 
+  laser, balise, 
   
   revolver: {
     id: 'revolver', name: 'Revolver', kind: 'ranged', model: 'blade', color: 0x8a8a8a,
@@ -50517,7 +50667,7 @@ export const WEAPON_CLASS_NAMES = { lourde: 'Arme lourde', classique: 'Arme clas
 const WEAPON_CLASSES = {
   lourde: ['hache', 'marteau', 'ancre', 'foreuse', 'batte', 'couperet', 'faux'], 
   classique: ['epee', 'gantelets', 'espadon', 'lance', 'arc', 'harpon', 'perche', 'ak47'],
-  legere: ['fouet', 'essaim', 'boomerang', 'dague', 'rapiere', 'katana', 'kunai', 'arbalete_poing', 'arbalete_rafale', 'revolver', 'laser'],
+  legere: ['fouet', 'essaim', 'boomerang', 'dague', 'rapiere', 'katana', 'kunai', 'arbalete_poing', 'arbalete_rafale', 'revolver', 'laser', 'balise'],
 };
 for (const [c, ids] of Object.entries(WEAPON_CLASSES)) for (const id of ids) if (WEAPONS[id]) WEAPONS[id].weightClass = c;
 
@@ -66291,8 +66441,10 @@ export function lignes(item, player) {
     return `<span style="color:${a.color ?? '#e8d9b0'}" ${bulle(a.desc ?? 'Simple : elle se ramasse.', a.name)}>${a.short ?? 'Normal'} Ã—${n}</span>`;
   }).join(' Â· ')]);
   if (item.pile) { 
-    lines.push(['Passif : Rayon', `il arrive tout de suite, traverse tous les ennemis (${item.damage} dÃ©gÃ¢ts Ã  chacun) et s'arrÃªte au premier mur`, court('percante', 'Traverse tout')]);
-    lines.push(['Batterie', `${item.mag ?? item.magSize} / ${item.magSize} tirs. Ã€ vide, ${player.game.input.binds.labelOf('recharger')} maintenu glisse une batterie chargÃ©e dans la crosse (${player.game.besace?.count(item.pile) ?? 0} dans ta besace) : ${item.magSize} tirs, puis elle grille`]);
+    if (item.balise) lines.push(['Passif : Sentinelle', `posÃ©e, elle tire toute seule sur ce qu'elle voit Ã  ${item.maxRange} m (${item.damage} dÃ©gÃ¢ts par tir), d'abord sur celui que tu vises. Clic droit encore : elle revient`, court('viseur', 'Tire toute seule')]);
+    else lines.push(['Passif : Rayon', `il arrive tout de suite, traverse tous les ennemis (${item.damage} dÃ©gÃ¢ts Ã  chacun) et s'arrÃªte au premier mur`, court('percante', 'Traverse tout')]);
+    if (item.balise) lines.push(['Batterie', `${item.mag ?? item.magSize} / ${item.magSize} tirs. Vide, elle revient dans ta main : ${player.game.input.binds.labelOf('recharger')} maintenu glisse une batterie chargÃ©e dans son ventre (${player.game.besace?.count(item.pile) ?? 0} dans ta besace), puis elle grille`]);
+    else lines.push(['Batterie', `${item.mag ?? item.magSize} / ${item.magSize} tirs. Ã€ vide, ${player.game.input.binds.labelOf('recharger')} maintenu glisse une batterie chargÃ©e dans la crosse (${player.game.besace?.count(item.pile) ?? 0} dans ta besace) : ${item.magSize} tirs, puis elle grille`]);
   } else if (item.magSize) lines.push(['Chargeur', `${item.mag ?? item.magSize} / ${magOf(item)} Â· rechargement ${+(item.reloadTime * reloadMult(item)).toFixed(2)} s (R)`]);
   if (item.pellets) lines.push([item.trait ? 'Traits' : 'Plombs', `${item.pellets} Ã— ${item.damage} Ã  bout portant (cÃ´ne de ${Math.round(item.spread * 180 / Math.PI)}Â°), ${Math.round(item.falloff * 100)} % Ã  portÃ©e max`]);
   if (item.auto) lines.push(['Tir automatique', `${(1 / item.cooldown).toFixed(0)} balles / s, recul du joueur Ã  chaque tir`]);
@@ -66364,11 +66516,11 @@ export function nombres(item, player) {
   } else if (item.kind === 'ranged') {
     const g = player.game, coup = item.damage * (item.pellets ?? 1) * mult, M = item.magSize ? magOf(item) : 0, rate = item.cooldown * slow * (g.styles?.rate(item) ?? 1);
     const tire = (item.chargeTime ?? 0) * (g.styles?.draw(item) ?? 1), rech = M ? player.reloadTimeOf(item) : 0, B = item.burst ?? 1;
-    dit('degats', 'epee', coup, Math.round(coup), '', 'DÃ©gÃ¢ts par tir', (item.pellets ? `${item.pellets} ${item.trait ? 'traits' : 'plombs'} de ${Math.round(item.damage * mult)} Ã  bout portant, ${Math.round(item.falloff * 100)} % au plus loin.` : item.minDamageMult ? `Corde tendue Ã  fond. Ã€ peine tirÃ©e : ${Math.round(item.damage * item.minDamageMult * mult)}.` : item.burst ? `Par carreau, ${item.burst} par tir.` : item.pile ? 'Ã€ chacun de ceux que le rayon traverse.' : 'Une balle, un trait ou une lame.') + cause, 1, etat);
+    dit('degats', 'epee', coup, Math.round(coup), '', 'DÃ©gÃ¢ts par tir', (item.pellets ? `${item.pellets} ${item.trait ? 'traits' : 'plombs'} de ${Math.round(item.damage * mult)} Ã  bout portant, ${Math.round(item.falloff * 100)} % au plus loin.` : item.minDamageMult ? `Corde tendue Ã  fond. Ã€ peine tirÃ©e : ${Math.round(item.damage * item.minDamageMult * mult)}.` : item.burst ? `Par carreau, ${item.burst} par tir.` : item.balise ? 'Ã€ chaque tir de la balise.' : item.pile ? 'Ã€ chacun de ceux que le rayon traverse.' : 'Une balle, un trait ou une lame.') + cause, 1, etat);
     ds(M ? coup * M / (Math.max(1, Math.round(M / B)) * ((B - 1) * (item.burstGap ?? 0) + rate) + rech) : coup / (tire + rate), M ? 'Recharge comprise.' : 'En tirant sans arrÃªt.');
     if (M) dit('chargeur', 'chargeur', M, M, '', item.pile ? 'Batterie' : 'Chargeur', `${item.mag ?? M} dedans. Recharge : ${fr(rech, 1)} s (${g.input.binds.labelOf('recharger')} gardÃ©e enfoncÃ©e).`);
     if (item.chargeTime >= 0.2) dit('bander', 'tirTendu', tire, fr(tire, 1), 's', 'Bander', 'Le temps de tendre la corde Ã  fond.', -1);
-    if (item.maxRange) dit('portee', 'viseur', item.maxRange, item.maxRange, 'm', 'PortÃ©e', 'Au-delÃ , le tir se perd.');
+    if (item.maxRange) dit('portee', 'viseur', item.maxRange, item.maxRange, 'm', 'PortÃ©e', item.balise ? 'Au-delÃ , elle ne voit plus rien.' : 'Au-delÃ , le tir se perd.');
   } else dit('degats', 'epee', item.damage * mult, Math.round(item.damage * mult), '', 'DÃ©gÃ¢ts', `La base de tous ses sorts.${cause}`, 1, etat);
   return out;
 }
@@ -88075,6 +88227,9 @@ export default {
   
   "{0} min": "{0} min",
   
+  "Embuscade !": "Ambush!",
+  "Balise": "Sentry",
+  
   "Dans la lave !": "Into the lava!",
   "Lave": "Lava",
   "Carambolage": "Pileup",
@@ -89153,7 +89308,6 @@ export default {
   "RattrapÃ© !": "Caught!",
   "RattrapÃ© deux fois !": "Caught twice!",
   "RattrapÃ© trois fois !": "Caught three times!",
-  "Embuscade !": "Ambush!",
   "Ronde": "Round Dance",
   "Lancer": "Throw",
   
@@ -90913,6 +91067,9 @@ export default {
   "Lames sÃ©parÃ©es": "Split blades",
   "clic droit : une lame dans chaque main pendant 5 s, des coups bien plus rapides. Puis elles se rÃ©unissent d'un coup, tout autour de toi (clic droit Ã  nouveau : tout de suite). Recharge 9 s": "right click: one blade in each hand for 5 s, with much faster hits. Then they join in one blow, all around you (right click again: right away). 9 s cooldown",
   "Clic droit : deux lames": "Right click: two blades",
+  
+  "Balise sentinelle": "Sentry Beacon",
+  "Clic droit : la poser lÃ  oÃ¹ tu vises Â· encore : la rappeler Â· vide, R maintenu : une autre batterie": "Right click: place it where you aim Â· again: call it back Â· empty, hold R: another battery",
   
   "Boomerang des gorges": "Gorge boomerang",
   "Clic droit : lancer Â· quand il revient : le rattraper Â· maintenu en vol : il tourne autour de toi": "Right click: throw Â· when it comes back: catch it Â· held in flight: it circles around you",
@@ -94746,10 +94903,14 @@ export default {
   "Carreaux (T)": "Bolts (T)",
   "Simple : elle se ramasse.": "Plain: it can be picked up.",
   "Normal": "Normal",
+  "Passif : Sentinelle": "Passive: Sentry",
+  "posÃ©e, elle tire toute seule sur ce qu'elle voit Ã  {0} m ({1} dÃ©gÃ¢ts par tir), d'abord sur celui que tu vises. Clic droit encore : elle revient": "once placed, it shoots on its own at whatever it sees within {0} m ({1} damage per shot), starting with the one you aim at. Right click again: it comes back",
+  "Tire toute seule": "Shoots on its own",
   "Passif : Rayon": "Passive: Beam",
   "il arrive tout de suite, traverse tous les ennemis ({0} dÃ©gÃ¢ts Ã  chacun) et s'arrÃªte au premier mur": "it lands instantly, goes through every enemy ({0} damage to each) and stops at the first wall",
   "Traverse tout": "Pierces all",
   "Batterie": "Battery",
+  "{0} / {1} tirs. Vide, elle revient dans ta main : {2} maintenu glisse une batterie chargÃ©e dans son ventre ({3} dans ta besace), puis elle grille": "{0} / {1} shots. When empty, it comes back to your hand: hold {2} to slide a charged battery into its belly ({3} in your satchel), which then burns out",
   "{0} / {1} tirs. Ã€ vide, {2} maintenu glisse une batterie chargÃ©e dans la crosse ({3} dans ta besace) : {4} tirs, puis elle grille": "{0} / {1} shots. When empty, hold {2} to slide a charged battery into the grip ({3} in your satchel): {4} shots, then it burns out",
   "Chargeur": "Magazine",
   "Traits": "Bolts",
@@ -94779,12 +94940,14 @@ export default {
   "{0} {1} de {2} Ã  bout portant, {3} % au plus loin.": "{0} {1} of {2} at point-blank range, {3}% at the farthest.",
   "Corde tendue Ã  fond. Ã€ peine tirÃ©e : {0}.": "String fully drawn. Barely pulled: {0}.",
   "Par carreau, {0} par tir.": "Per bolt, {0} per shot.",
+  "Ã€ chaque tir de la balise.": "With each shot of the beacon.",
   "Ã€ chacun de ceux que le rayon traverse.": "To each one the beam goes through.",
   "Une balle, un trait ou une lame.": "One bullet, one bolt or one blade.",
   "Recharge comprise.": "Reload included.",
   "En tirant sans arrÃªt.": "Firing nonstop.",
   "{0} dedans. Recharge : {1} s ({2} gardÃ©e enfoncÃ©e).": "{0} loaded. Reload: {1} s ({2} held down).",
   "Le temps de tendre la corde Ã  fond.": "The time it takes to fully draw the string.",
+  "Au-delÃ , elle ne voit plus rien.": "Beyond that, it can't see anything.",
   "Au-delÃ , le tir se perd.": "Beyond that, the shot is lost.",
   "La base de tous ses sorts.{0}": "The base for all its spells.{0}",
   "Pas encore Ã  ta portÃ©e": "Not within your reach yet",
@@ -96901,6 +97064,7 @@ export default {
   "Coup de harpon": "Harpoon strike",
   "Coup de javelot": "Javelin strike",
   "Coup de boomerang": "Boomerang strike",
+  "Coup de balise": "Beacon bash",
   "Coup d'arc": "Bow strike",
   "Coup de crosse": "Gun butt",
   
@@ -97247,11 +97411,14 @@ export default {
   "{0} : des ronces poussent le long du trait et ligotent les ennemis touchÃ©s {1} s ({2} dÃ©gÃ¢ts) Â· recharge {3} s": "{0}: brambles grow along the line and tie down the enemies they touch for {1} s ({2} damage) Â· cooldown {3} s",
   
   "Un rayon, tout de suite au bout : il traverse tous les ennemis et s'arrÃªte au premier mur. Une batterie chargÃ©e glissÃ©e dans la crosse remplit ses quatre cellules, puis elle grille.": "A beam that lands instantly: it goes through every enemy and stops at the first wall. A charged battery slid into the grip fills its four cells, then burns out.",
+  "Par tir, Ã  chacun de ceux qu'il traverse.": "Per shot, to each one it goes through.",
+  "Une batterie chargÃ©e : quatre tirs.": "One charged battery: four shots.",
+  "Tu la lances, elle se dÃ©plie et tire toute seule sur les ennemis qu'elle voit. Pendant ce temps, tu as les mains libres.": "You throw it, it unfolds and shoots on its own at the enemies it sees. Meanwhile, your hands are free.",
+  "Ã€ chacun de ses tirs, deux ou trois par seconde.": "With each of its shots, two or three per second.",
+  "Une batterie chargÃ©e : trente tirs.": "One charged battery: thirty shots.",
   "Il lui faut son atelier": "She needs her workshop",
   "Ton sac est plein": "Your bag is full",
   "LivrÃ© avec une batterie dedans.": "Comes with a battery inside.",
-  "Par tir, Ã  chacun de ceux qu'il traverse.": "Per shot, to each one it goes through.",
-  "Une batterie chargÃ©e : quatre tirs.": "One charged battery: four shots.",
   "PrÃªtes Ã  servir. La foudre de la CitÃ© de l'Orage en charge, la Bobine de la ville aussi.": "Ready to use. Lightning in the Storm City charges them, and so does the Coil in town.",
   
   "PoussÃ©e": "Thrust",
@@ -97285,6 +97452,7 @@ export default {
   "Atelier construit": "Workshop built",
   "Tout amÃ©liorÃ©, deux combinaisons, tÃ©lÃ©phone de poche": "Everything upgraded, two suits, pocket phone",
   "Pistolet laser en main et douze batteries chargÃ©es": "Laser Pistol in hand and twelve charged batteries",
+  "Balise sentinelle en main et douze batteries chargÃ©es": "Sentry Beacon in hand and twelve charged batteries",
   
   "TÃ©lÃ©phone de poche": "Pocket phone",
   "Un outil de ton gant.": "A tool on your glove.",
@@ -101440,6 +101608,7 @@ export function moteur(dico) {
 
 
 
+
 import * as THREE from 'three';
 import { resIcon } from '../resources.js';
 import { loadTexture, spriteURL } from '../sprites.js';
@@ -101449,8 +101618,9 @@ import { sons } from './sons.js';
 const pretee = (p) => p !== p.game.player || !!p.game.range?.on; 
 export const reserve = (p, w) => (pretee(p) ? 9 : p.game.besace?.count(w.pile) ?? 0);
 export const aCharger = (w) => (w.mag ?? 0) <= 0;
-const V = new THREE.Vector3();
-export function glisse(p, w) { sons(p.game).charge(p.reloadTimeOf(w), w.magSize); }
+export const cellules = (w) => w.cellules ?? w.magSize;
+const V = new THREE.Vector3(), ROSE = ['#3a2436', '#ff4a7a', '#ffd8e4', '#b82a5a'];
+export function glisse(p, w) { sons(p.game).charge(p.reloadTimeOf(w), cellules(w)); }
 export function prend(p, w) {
   if (!pretee(p) && !p.game.besace?.take(w.pile, 1)) return false; w.mag = w.magSize;
   const g = p.game, a = p.aimFacing ?? 0; V.set(p.pos.x + Math.sin(a) * 0.4, p.pos.y + 0.6, p.pos.z + Math.cos(a) * 0.4); g.arcs?.gerbe(V, FUMEE, 5, { v: 0.6, g: -1.2, vie: 0.6, k: 2 }); return true; 
@@ -101470,14 +101640,14 @@ export function lueur(p, i) {
 const L = 7, H = 7, PRETES = new Set(); 
 export function jauge(el, p) {
   const w = p.equipment.ranged; if (w?.pile && !PRETES.has(w.id)) { PRETES.add(w.id); for (const f of [w.heldSprite, ...(w.glowSprites ?? [])]) loadTexture(spriteURL(f)); }
-  const on = !!w?.pile, M = w?.magSize ?? 0, R = on && p.reloadT >= 0 && p.reloadGun === w ? p.reloadT / p.reloadTimeOf(w) * M : -1, dep = p.game.time - (p.videC ?? -9), vide = on && dep >= 0 && dep < 0.5 && Math.floor(dep * 12) % 2 === 0;
-  const n = !on ? -1 : R >= 0 ? 100 + Math.floor(R * 4) : (w.mag ?? 0) + (vide ? 200 : 0); if (el.pileN === n && el.pileM === M) return; el.pileN = n; el.pileM = M;
+  const on = !!w?.pile, M = on ? cellules(w) : 0, plein = on ? (w.mag ?? 0) / w.magSize * M : 0, [fond, corps, eclat, ombre] = w?.teintes ?? ROSE, R = on && p.reloadT >= 0 && p.reloadGun === w ? p.reloadT / p.reloadTimeOf(w) * M : -1, dep = p.game.time - (p.videC ?? -9), vide = on && dep >= 0 && dep < 0.5 && Math.floor(dep * 12) % 2 === 0;
+  const n = !on ? -1 : R >= 0 ? 100 + Math.floor(R * 4) : (w.mag ?? 0) + (vide ? 200 : 0); if (el.pileN === n && el.pileW === w?.id) return; el.pileN = n; el.pileW = w?.id;
   let c = el.pileJ; if (n < 0) { if (c) c.style.display = 'none'; return; }
   if (!c) { c = el.pileJ = document.createElement('canvas'); c.style.cssText = 'position:absolute;left:50%;top:-20px;transform:translateX(-50%);image-rendering:pixelated;pointer-events:none;z-index:4'; el.appendChild(c); }
   c.style.display = ''; c.width = M * L + 1; c.height = H; c.style.width = `${c.width * 2}px`; const x = c.getContext('2d'), r = (col, a, b, l, h) => { x.fillStyle = col; x.fillRect(a, b, l, h); }; r('#222222', 0, 0, c.width, H);
   for (let i = 0; i < M; i++) {
-    const a = 1 + i * L, q = R >= 0 ? Math.max(0, Math.min(1, R - i)) : i < (w.mag ?? 0) ? 1 : 0, l = Math.round(q * (L - 1)); r(vide ? '#a02038' : '#3a2436', a, 1, L - 1, H - 2);
-    if (l > 0) { r('#ff4a7a', a, 1, l, H - 2); r('#ffd8e4', a, 1, l, 2); r('#b82a5a', a, H - 2, l, 1); }
+    const a = 1 + i * L, q = Math.max(0, Math.min(1, (R >= 0 ? R : plein) - i)), l = Math.ceil(q * (L - 1) - 0.01); r(vide ? '#a02038' : fond, a, 1, L - 1, H - 2);
+    if (l > 0) { r(corps, a, 1, l, H - 2); r(eclat, a, 1, l, 2); r(ombre, a, H - 2, l, 1); }
   }
 }
 const FUMEE = ['#d3d0d8', '#9a96a4', '#6a6674'].map((c) => new THREE.Color(c));
@@ -101492,6 +101662,12 @@ class Bruits extends Sons {
   touche(at) { this.joue(at, 0.45, (s, d, t) => { s.burst(d, t, 'bandpass', 1900, 1.6, 0.6, 0.09, 700); s.tone(d, t, 'sine', 620, 0.24, 0.12, 170); }); }
   vide() { this.joue(null, 0.6, (s, d, t) => { for (const q of [0, 0.075]) { s.burst(d, t + q, 'bandpass', 3000, 5, 0.6, 0.025); s.tone(d, t + q, 'square', 190, 0.1, 0.03, 120); } s.tone(d, t + 0.1, 'triangle', 330, 0.13, 0.22, 110); }); }
   charge(T, n) { this.joue(null, 0.6, (s, d, t) => { s.burst(d, t, 'bandpass', 900, 3, 0.7, 0.05); s.tone(d, t, 'triangle', 130, 0.4, 0.09, 80); s.tone(d, t + 0.1, 'sawtooth', 90, 0.07, T - 0.1, 420, T * 0.6); for (let k = 1; k <= n; k++) { const q = T * k / n; s.tone(d, t + q, 'sine', 520 * 1.19 ** k, 0.22, 0.14); s.tone(d, t + q, 'square', 1040 * 1.19 ** k, 0.04, 0.06); } }); } 
+  
+  balise(at, der) { const k = (der ? 0.72 : 1) * (0.96 + Math.random() * 0.08); this.joue(at, 0.5, (s, d, t) => { s.burst(d, t, 'highpass', 4200, 0.7, 0.3, 0.03); s.tone(d, t, 'square', 1750 * k, 0.1, 0.1, 330 * k, 0.001); s.tone(d, t, 'sine', 2600 * k, 0.12, 0.07, 700 * k, 0.001); s.tone(d, t, 'triangle', 210, 0.3, 0.07, 80, 0.001); }, 24); } 
+  plante(at) { this.joue(at, 0.7, (s, d, t) => { s.burst(d, t, 'lowpass', 600, 0.9, 0.7, 0.1, 140); s.tone(d, t, 'triangle', 170, 0.35, 0.1, 70); for (const [q, f] of [[0.09, 700], [0.15, 880], [0.21, 1100]]) s.burst(d, t + q, 'bandpass', f, 6, 0.6, 0.03); s.tone(d, t + 0.26, 'sine', 880, 0.16, 0.1); s.tone(d, t + 0.34, 'sine', 1320, 0.16, 0.16); }, 22); } 
+  repere(at) { this.joue(at, 0.4, (s, d, t) => { s.tone(d, t, 'square', 1480, 0.08, 0.05); s.tone(d, t + 0.07, 'square', 1960, 0.08, 0.06); }, 22); }
+  replie(at) { this.joue(at, 0.5, (s, d, t) => { for (const [q, f] of [[0, 1100], [0.05, 880], [0.1, 700]]) s.burst(d, t + q, 'bandpass', f, 6, 0.6, 0.03); s.tone(d, t + 0.1, 'sine', 990, 0.12, 0.12, 660); }, 22); }
+  eteint(at) { this.joue(at, 0.6, (s, d, t) => { s.tone(d, t, 'sawtooth', 420, 0.12, 0.7, 55, 0.01); s.tone(d, t, 'sine', 840, 0.16, 0.5, 90); s.burst(d, t + 0.25, 'highpass', 3200, 0.6, 0.25, 0.5); }, 24); } 
 }
 export const sons = (g) => (g._sonsLaser ??= new Bruits(g));
 
@@ -101531,23 +101707,23 @@ export class TirLaser extends Projectile {
 }
 
 
-class Rai {
-  constructor(A, pts) { this._A = A; this.pts = pts; this.t = 0; this.dead = false; this.s = Math.floor(rnd(0, 7)); let l = 0; for (let i = 1; i < pts.length; i++) { l += pts[i].distanceTo(pts[i - 1]); if (l > 1.1) { l = 0; V.lerpVectors(pts[i - 1], pts[i], Math.random()); A.grain(V, T[Math.random() < 0.5 ? 1 : 2], { v: 0.3, g: -0.8, vie: 0.5, k: 1.3 }); } } }
-  update(dt) { if ((this.t += dt) >= VIE) this.dead = true; }
+export class Rai { 
+  constructor(A, pts, pal = T, gros = 1, vie = VIE) { this._A = A; this.C = pal; this.gros = gros; this.vie = vie; this.pts = pts; this.t = 0; this.dead = false; this.s = Math.floor(rnd(0, 7)); let l = 0; for (let i = 1; i < pts.length; i++) { l += pts[i].distanceTo(pts[i - 1]); if (l > 1.1) { l = 0; V.lerpVectors(pts[i - 1], pts[i], Math.random()); A.grain(V, pal[Math.random() < 0.5 ? 1 : 2], { v: 0.3, g: -0.8, vie: 0.5, k: 1.3 }); } } }
+  update(dt) { if ((this.t += dt) >= this.vie) this.dead = true; }
   
   ligne(C, k, pas, c, troue = 0) {
-    let reste = 0, n = this.s; const P = this.pts, d = pas * PX; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], l = a.distanceTo(b); if (l < 1e-3) continue; let u = reste; for (; u < l; u += d) { if (troue && n++ % troue === 0) continue; const q = u / l; C.air(a.x + (b.x - a.x) * q, a.y + (b.y - a.y) * q, a.z + (b.z - a.z) * q, k, c); } reste = u - l; }
+    k *= this.gros; let reste = 0, n = this.s; const P = this.pts, d = pas * PX; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], l = a.distanceTo(b); if (l < 1e-3) continue; let u = reste; for (; u < l; u += d) { if (troue && n++ % troue === 0) continue; const q = u / l; C.air(a.x + (b.x - a.x) * q, a.y + (b.y - a.y) * q, a.z + (b.z - a.z) * q, k, c); } reste = u - l; }
   }
   dessine(C) {
-    const k = this.t / VIE; if (k < 0.24) { this.ligne(C, 5, 3, T[3]); this.ligne(C, 3.4, 2, T[2]); this.ligne(C, 1.7, 1.4, T[0]); } else if (k < 0.5) { this.ligne(C, 3.6, 2.4, T[3]); this.ligne(C, 2, 1.6, T[1]); }
+    const T = this.C, k = this.t / this.vie; if (k < 0.24) { this.ligne(C, 5, 3, T[3]); this.ligne(C, 3.4, 2, T[2]); this.ligne(C, 1.7, 1.4, T[0]); } else if (k < 0.5) { this.ligne(C, 3.6, 2.4, T[3]); this.ligne(C, 2, 1.6, T[1]); }
     else if (k < 0.76) this.ligne(C, 2, 2, T[2], 3); else this.ligne(C, 1.4, 3.5, T[3], 2);
   }
 }
-class Eclat { 
-  constructor(at, vie, n) { this.at = at; this.vie = vie; this.n = n; this.t = 0; this.dead = false; }
+export class Eclat { 
+  constructor(at, vie, n, pal = T) { this.C = pal; this.at = at; this.vie = vie; this.n = n; this.t = 0; this.dead = false; }
   update(dt) { if ((this.t += dt) >= this.vie) this.dead = true; }
   dessine(C) {
-    const k = this.t / this.vie, P = this.at, n = Math.max(1, Math.round(this.n * (0.45 + 0.55 * k))), m = k > 0.55 ? Math.round(n * 0.5) : 0, e = C.q; X.set(1, 0, 0).applyQuaternion(e); Y.set(0, 1, 0).applyQuaternion(e); Z.set(0, 0, 0.12).applyQuaternion(e);
+    const T = this.C, k = this.t / this.vie, P = this.at, n = Math.max(1, Math.round(this.n * (0.45 + 0.55 * k))), m = k > 0.55 ? Math.round(n * 0.5) : 0, e = C.q; X.set(1, 0, 0).applyQuaternion(e); Y.set(0, 1, 0).applyQuaternion(e); Z.set(0, 0, 0.12).applyQuaternion(e);
     for (let i = m; i <= n; i++) for (let s = 0; s < 4; s++) { const a = (s & 1 ? 0 : s - 1) * i * PX, b = (s & 1 ? s - 2 : 0) * i * PX; C.air(P.x + X.x * a + Y.x * b + Z.x, P.y + X.y * a + Y.y * b + Z.y, P.z + X.z * a + Y.z * b + Z.z, i < n * 0.6 ? 2 : 1.2, T[i < n * 0.35 ? 0 : i < n * 0.7 ? 1 : 2]); if (!i) break; }
     if (k < 0.5) C.air(P.x + Z.x, P.y + Z.y, P.z + Z.z, 3.4, T[0]);
   }
@@ -112943,7 +113119,7 @@ const CROSSE = new WeakMap();
 export function crosse(gun) {
   if (!gun || gun.essaim) return null;   const d = Math.max(6, Math.round((gun.damage ?? 10) * (gun.pellets ?? 1) * 0.3)); let c = CROSSE.get(gun);
   if (!c || c.damage !== d) {
-    const nom = gun.id === 'kunai' ? 'Coup de kunaÃ¯' : gun.harpon ? 'Coup de harpon' : gun.javelot ? 'Coup de javelot' : gun.boomerang ? 'Coup de boomerang' : gun.model === 'bow' && !gun.magSize ? "Coup d'arc" : 'Coup de crosse';
+    const nom = gun.id === 'kunai' ? 'Coup de kunaÃ¯' : gun.harpon ? 'Coup de harpon' : gun.javelot ? 'Coup de javelot' : gun.boomerang ? 'Coup de boomerang' : gun.balise ? 'Coup de balise' : gun.model === 'bow' && !gun.magSize ? "Coup d'arc" : 'Coup de crosse';
     CROSSE.set(gun, c = { id: gun.id, uid: `c${gun.uid}`, kind: 'melee', name: nom, baseName: nom, crosse: true, hands: gun.hands ?? 2, model: gun.model, color: gun.color, sprite: gun.sprite, spriteTurn: gun.spriteTurn, spriteScale: gun.spriteScale, level: gun.level,
       damage: d, range: 1.7, arc: Math.PI * 0.8, cooldown: 0.55, swingTime: 0.24, hitAt: 0.4, knockback: 15, hitstop: 0.05, shake: 0.12, moveSlow: 0.6, adapt: true, safe: true, noise: 2, bonusSlots: [], combo: null });
   }
@@ -128931,9 +129107,11 @@ import { spriteURL } from '../sprites.js';
 import { rarityOf } from '../data/rarities.js';
 import { pico } from '../data/icones.js';
 import { bulle } from '../bulle.js';
+import { cellules } from '../laser/charge.js';
 
 export const ARMES = [
-  { id: 'laser', rarete: 'legendaire', prix: 15000, dit: 'Un rayon, tout de suite au bout : il traverse tous les ennemis et s\'arrÃªte au premier mur. Une batterie chargÃ©e glissÃ©e dans la crosse remplit ses quatre cellules, puis elle grille.' },
+  { id: 'laser', rarete: 'legendaire', prix: 15000, dit: 'Un rayon, tout de suite au bout : il traverse tous les ennemis et s\'arrÃªte au premier mur. Une batterie chargÃ©e glissÃ©e dans la crosse remplit ses quatre cellules, puis elle grille.', degats: 'Par tir, Ã  chacun de ceux qu\'il traverse.', batterie: 'Une batterie chargÃ©e : quatre tirs.' },
+  { id: 'balise', rarete: 'legendaire', prix: 12000, dit: 'Tu la lances, elle se dÃ©plie et tire toute seule sur les ennemis qu\'elle voit. Pendant ce temps, tu as les mains libres.', degats: 'Ã€ chacun de ses tirs, deux ou trois par seconde.', batterie: 'Une batterie chargÃ©e : trente tirs.' },
 ];
 const partout = (g) => [...Object.values(g.player.equipment), ...g.player.inventory, ...(g.town?.chest ?? [])];
 export const aLui = (g, id) => partout(g).some((it) => it?.id === id);
@@ -128962,7 +129140,7 @@ export const onglet = {
     const carte = (A) => {
       const w = WEAPONS[A.id], it = fabrique(g, A), eu = aLui(g, A.id), bas = !pret(g) ? '<span class="nv-fait" style="color:var(--dim)">Il lui faut son atelier</span>' : eu ? '<span class="nv-fait">Ã€ toi</span>' : g.purse.gold >= A.prix && !libre(g.player.equipment, it) && plein(g.player) ? '<span class="nv-fait" style="color:var(--bad)">Ton sac est plein</span>' : F.bouton(A.prix, 'arme', A.id);
       return `<article class="nv-carte${F.neuf === A.id ? ' neuve' : ''}" ${bulle(`${A.dit}<small>LivrÃ© avec une batterie dedans.</small>${eu ? '' : F.manque(A.prix)}`, w.name)}>${im(spriteURL(w.sprite))}<h4 style="color:${rarityOf(it).color}">${w.name}<small>Nv ${it.level}</small></h4>
-        <div class="nv-faits"><span ${bulle('Par tir, Ã  chacun de ceux qu\'il traverse.', 'DÃ©gÃ¢ts')}>${pico('epee')}${it.damage}</span>${w.pile ? `<span ${bulle('Une batterie chargÃ©e : quatre tirs.', 'Batterie')}>${im(resIcon(w.pile))}${pico('droite')}<i class="nv-cel">${'<i></i>'.repeat(w.magSize)}</i></span>` : ''}</div>${bas}</article>`;
+        <div class="nv-faits"><span ${bulle(A.degats, 'DÃ©gÃ¢ts')}>${pico('epee')}${it.damage}</span>${w.pile ? `<span ${bulle(A.batterie, 'Batterie')}>${im(resIcon(w.pile))}${pico('droite')}<i class="nv-cel">${`<i${w.teintes ? ` style="background:linear-gradient(${w.teintes[2]} 0 6px,${w.teintes[1]} 6px 16px,${w.teintes[3]} 16px)"` : ''}></i>`.repeat(cellules(w))}</i></span>` : ''}</div>${bas}</article>`;
     };
     return `<div class="nv-cartes armes" style="flex:1">${ARMES.map(carte).join('')}</div><section class="nv-ligne nv-piles"><span class="${n ? '' : 'zero'}" ${bulle('PrÃªtes Ã  servir. La foudre de la CitÃ© de l\'Orage en charge, la Bobine de la ville aussi.', BATTERIES.batterie_pleine.name)}>${im(resIcon('batterie_pleine'))}${n}</span><span class="${v ? '' : 'zero'}" ${bulle(BATTERIES.batterie.desc, BATTERIES.batterie.name)}>${im(resIcon('batterie'))}${v}<small>/${MAX_BATTERIES}</small></span><i></i>${max ? '<span class="nv-fait">Au maximum</span>' : F.bouton(PRIX_BATTERIE, 'batterie', '', im(resIcon('batterie')))}</section>`;
   },
@@ -129227,6 +129405,7 @@ export const ESSAIS = {
   bati: { label: 'Atelier construit', nova: 2 },
   tout: { label: 'Tout amÃ©liorÃ©, deux combinaisons, tÃ©lÃ©phone de poche', nova: 2, tout: true },
   laser: { label: 'Pistolet laser en main et douze batteries chargÃ©es', arme: 'laser' },
+  balise: { label: 'Balise sentinelle en main et douze batteries chargÃ©es', arme: 'balise' },
 };
 export function essaie(k) {
   const E = ESSAIS[k]; if (!E) return; const g = window.game;
@@ -141530,7 +141709,7 @@ import { main as harpon } from './harpon.js';
 import * as javelots from './javelots.js'; import * as eventails from './eventails.js'; 
 import { main as boomerang } from './boomerang.js'; import { frappePerche, gestePerche, relancePerche } from './perche.js'; 
 import * as degaine from './degaine.js'; 
-import * as pile from './laser/charge.js'; 
+import * as pile from './laser/charge.js'; import * as balise from './balise.js'; 
 import { coupDeFeu, estFeu, vide } from './guerre/tirs.js'; 
 
 const anyDown = (input, ...codes) => codes.some((c) => input.down(c));
@@ -142271,6 +142450,7 @@ export class Player {
       } else if (bow?.essaim) { essaim(this); 
       } else if (bow?.harpon) { harpon(this, bow, input); 
       } else if (bow?.javelot && javelots.main(this, bow, input)) { 
+      } else if (bow?.balise && balise.main(this, bow, input)) { 
       } else if (bow?.magSize) {
         this.updateMagazine(bow, input, dt);   
       } else if (input.mouse.right && bow && this.attackCd <= 0 && this.swingT < 0) {
@@ -142371,7 +142551,7 @@ export class Player {
     if (this.swingT >= 0 || this.plunge || this.leap) this.showWeapon(this.swingWeapon);
     else this.showWeapon((!this.lightBlade && !this.fists && degaine.montree(this)) || (this.drawT >= 0 || this.showRangedT > 0 || this.reloadT >= 0 || this.scoping ? ranged : ((lame(melee) && this.equipment.gauche && this.tient(this.lightBlade?.scepter) ? null : this.lightBlade?.item) ?? this.fists?.item ?? melee ?? ranged))); 
 
-    if (this.weaponModel) this.weaponModel.visible = !this.thrown && !(this.harpon?.dehors && this.shownWeapon?.harpon) && !(this.shownWeapon?.javelot && this.javelots?.vide) && !(this.boomerang?.dehors && this.shownWeapon?.boomerang); 
+    if (this.weaponModel) this.weaponModel.visible = !this.thrown && !(this.harpon?.dehors && this.shownWeapon?.harpon) && !(this.shownWeapon?.javelot && this.javelots?.vide) && !(this.boomerang?.dehors && this.shownWeapon?.boomerang) && !(this.shownWeapon?.balise && balise.dehors(this)); 
     
     this.comboResetT -= dt;
     const spinning = this.swingT >= 0 && (this.swingStep?.type === 'whirl' || this.swingStep?.type === 'spin');
@@ -183930,7 +184110,7 @@ Noter ici CHAQUE asset externe : source, auteur, licence, date d'ajout.
 | Temple sous le Sable : dÃ©cor (`src/zones/temple.js`, `src/zones/temple-outils.js`), fresque et signes (`src/temple/`), gardiens (`src/mobs/temple.js`), icÃ´nes de l'Idole du DÃ©voreur et du scarabÃ©e d'or (`assets/artefacts/idole_devoreur.png`, `idole_socle.png`, `scarabee_or.png` ; `tools/artefact_idole.mjs`), bruits (`assets/bruits/temple.mp3` ; `tools/bruits/temple.py`), musique (`src/musicTemple.js`) | crÃ©Ã©s pour ce projet (par le code et par script) | â€” | propriÃ©tÃ© du projet, libre d'usage | 26/12/2026 | Niveau 3, Ã©tage secret. Les douze signes sont inventÃ©s pour le jeu. Musique originale, mÃªmes instruments CC0 que les autres |
 | Nova (`assets/citadins/frames/nova_*` ; `tools/make_citadins.py`), son atelier et les deux combinaisons (`src/nova/`), bruits (`assets/bruits/nova.mp3` ; `tools/bruits/nova.py`) | crÃ©Ã©s pour ce projet, par le code | â€” | propriÃ©tÃ© du projet, libre d'usage | 26/12/2026 | Lobby, aprÃ¨s le DÃ©miurge |
 | Croupier, croupiÃ¨re et gÃ©rante du casino (`assets/citadins/frames/croupier_*`, `croupiere_*`, `gerante_*` ; `tools/croupiers.mjs`) | tirÃ©s du commis et de la bourgeoise du jeu, eux-mÃªmes dans le style et les couleurs du pack 0x72 | â€” | propriÃ©tÃ© du projet, libre d'usage | 31/12/2026 | Le casino |
-| Le casino (`src/casino/`), les Ã©checs (`src/echecs/`), le pistolet laser (`assets/armes/weapon_laser*.png`, `assets/armes/laser/` ; `tools/laser.mjs`) | crÃ©Ã©s pour ce projet, par le code, pixel par pixel | â€” | propriÃ©tÃ© du projet, libre d'usage | 31/12/2026 | Ville, armes |
+| Le casino (`src/casino/`), les Ã©checs (`src/echecs/`), le pistolet laser (`assets/armes/weapon_laser*.png`, `assets/armes/laser/` ; `tools/laser.mjs`), la balise sentinelle (`assets/armes/weapon_balise*.png`, `assets/armes/balise/` ; `tools/balise.mjs`) | crÃ©Ã©s pour ce projet, par le code, pixel par pixel | â€” | propriÃ©tÃ© du projet, libre d'usage | 31/12/2026 | Ville, armes |
 | ArtÃ©facts de feu : icÃ´nes et objets (`assets/artefacts/coeur_brasier*`, `couronne_cendres*`, `lance_ignee*` ; `tools/artefact_feu.mjs`), effets (`src/artefacts/feu*.js`), bruits (`assets/bruits/artefeu.mp3` ; `tools/bruits/artefeu.py`) | crÃ©Ã©s pour ce projet, par le code ; les bruits reprennent deux tonnerres CC0 dÃ©jÃ  crÃ©ditÃ©s (`assets/orchestre/perc`) | â€” | propriÃ©tÃ© du projet, libre d'usage | 26/12/2026 | Niveau secret du volcan |
 | ArtÃ©facts d'eau : icÃ´nes et objets (`assets/artefacts/conque_large*`, `trident_abysses*`, `perle_leviathan*` ; `tools/artefact_eau.mjs`), effets et LÃ©viathan (`src/artefacts/eau*.js`), bruits (`assets/bruits/arteau.mp3` ; `tools/bruits/arteau.py`) | crÃ©Ã©s pour ce projet, par le code ; les bruits reprennent deux tonnerres et un gong CC0 dÃ©jÃ  crÃ©ditÃ©s (`assets/orchestre/perc`) | â€” | propriÃ©tÃ© du projet, libre d'usage | 26/12/2026 | TrÃ©sors du fond, niveau 4 |
 | La falaise aux tÃªtes : roche et tÃªtes des boss (`assets/lobby/roche.png`, `tetes.png` ; `tools/falaise/`), les tailleurs de pierre (`assets/citadins/frames/tailleur_*`, `tailleuse_*`), bruits (`assets/bruits/falaise.mp3` ; `tools/bruits/falaise.py`) | crÃ©Ã©s pour ce projet, par le code ; les tÃªtes sont celles des boss du jeu | â€” | propriÃ©tÃ© du projet, libre d'usage | 28/12/2026 | La ville |
@@ -187178,6 +187358,13 @@ CÏĞÃ*Lƒİ0š‰îÎRl‚–2qàÓ1ckFÌU¦n~uÏ ñgƒÌ˜„x¥ß}´e•Ã a<
    IHDR      -   ´À«æ  ‹IDATxœí—=NA…÷$­4t©§ âTÔ#N@µGØ’#ì(((R ª(¢ 3²¯^ÌüìÌìt±ô´J¤¼ÏöÌ']wŠÜèûXÍÌiëDM@l8¹+Q3B6·m@âUry~'÷£§áFT]Í?Vˆš³|•arI(l5Ğª¤Æ´!hn³Â¶±†¢ë—èkÜ¤ÍC [BÔ\¬bs_5ÀPş>«=©j´]ª( 'ğh‘…Ÿ‰.D^HNö"€ƒùj 4Oj³gE×¡${Ş5l¬ÏÕÍù…Âç*€æDGŸWë½škD_²¦”T‘½5İEÉ£¢t-p¬F·jiGoòï@?Ó™¨ÉY¤æA@©y wËúÎ¢ê3÷­£é•ÈİŠM´Ä¶EÍœÉ! fm±€E·
 ™9¾GQèü_t/êÌÍn‰sÛ/ºÙÙv°Ğ8{¿£¹/ÓªÛµ5¯Ê4f¾ª1š[H³™§ğÅ¨d >»Gn¿    IEND®B`‚‰PNG
 
+   IHDR         )B   ‹IDATxÚc`@JJJÿ‘1> RğåãŒS6Å |şÌLMÈŠ¥P0H†&˜tÅÈš°Ú3‡Åäà÷Ç‡6­ÿÿE1ˆ7¤@’úIGş÷_øÆ 6A …ÿ¿ c¯s@îí›¼ cõL1L¦]CL9Y Ë¡hÂç7 _4ÑÚÉäô~    IEND®B`‚‰PNG
+
+   IHDR         íÈŸ   ¥IDATxÚc`@JJJÿ±a| ¤àËÇøü™#¸5ãÒÓˆU3²&)¬«f˜F\š5ch	Ò“ƒİ¹0ç`ÃX5¡GÅ‡6­ÿÿE1ˆM0J@’}“`Å5ê'ùßá?
+‰­ñÿ—`L²F¢mI€B„ÑıÇÈ’Èš‘ÅP4£âÒˆ¡&€ì¬6 ‰£ØŠ+1`Ñ THcTÀV‹X    IEND®B`‚‰PNG
+
+   IHDR         íÈŸ   ¤IDATxÚc`@JJJÿ±a| ¤àËÇøü™#¸5ãÒÓˆU3²&)¬«f˜F\š5ch	Ò“ƒİ¹0ç`ÃX5¡GÅŠ$ƒÿºÀÄ&% É¾É°b‚­¬Üş‡…¥ `Ñµ´LÀ˜dDÛ’ …£û&5*%‘5#‹¡hFÄ¥C3L ÙXm@G±WbÀ&¢ÌL‚oÓÑ    IEND®B`‚‰PNG
+
    IHDR         B›Ì%   JIDATxÚc`@JJJÿA˜ IÌR cE -ÛüÏÍ¯c«¢Y6ÿK\õ°[Izé(áV@CˆöLŞÀB— dP„£gG¬    IEND®B`‚‰PNG
 
    IHDR      	   Sm.   aIDATxÚc````PRRú3À$Ïœ¿ñ_OßâÿŒYËÀ4ŒV"`è4\HH„óëÀØÛ7Õ`•–c(€éBÖ·æP/%°nˆád7`5W8  À¼2¹(    IEND®B`‚‰PNG
@@ -187220,6 +187407,16 @@ TS‡xäMr‡ÇË4kx3$%¹™ÙdÃ=sçÎÂÖjçòÉ²ŒXÉÌé÷èû™’€°a¹h{Ú}şC6[æWAˆˆ	\"ÒJaj®Wè!Š‘
 # m@fºs_    IEND®B`‚‰PNG
 
    IHDR         ;mGú   ¼IDATxÚc`À”””şƒ0© ¦„?½ùÆ$†¬qVÃ8F6Œ(5§x,cdÃp„n L³©j#†Ó dC`ŠŸÜù79œ`j1	 »¤f6[±°}É3`¶{ÛTü¯ÏÜA8vğ‚lĞÍ#ÿI3Y1ˆ2DD@¿A¸A6 †‰6—K@tˆCqŞBW3F>Ø‚Ñú*Ä¹ˆP!Ê b2+Ì J ,Œ 4åAõ£¶"    IEND®B`‚‰PNG
+
+   IHDR         H¾ä   âIDATxÚ½•±
+Â0†óN’ÑEgÄAœœ}G|>ŠHA£c…Î\àà§Ş5š¤>(Iï¾&×k‹ï=Y¸’C’vÏÆ¤˜8&Bî·:OŒ²Ét1ˆ™ÕfGIÇ/BM°¼¶œááT©ğƒpŒ)µ„Ô¼(€RÜ¡…ÄªRäİ¡$‰ÕPîËª!¶&´@Q±^l÷3¢Ë:À×LQ
+‡jS\6ßÖãƒ>àùQ„" îE(µùf‡YRI kÕë˜üò ¨ßS(×Ö0&Y¦­iog–Ô:šØWã—Ÿò¼_cnm.ÁD    IEND®B`‚‰PNG
+
+   IHDR   
+   
+   2Ï½   sIDATxÚc`@JJJÿ‘16 ’øòñ
+ÆPŒMŸ?s¡Y‘”‚
+)„+†)DW„¬®ğC›Öÿÿ‡¢ÀÄFÆa19… ]úIGş÷_ø‚Abp…0w‚ƒ$ÿ9 Æ 6Š"dŸƒ$1Ş°Äà y¢³«ÙM7    IEND®B`‚‰PNG
 
    IHDR         ‰   ÂIDATxÚc`€%%¥ÿ0Ì@) òÿÛ0şøä eÃ„Ér5H1HóµƒSà˜bÃAŠVöÄ€1ÌĞ#¡Z'h(ºÁ0Cq¹œh×"ŒìjdƒãgYıŸs:ˆøğ…\“ì€b0È óÒÄe0²a ú@—yI¤	fÌP˜
 3DO7 c²„šl#7Œf^W‚?Õ„Fäş§hÁq——õF‘è†Rl¾j ™z9g{Õ‚    IEND®B`‚‰PNG
