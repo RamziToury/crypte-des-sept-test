@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2026-12-31-7cf6';</script>
+  <script>window.VERSION_JEU = '2026-12-31-2f15';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -143512,6 +143512,9 @@ export class Player {
       const haut = this.plunge?.peakY ?? null; if (this.plunge) this.landPlunge();
       else this.onLand(-fallSpeed);
       g.bottes?.atterrit(-fallSpeed, haut); 
+    }
+    if (this.plunge && !(this.plunge.poise > 0)) { 
+      const q = this.plunge; if (this.pos.y < (q.bas ?? Infinity) - 0.02) { q.bas = this.pos.y; q.bloc = 0; } else if ((q.bloc = (q.bloc ?? 0) + dt) > 0.6) this.landPlunge();
     }
 
     if (this.alpha) this.updateAlpha(dt);
