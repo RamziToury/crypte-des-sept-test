@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2026-12-31-4ae4';</script>
+  <script>window.VERSION_JEU = '2026-12-31-cb5f';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -13831,35 +13831,40 @@ function essai(P, M, coup) {
   const perdue = !E.bille(0).on; return { premier, suite, perdue, r, propre: !perdue && P.permises(P.tour, M).includes(premier) && suite };
 }
 
-export function* cherche(P, niveau = 1) {
-  const N = NIVEAUX[niveau] ?? NIVEAUX[1], M = new Monde(); M.muet = true; M.copie(P.M); const moi = P.tour; let pose = null, blanche = M.bille(0);
-  if (P.casse) { 
-    const z = (0.12 + Math.random() * 0.2) * LB * (Math.random() < 0.5 ? 1 : -1), o = M.bille(P.jeu === '9' ? 1 : M.b.reduce((a, b) => (b.n && b.on && b.x < a.x ? b : a), { x: 9 }).n); return tremble(N, { angle: Math.atan2(o.z - z, o.x - LIGNE), force: 5.4 + niveau * 0.75, a: 0, b: niveau ? 0.12 : 0, pente: 0, annonce: null, pose: [LIGNE, z], chance: 1 });
-  }
-  const L = P.permises(moi, M);
-  if (P.main) { 
-    let mieux = null; for (const n of L) { const t = M.bille(n); for (const p of POCHES) { const dx = p.vx - t.x, dz = p.vz - t.z, d = Math.hypot(dx, dz), a = Math.atan2(dz, dx); if (!couloir(M, t.x, t.z, p.vx, p.vz, n, 0, 1.95 * RB)) continue;
-      for (const w of [0.1, -0.1, 0.35, -0.35, 0.6, -0.6]) for (const l of [0.22, 0.34, 0.14]) { const x = t.x - dx / d * 2 * RB - Math.cos(a + w) * l, z = t.z - dz / d * 2 * RB - Math.sin(a + w) * l; if (!P.peutPoser(x, z)) continue; const c = directs(M, [n], x, z).find((q) => q.p === p.n); if (c && (!mieux || c.marge > mieux.m)) mieux = { m: c.marge, x, z }; } } yield 0; }
-    pose = mieux ? [mieux.x, mieux.z] : null; if (!pose) for (let k = 0; k < 60 && !pose; k++) { const x = (Math.random() - 0.5) * 1.8 * LA * 0.9, z = (Math.random() - 0.5) * 1.8 * LB * 0.9; if (P.peutPoser(x, z)) pose = [x, z]; } if (pose) { blanche.on = true; blanche.x = pose[0]; blanche.z = pose[1]; }
-  }
+
+function* meilleur(P, M, L, blanche, N) {
   let best = null;
   for (const c of directs(M, L, blanche.x, blanche.z).slice(0, N.essais)) {
     const f0 = dose(c), pc = chance(c.marge, N);
     for (const m of N.forces) for (const [a, b] of N.effets) {
       const coup = { force: borne((f0 + 0.12 + 0.35 * c.e) * m, FORCE[0], FORCE[1] * 0.8), a, b, pente: 0.03 }; coup.angle = ajuste(M, c, coup); const r = essai(P, M, coup); yield 1; if (!r || !r.propre) continue;
-      const dedans = r.r.some((e) => e.a === c.n && e.p === c.p); if (!dedans) continue; if (P.jeu === '8' && r.r.some((e) => e.a === 8) && c.n !== 8) continue;
-      let v = pc * 100; if (P.jeu === '8' && c.n === 8 || P.jeu === '9' && r.r.some((e) => e.a === 9)) v += 60; else if (N.suite) { const reste = L.filter((n) => E.bille(n)?.on), suivant = P.jeu === '9' ? P.restent(E).slice(0, 1).map(() => Math.min(...P.restent(E))) : reste.length ? reste : [8], o = E.bille(0), s = directs(E, suivant.filter((n) => E.bille(n)?.on), o.x, o.z)[0]; v += N.suite * 45 * (s ? chance(s.marge, N) : 0); }
-      v -= Math.abs(a) * 4 + Math.abs(b) * 2 + (m - 1) * 3; if (!best || v > best.v) best = { v, chance: pc, ...coup, annonce: c.p };
+      const dedans = r.r.some((e) => e.a === c.n && e.p === c.p); if (!dedans || c.n !== 8 && r.r.some((e) => e.a === 8)) continue;
+      let v = pc * 100; if (c.n === 8) v += 60; else if (N.suite) { const reste = L.filter((n) => E.bille(n)?.on), o = E.bille(0), s = directs(E, reste.length ? reste : [8], o.x, o.z)[0]; v += N.suite * 45 * (s ? chance(s.marge, N) : 0); }
+      v -= Math.abs(a) * 4 + Math.abs(b) * 2 + (m - 1) * 3; if (!best || v > best.v) best = { v, chance: pc, ...coup };
     }
   }
+  return best;
+}
+
+export function* cherche(P, niveau = 1) {
+  const N = NIVEAUX[niveau] ?? NIVEAUX[1], M = new Monde(); M.muet = true; M.copie(P.M); const moi = P.tour; let pose = null, blanche = M.bille(0);
+  if (P.casse) { 
+    const z = (0.12 + Math.random() * 0.2) * LB * (Math.random() < 0.5 ? 1 : -1), o = M.b.reduce((a, b) => (b.n && b.on && b.x < a.x ? b : a), { x: 9 }); return tremble(N, { angle: Math.atan2(o.z - z, o.x - LIGNE), force: 5.4 + niveau * 0.75, a: 0, b: niveau ? 0.12 : 0, pente: 0, pose: [LIGNE, z], chance: 1 });
+  }
+  const L = P.permises(moi, M);
+  
+  const derriere = () => { let m = null, q = null; for (let i = 0; i < 3; i++) for (let k = -5; k <= 5; k++) { const x = LIGNE - i * (LA + LIGNE - 2 * RB) / 2.2, z = k * (LB - 2 * RB) / 5; if (!P.M.libre(x, z, 0, 0.0005)) continue; q ??= [x, z]; const c = directs(M, L, x, z)[0]; if (c && (!m || c.marge > m.m)) m = { m: c.marge, p: [x, z] }; } return m?.p ?? q; }, met = (p) => { if (p) { blanche.on = true; [blanche.x, blanche.z] = p; } };
+  if (P.main) met(pose = derriere());
+  let best = yield* meilleur(P, M, L, blanche, N);
+  if (P.choix && !(best?.chance > 0.5)) { const ici = [blanche.x, blanche.z], la = derriere(); yield 0; if (la) { met(la); const b = yield* meilleur(P, M, L, blanche, N); if (b && (!best || b.v > best.v)) { best = b; pose = la; } else met(ici); } } 
   if (best && best.chance >= N.tente) return tremble(N, { ...best, pose });
   
   let garde = null; const lui = 1 - moi, base = [], tour = N.defense; for (const n of L) { const t = M.bille(n), a = Math.atan2(t.z - blanche.z, t.x - blanche.x), d = Math.hypot(t.x - blanche.x, t.z - blanche.z), w = Math.asin(Math.min(0.9, 2 * RB / Math.max(d, 2.05 * RB))); for (const k of [0, 0.5, -0.5, 0.85, -0.85]) base.push(a + w * k); }
   for (let k = 0; k < tour; k++) {
-    const coup = { angle: k < base.length ? base[k] : Math.random() * Math.PI * 2, force: [1.3, 2, 3][k % 3], a: 0, b: 0, pente: 0.03 }, r = essai(P, M, coup); yield 2; if (!r || !r.propre || P.jeu === '8' && r.r.some((e) => e.a === 8)) continue;
-    const o = E.bille(0), Q = P.jeu === '9' ? [Math.min(...P.restent(E))] : (() => { const S = P.siennes(lui, E); return S.length ? S : [8]; })(), s = directs(E, Q.filter((n) => E.bille(n)?.on), o.x, o.z)[0], v = -(s ? s.marge : 0) - (niveau ? 0 : Math.random() * 0.02); if (!garde || v > garde.v) garde = { v, chance: 0, ...coup, annonce: null }; if (!niveau && garde && k > 6) break;
+    const coup = { angle: k < base.length ? base[k] : Math.random() * Math.PI * 2, force: [1.3, 2, 3][k % 3], a: 0, b: 0, pente: 0.03 }, r = essai(P, M, coup); yield 2; if (!r || !r.propre || r.r.some((e) => e.a === 8)) continue;
+    const o = E.bille(0), Q = (() => { const S = P.siennes(lui, E); return S.length ? S : [8]; })(), s = directs(E, Q.filter((n) => E.bille(n)?.on), o.x, o.z)[0], v = -(s ? s.marge : 0) - (niveau ? 0 : Math.random() * 0.02); if (!garde || v > garde.v) garde = { v, chance: 0, ...coup }; if (!niveau && garde && k > 6) break;
   }
-  if (garde) return tremble(N, { ...garde, pose }); if (best) return tremble(N, { ...best, pose }); const n = L[0] ?? P.restent()[0], t = M.bille(n); return tremble(N, { angle: t ? Math.atan2(t.z - blanche.z, t.x - blanche.x) : 0, force: 2.2, a: 0, b: 0, pente: 0.03, annonce: null, pose, chance: 0 });
+  if (garde) return tremble(N, { ...garde, pose }); if (best) return tremble(N, { ...best, pose }); const n = L[0] ?? P.restent()[0], t = M.bille(n); return tremble(N, { angle: t ? Math.atan2(t.z - blanche.z, t.x - blanche.x) : 0, force: 2.2, a: 0, b: 0, pente: 0.03, pose, chance: 0 });
 }
 function tremble(N, c) { return { ...c, vrai: c.angle, angle: c.angle + gauss() * N.vise, force: borne(c.force * (1 + gauss() * N.dose), FORCE[0], FORCE[1]), a: borne(c.a + gauss() * N.effet, -0.5, 0.5), b: borne(c.b + gauss() * N.effet, -0.5, 0.5) }; }
 export function pense(P, niveau) { const g = cherche(P, niveau); for (;;) { const r = g.next(); if (r.done) return r.value; } } 
@@ -13873,12 +13878,12 @@ import { ECH, TABLE, RM } from './salle.js';
 
 const { tex, px, lit, flatCol } = KIT, CEL = 32, MAXN = 30, H = TABLE.y, TABLE_X = LA * ECH + 0.12, TABLE_Z = LB * ECH + 0.12;
 const rgb = (h) => (0xff000000 | (parseInt(h.slice(5, 7), 16) << 16) | (parseInt(h.slice(3, 5), 16) << 8) | parseInt(h.slice(1, 3), 16)) >>> 0;
+
 export const TEINTES = { 
-  0: ['#fbf6e4', '#e9e0c6', '#b0a386'], 1: ['#ffe070', '#e4b02c', '#a4701c'], 2: ['#6090e0', '#3058b4', '#1c3474'], 3: ['#f07060', '#c43a30', '#7e2220'], 4: ['#a878d8', '#7040a0', '#44246a'], 5: ['#ffa858', '#e07c28', '#984a14'], 6: ['#62d08a', '#2a9454', '#135a34'], 7: ['#b85848', '#822c28', '#521818'], 8: ['#5c5c6a', '#2c2c36', '#16161c'],
-};
+  0: ['#fbf6e4', '#e9e0c6', '#b0a386'], rouge: ['#ff6a54', '#d42a20', '#8a1714'], jaune: ['#fff08a', '#ffcb2a', '#c08418'], 8: ['#5c5c6a', '#2c2c36', '#16161c'],
+}, teinte = (n) => (n === 8 || !n ? n : n < 8 ? 'rouge' : 'jaune');
 const IVOIRE = TEINTES[0].map(rgb), COUL = Object.fromEntries(Object.entries(TEINTES).map(([n, t]) => [n, t.map(rgb)])), NOIR = rgb('#222222'), ECLAT = rgb('#fffdf4'), ROUGE = rgb('#c8342c'), ENCRE = rgb('#22222a');
-const CHIFFRES = ['111101101101111', '010110010010111', '111001111100111', '111001011001111', '101101111001001', '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111'];
-const NUMS = Array.from({ length: 16 }, (_, n) => { const L = [...String(n)], w = n > 9 ? 5 : 3, g = Array.from({ length: 5 }, () => Array(w).fill(0)); if (n > 9) { for (let y = 0; y < 5; y++) { g[y][0] = 1; for (let x = 0; x < 3; x++) g[y][x + 2] = +CHIFFRES[L[1]][y * 3 + x]; } } else for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) g[y][x] = +CHIFFRES[n][y * 3 + x]; return { w, g }; });
+const HUIT = ['111', '101', '111', '101', '111'];
 
 
 const LU = new THREE.Vector3(0.22, 1, 0.16).normalize();
@@ -13886,15 +13891,16 @@ export function peint(T, large, o0, n, q, N, rx, ry, rz, ux, uy, uz, fx, fy, fz)
   const [x, y, z, w] = q, A = [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)], B = [2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)], C = [2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)]; 
   const a1 = A[0] * rx + A[1] * ry + A[2] * rz, a2 = A[0] * ux + A[1] * uy + A[2] * uz, a3 = A[0] * fx + A[1] * fy + A[2] * fz, b1 = B[0] * rx + B[1] * ry + B[2] * rz, b2 = B[0] * ux + B[1] * uy + B[2] * uz, b3 = B[0] * fx + B[1] * fy + B[2] * fz, c1 = C[0] * rx + C[1] * ry + C[2] * rz, c2 = C[0] * ux + C[1] * uy + C[2] * uz, c3 = C[0] * fx + C[1] * fy + C[2] * fz;
   const l1 = LU.x * rx + LU.y * ry + LU.z * rz, l2 = LU.x * ux + LU.y * uy + LU.z * uz, l3 = LU.x * fx + LU.y * fy + LU.z * fz, hl = 1 / Math.sqrt(l1 * l1 + l2 * l2 + (l3 + 1) ** 2), h1 = l1 * hl, h2 = l2 * hl, h3 = (l3 + 1) * hl;
-  const k = n > 8 ? n - 8 : n, F = COUL[k], raye = n > 8, bord = N >= 11 ? (1 - 2.1 / N) ** 2 : 2, pas = Math.max(0.115, 2 / N), num = NUMS[n], disque = N < 13 ? 0.34 : 0.45, eclat = N > 18 ? 0.978 : 0.965;
+  const F = COUL[teinte(n)], bord = N >= 11 ? (1 - 2.1 / N) ** 2 : 2, pas = Math.max(0.115, 2 / N), disque = N < 13 ? 0.34 : 0.45, eclat = N > 18 ? 0.978 : 0.965;
   for (let j = 0; j < N; j++) {
     const v = (2 * j + 1) / N - 1; for (let i = 0; i < N; i++) {
       const s = (2 * i + 1) / N - 1, d = s * s + v * v, o = o0 + j * large + i; if (d > 1) { T[o] = 0; continue; } if (d > bord) { T[o] = NOIR; continue; }
       const m = Math.sqrt(1 - d), X = a1 * s + a2 * v + a3 * m, Y = b1 * s + b2 * v + b3 * m, Z = c1 * s + c2 * v + c3 * m, li = l1 * s + l2 * v + l3 * m, t = li > 0.74 ? 0 : li > 0.16 ? 1 : 2; let c;
       if (n === 0) { const e = 0.968; c = Math.abs(X) > e || Math.abs(Y) > e || Math.abs(Z) > e ? ROUGE : IVOIRE[t]; }
+      else if (n !== 8) { const e = 0.968; c = Math.abs(X) > e || Math.abs(Y) > e || Math.abs(Z) > e ? F[2] : F[t]; }
       else {
-        c = raye && Math.abs(Y) > 0.56 ? IVOIRE[t] : F[t]; const e = Y * Y + Z * Z;
-        if (e < disque * disque) { c = IVOIRE[t]; if (N < 13) { if (e < 0.02) c = ENCRE; } else { const p = Math.floor(((X > 0 ? -Z : Z) / pas) + num.w / 2), r = Math.floor(2.5 - Y / pas); if (r >= 0 && r < 5 && p >= 0 && p < num.w && num.g[r][p]) c = ENCRE; } }
+        c = F[t]; const e = Y * Y + Z * Z;
+        if (e < disque * disque) { c = IVOIRE[t]; if (N < 13) { if (e < 0.02) c = ENCRE; } else { const p = Math.floor(((X > 0 ? -Z : Z) / pas) + 1.5), r = Math.floor(2.5 - Y / pas); if (HUIT[r]?.[p] === '1') c = ENCRE; } }
       }
       if (N > 8 && s * h1 + v * h2 + m * h3 > eclat) c = ECLAT; T[o] = c;
     }
@@ -13907,10 +13913,10 @@ export function tourneAuHasard(M) { for (const o of M.b) { const t = Math.random
 
 const IMG = {};
 export function imageBille(n, N = 14) {
-  if (IMG[n]) return IMG[n]; const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), d = g.createImageData(N, N), T = new Uint32Array(d.data.buffer), S = Math.SQRT1_2; peint(T, N, 0, n, [0, -S, 0, S], N, 1, 0, 0, 0, -1, 0, 0, 0, 1);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (T[y * N + x] === ECLAT) T[y * N + x] = n ? COUL[n > 8 ? n - 8 : n][0] : IVOIRE[0]; 
+  if (IMG[n]) return IMG[n]; const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), d = g.createImageData(N, N), T = new Uint32Array(d.data.buffer), S = Math.SQRT1_2; peint(T, N, 0, n, n && n !== 8 ? [0.35, 0.2, 0.1, 0.91] : [0, -S, 0, S], N, 1, 0, 0, 0, -1, 0, 0, 0, 1);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (T[y * N + x] === ECLAT) T[y * N + x] = COUL[teinte(n)][0]; 
   if (n === 8) for (let k = 0; k < T.length; k++) if (T[k] === NOIR) T[k] = rgb('#8a7e9a'); 
-  g.putImageData(d, 0, 0); if (n) { const m = NUMS[n], x0 = Math.floor((N - m.w) / 2), y0 = Math.floor((N - 5) / 2); g.fillStyle = TEINTES[0][0]; g.fillRect(x0 - 1, y0 - 1, m.w + 2, 7); g.fillStyle = '#22222a'; for (let y = 0; y < 5; y++) for (let x = 0; x < m.w; x++) if (m.g[y][x]) g.fillRect(x0 + x, y0 + y, 1, 1); } return (IMG[n] = c.toDataURL());
+  g.putImageData(d, 0, 0); if (n === 8) { const x0 = Math.floor((N - 3) / 2), y0 = Math.floor((N - 5) / 2); g.fillStyle = TEINTES[0][0]; g.fillRect(x0 - 1, y0 - 1, 5, 7); g.fillStyle = '#22222a'; HUIT.forEach((l, y) => [...l].forEach((p, x) => { if (p === '1') g.fillRect(x0 + x, y0 + y, 1, 1); })); } return (IMG[n] = c.toDataURL());
 }
 
 const V = new THREE.Vector3(), R = new THREE.Vector3(), U = new THREE.Vector3(), F = new THREE.Vector3(), HAUT = new THREE.Vector3();
@@ -13997,6 +14003,7 @@ import { bulle } from '../bulle.js';
 import { ironKit } from '../ironKit.js';
 import { HABITUES, MISES, JEUX, VUES, AIDES } from './gens.js';
 import { imageBille, grandeBlanche, GB } from './dessin.js';
+import { ROUGES, JAUNES, NOIRE } from './regles.js';
 import { PENTE } from './physique.js';
 
 const el = (t, c, h = '') => { const e = document.createElement(t); e.className = c; e.innerHTML = h; return e; }, or = (n) => `<span class="bil-or">${pico('piece')}${n}</span>`;
@@ -14025,7 +14032,7 @@ export class Ecran {
     const B = this.B, C = B.choix, S = B.S, bourse = B.g.purse.gold, choix = (nom, k, h2, on, extra = '') => bouton(`${on ? 'on' : ''}`, h2, `data-bil="${nom}" data-v="${k}" ${extra}`), J = JEUX[C.jeu], libre = C.jeu === 'libre';
     const gens = HABITUES.map((o, k) => { const [g, p] = S.bilan[o.id] ?? [0, 0]; return choix('contre', k, `${tete(o.look)}<b>${o.nom}</b><small>${o.titre}</small><i>${g + p ? `${g} / ${g + p}` : ''}</i>`, C.contre === k && !libre, libre ? 'disabled' : bulle(g + p ? `${g} gagnées sur ${g + p}` : 'Jamais joué contre', o.nom)); }).join('') + choix('contre', 3, `<span class="bil-paire"><img src="${imageBille(2)}" alt=""><img src="${imageBille(11)}" alt=""></span><b>À deux</b><small>Même clavier</small>`, C.contre === 3 && !libre, libre ? 'disabled' : '');
     const mises = MISES.map((m) => { const non = B.refuse(m); return choix('mise', m, m ? or(m) : 'Rien', C.mise === m, non ? `disabled ${bulle(non, 'Mise')}` : ''); }).join('');
-    this.page.innerHTML = `<div class="bil-menu"><h2>Le billard</h2><h3>Jeu</h3><div class="bil-r">${Object.entries(JEUX).map(([k, j]) => choix('jeu', k, `<img src="${imageBille(k === 'libre' ? 0 : +k)}" alt=""><b>${j.nom}</b><small>${j.sous}</small>`, C.jeu === k)).join('')}</div>
+    this.page.innerHTML = `<div class="bil-menu"><h2>Le billard</h2><h3>Jeu</h3><div class="bil-r">${Object.entries(JEUX).map(([k, j]) => choix('jeu', k, `${k === 'libre' ? `<img src="${imageBille(0)}" alt="">` : `<span class="bil-paire">${[1, 8, 9].map((n) => `<img src="${imageBille(n)}" alt="">`).join('')}</span>`}<b>${j.nom}</b><small>${j.sous}</small>`, C.jeu === k)).join('')}</div>
       <h3>Contre</h3><div class="bil-r bil-gens">${gens}</div><h3>Mise ${or(bourse)}</h3><div class="bil-r bil-mises">${mises}</div>
       <ul>${J.regle.map((t) => `<li>${t}</li>`).join('')}</ul><div class="bil-r bil-bas">${bouton('bil-non', 'Partir <kbd>Échap</kbd>', 'data-bil="part"')}${bouton('bil-oui', 'Jouer', 'data-bil="joue"')}</div></div>`;
     (this.page.querySelector(garde || '.bil-oui') ?? this.page.querySelector('.bil-oui')).focus({ preventScroll: true });
@@ -14037,9 +14044,9 @@ export class Ecran {
   
   
   plaques() {
-    const B = this.B, P = B.P, s = [P.tour, P.groupe.join(), P.restent().join(), P.jeu, B.phase === 'fin', B.mise].join('|'); if (s === this.vu.pl) return; this.vu.pl = s; const la = new Set(P.restent()), img = (n) => `<img src="${imageBille(n)}" class="${la.has(n) ? '' : 'non'}" alt="${n}">`;
-    for (const j of [0, 1]) { const e = this.el.querySelector(`[data-j="${j}"]`), g = P.groupe[j]; e.className = `bil-j ${P.tour === j && !P.seul ? 'on' : ''} ${P.seul && j ? 'rien' : ''}`; const L = P.jeu !== '8' ? [] : !g ? [] : (g === 'pleines' ? [1, 2, 3, 4, 5, 6, 7] : [9, 10, 11, 12, 13, 14, 15]); if (g && !L.some((n) => la.has(n))) L.splice(0, 7, 8); e.innerHTML = `<b>${B.nom(j)}</b><span>${L.map(img).join('') || (P.jeu === '8' && !P.seul ? '<i>· · · · · · ·</i>' : '')}</span>`; }
-    this.el.querySelector('.bil-mi').innerHTML = (B.mise ? or(B.mise * 2) : '') + (P.jeu !== '8' ? `<span>${P.restent().sort((a, b) => a - b).slice(0, 15).map(img).join('')}</span>` : '');
+    const B = this.B, P = B.P, s = [P.tour, P.groupe.join(), P.restent().join(), P.reste, B.phase === 'fin', B.mise].join('|'); if (s === this.vu.pl) return; this.vu.pl = s; const la = new Set(P.restent()), img = (n) => `<img src="${imageBille(n)}" class="${la.has(n) ? '' : 'non'}" alt="${n}">`;
+    for (const j of [0, 1]) { const e = this.el.querySelector(`[data-j="${j}"]`), g = P.groupe[j]; e.className = `bil-j ${P.tour === j && !P.seul ? 'on' : ''} ${P.seul && j ? 'rien' : ''}`; const L = !g ? [] : [...(g === 'rouges' ? ROUGES : JAUNES)].sort((a, b) => la.has(b) - la.has(a)); if (g && !la.has(L[0])) L.splice(0, 7, NOIRE); e.innerHTML = `<b>${B.nom(j)}${P.tour === j && P.reste > 1 ? '<small>2 coups</small>' : ''}</b><span>${L.map(img).join('') || (!P.seul ? '<i>· · · · · · ·</i>' : '')}</span>`; }
+    this.el.querySelector('.bil-mi').innerHTML = (B.mise ? or(B.mise * 2) : '') + (P.seul ? `<span>${P.restent().sort((a, b) => a - b).slice(0, 15).map(img).join('')}</span>` : '');
   }
   boutons() { const B = this.B, s = `${B.vueLa}|${B.S.aide}`; if (s === this.vu.b) return; this.vu.b = s; for (const b of this.el.querySelectorAll('.bil-v')) b.classList.toggle('on', b.dataset.vue === B.vueLa); this.el.querySelector('.bil-aide span').textContent = AIDES.find((a) => a[0] === B.S.aide)[1]; }
   coup() {
@@ -14068,8 +14075,7 @@ export const PUBLIC = {
 };
 export const MISES = [0, 10, 25, 50];
 export const JEUX = {
-  8: { nom: 'La huit', sous: 'Pleines contre rayées', regle: ['Rentre tes sept billes, pleines ou rayées.', 'Puis la 8, dans la poche annoncée.', 'La 8 trop tôt : perdu.'] },
-  9: { nom: 'La neuf', sous: 'Dans l\'ordre', regle: ['Touche toujours la plus petite d\'abord.', 'Celui qui rentre la 9 gagne.', 'Une bille rentrée : tu rejoues.'] },
+  anglais: { nom: 'Billard anglais', sous: 'Rouges contre jaunes', regle: ['Rentre tes sept billes, rouges ou jaunes, puis la noire.', 'Une faute : l\'autre a deux coups.', 'La noire trop tôt : perdu.'] },
   libre: { nom: 'Entraînement', sous: 'Seul, sans règle', regle: ['Pose la blanche où tu veux.', 'Refais un coup autant de fois qu\'il faut.', 'Rien à gagner, rien à perdre.'] },
 };
 export const VUES = [['dessus', 'Dessus'], ['derriere', 'Derrière'], ['libre', 'Libre'], ['suivi', 'Suivi']], AIDES = [['complete', 'Ligne complète'], ['courte', 'Ligne courte'], ['aucune', 'Sans ligne']];
@@ -14096,7 +14102,7 @@ const FLANE = [[20.9, -4.15], [14.2, -4.95], [20.75, 0.75], [16.3, -4.95], [13.3
 const DEFAUT = { v: 1, aide: 'complete', vue: 'derriere', bilan: {}, jours: {} }, PENSE = 6; 
 
 export class Billard {
-  constructor(g) { this.g = g; this.on = false; this.phase = null; this.choix = { jeu: '8', contre: 0, mise: 0 }; this.S = { ...DEFAUT, ...(readSave('taverne', null)?.billard ?? {}) }; this.S.bilan ??= {}; this.S.jours ??= {}; this.sons = new Sons(g); this.E = new Ecran(this); this.gens = []; this.bulles = []; this.brut = new Set(); this.L = [{ outil: true, pos: new THREE.Vector3(), label: '[E] Jouer au billard', fait: () => this.g.openPanel(this) }]; this.a = this.b = this.pente = 0; this.angle = 0; this.dernier = 0; this.vueLa = this.S.vue; this.film = (cam, dt) => this.image(cam, dt); this.clef = (e) => this.touche(e); this.flou = () => { this.brut.clear(); this.vite = this.tourneVue = false; if (this.phase === 'tire') this.echap(); }; }
+  constructor(g) { this.g = g; this.on = false; this.phase = null; this.choix = { jeu: 'anglais', contre: 0, mise: 0 }; this.S = { ...DEFAUT, ...(readSave('taverne', null)?.billard ?? {}) }; this.S.bilan ??= {}; this.S.jours ??= {}; this.sons = new Sons(g); this.E = new Ecran(this); this.gens = []; this.bulles = []; this.brut = new Set(); this.L = [{ outil: true, pos: new THREE.Vector3(), label: '[E] Jouer au billard', fait: () => this.g.openPanel(this) }]; this.a = this.b = this.pente = 0; this.angle = 0; this.dernier = 0; this.vueLa = this.S.vue; this.film = (cam, dt) => this.image(cam, dt); this.clef = (e) => this.touche(e); this.flou = () => { this.brut.clear(); this.vite = this.tourneVue = false; if (this.phase === 'tire') this.echap(); }; }
   garde() { const T = readSave('taverne', null) ?? {}; writeSave('taverne', { ...T, billard: this.S }); }
   get jour() { return this.g.town?.s?.day ?? 1; }
   get enJeu() { return this.on && !!this.P && !['menu', 'fin', 'pause'].includes(this.phase); }
@@ -14105,7 +14111,7 @@ export class Billard {
   
   installe() {
     const R = this.g.decor?.interiors?.rooms.find((r) => r.billard); if (!R) return null; this.R = R; const T = R.billard.table; T.updateWorldMatrix(true, false); this.C = new THREE.Vector3(R.cx + TABLE.x, H, R.cz + TABLE.z);
-    this.billes = new Billes(T); this.queue = new Queue(T); this.traits = new Traits(T); this.repos = tourneAuHasard(new Monde().pose(triangle('8', 7)));
+    this.billes = new Billes(T); this.queue = new Queue(T); this.traits = new Traits(T); this.repos = tourneAuHasard(new Monde().pose(triangle(7)));
     this.gens = HABITUES.map((h, k) => { const [x, z, flip] = R.billard.places[k]; return { h, k, x, z, px: x, pz: z, vx: x, vz: z, flip, flip0: flip, a: new SpriteActor(R.G, h.look), o: makeBlob(R.G), f: new THREE.Vector3(), t: 8 + k * 9 }; }); const v = R.vit; R.vit = (dt, t) => { v?.(dt, t); if (!this.on) this.salle(dt); }; return R;
   }
   salle(dt) { 
@@ -14134,7 +14140,7 @@ export class Billard {
     if (f === 'jeu' || f === 'contre' || f === 'mise') { C[f] = f === 'jeu' ? v : +v; if (this.refuse(C.mise)) C.mise = 0; this.E.menu(`[data-bil="${f}"][data-v="${v}"]`); }
     else if (f === 'part') { const h = HABITUES[this.contre]; if (this.phase === 'pause' && h && this.P.coups) { (this.S.bilan[h.id] ??= [0, 0])[1]++; this.garde(); } this.close(); } else if (f === 'joue') this.lance(); else if (f === 'reprend') { this.E.vide(); this.phase = this.avantPause; this.E.classe('bil-e-jeu'); } else if (f === 'encore') { this.casseur = this.contre === 3 || this.contre >= 0 ? 1 - this.casseur : 0; if (this.refuse(C.mise)) C.mise = 0; this.lance(this.casseur); }
     else if (f === 'menu') { this.P = null; this.phase = 'menu'; this.neuve = true; this.queue.cache(); this.E.classe('bil-e-menu'); this.E.menu(); }
-    else if (f === 'pose' && this.P?.seul && this.phase === 'vise') { this.P.main = 'libre'; this.tour(); } else if (f === 'refait' && this.P?.seul && this.P.coups && (this.phase === 'vise' || this.phase === 'pose')) { this.P.M.copie(this.P.avant); this.P.main = null; const c = this.coupFait; this.tour(); if (c) { this.angle = c.angle; this.a = c.a; this.b = c.b; this.pente = c.pente; } } else if (f === 'triangle' && this.P?.seul && this.phase !== 'roule' && this.phase !== 'part') this.lance(0);
+    else if (f === 'pose' && this.phase === 'vise' && !this.lui && (this.P?.seul || this.P?.choix)) { this.P.main = this.P.seul ? 'libre' : 'ligne'; this.tour(); } else if (f === 'refait' && this.P?.seul && this.P.coups && (this.phase === 'vise' || this.phase === 'pose')) { this.P.M.copie(this.P.avant); this.P.main = null; const c = this.coupFait; this.tour(); if (c) { this.angle = c.angle; this.a = c.a; this.b = c.b; this.pente = c.pente; } } else if (f === 'triangle' && this.P?.seul && this.phase !== 'roule' && this.phase !== 'part') this.lance(0);
   }
   lance(casseur = 0) {
     const g = this.g, C = this.choix, libre = C.jeu === 'libre'; this.contre = libre ? -1 : C.contre; this.casseur = casseur; this.mise = 0; if (C.mise && !this.refuse(C.mise) && g.purse.spend({ gold: C.mise })) { this.mise = C.mise; this.S.jours[HABITUES[this.contre].id] = this.jour; this.garde(); g.bruits?.joue('heros/pieces', null, { echo: 0 }); }
@@ -14144,10 +14150,10 @@ export class Billard {
   
   get lui() { return this.P && !this.P.seul && this.contre < 3 && this.P.tour === 1; } 
   tour() {
-    const P = this.P; this.a = this.b = this.pente = 0; this.recul = 0; this.poche = null; this.sure = false; this.tr = null; this.t = 0; this.neuve = true; this.lent = 0.55; this.E.dit('');
+    const P = this.P; this.a = this.b = this.pente = 0; this.recul = 0; this.tr = null; this.t = 0; this.neuve = true; this.lent = 0.55; this.E.dit('');
     if (P.seul && !P.restent().length) return this.lance(0); 
     if (this.lui) { this.phase = 'pense'; this.gen = cherche(P, this.contre); this.plan = null; this.queue.cache(); return; }
-    if (P.main) { this.phase = 'pose'; const o = P.M.bille(0); if (!o.on) P.M.remet(0, LIGNE, 0); this.ou = [o.x, o.z]; if (!P.casse && !P.peutPoser(o.x, o.z)) P.M.remet(0, o.x, o.z); this.queue.cache(); this.bouge = false; return; }
+    if (P.main) { this.phase = 'pose'; const o = P.M.bille(0); if (!o.on) P.M.remet(0, LIGNE, 0); this.ou = [o.x, o.z]; if (P.main === 'libre' && !P.peutPoser(o.x, o.z)) P.M.remet(0, o.x, o.z); this.queue.cache(); this.bouge = false; return; }
     this.vise();
   }
   vise() { 
@@ -14157,13 +14163,13 @@ export class Billard {
     if (this.phase !== 'vise' && this.phase !== 'tire' && this.phase !== 'arme') return; this.phase = 'part'; this.force = borne(force, 0.02, 1); this.r0 = this.recul; this.t = 0; this.duree = 0.05 + 0.07 * (1 - this.force);
   }
   frappe() {
-    const P = this.P, coup = { angle: this.angle, force: this.vrai ?? FORCE[0] + (FORCE[1] - FORCE[0]) * this.force ** 1.55, a: this.a, b: this.b, pente: this.pente }; if (P.surLa8() && !P.seul) P.annonce = this.poche ?? this.proposee(); P.photo(); this.coupFait = coup; this.evN = 0; P.M.frappe(coup); this.vrai = null; this.phase = 'roule'; this.t = 0; this.dernier = this.lui ? this.dernier : this.force; this.neuve = true; this.lent = 0.9; this.traits.vide(); this.traits.fin();
+    const P = this.P, coup = { angle: this.angle, force: this.vrai ?? FORCE[0] + (FORCE[1] - FORCE[0]) * this.force ** 1.55, a: this.a, b: this.b, pente: this.pente }; P.photo(); this.coupFait = coup; this.evN = 0; P.M.frappe(coup); this.vrai = null; this.phase = 'roule'; this.t = 0; this.dernier = this.lui ? this.dernier : this.force; this.neuve = true; this.lent = 0.9; this.traits.vide(); this.traits.fin();
     this.sons.joue('queue', 0.25 + 0.6 * this.force, 0.92 + 0.2 * this.force); this.yaw0 = this.angle; this.foyer = this.foyer ?? new THREE.Vector3(); const o = P.M.bille(0); this.foyer.set(this.C.x + o.x * ECH, H, this.C.z + o.z * ECH);
   }
   bilan() {
     const P = this.P, moi = P.tour, lui = this.lui, r = P.juge(), n = r.rentrees.length, G = this.gens[this.contre], c = this.coupFait, effet = Math.hypot(c.a, c.b) > 0.22 || c.pente > 0.4, D = G && HABITUES[this.contre].dit; this.phase = 'bilan'; this.t = 0; this.queue.cache(); this.serie = r.faute ? 0 : moi === 0 && n ? (this.serie ?? 0) + n : 0; let msg = '', cl = '';
-    if (r.gagne !== null) return this.fin(r.gagne, P.jeu !== '8' || r.gagne === moi ? '' : (moi || this.contre === 3 ? `${this.nom(moi)} : ` : '') + (r.faute ? FAUTES[r.faute] : P.avantLa8 ? 'La 8, dans la mauvaise poche' : 'La 8 est tombée trop tôt'));
-    if (r.faute) { msg = FAUTES[r.faute] + (P.seul ? '' : `<small>Blanche en main pour ${this.contre === 3 ? this.nom(P.tour) : P.tour ? this.nom(1) : 'toi'}</small>`); cl = 'mal'; this.g.bruits?.joue('interface/refus', null, { echo: 0, v: 0.6 }); } else if (r.groupe) { const s = r.groupe === 'pleines' ? 'les pleines' : 'les rayées'; msg = lui ? `${this.nom(1)} prend ${s}` : this.contre === 3 ? `${this.nom(moi)} : ${s}` : `À toi ${s}`; cl = 'bien'; } else if (this.contre === 3 && !r.garde) msg = `À ${this.nom(P.tour)}`;
+    if (r.gagne !== null) return this.fin(r.gagne, r.gagne === moi ? '' : (moi || this.contre === 3 ? `${this.nom(moi)} : ` : '') + (P.avantNoire ? FAUTES[r.faute] : 'La noire est tombée trop tôt'));
+    if (r.faute) { msg = FAUTES[r.faute] + (P.seul ? '' : `<small>Deux coups pour ${this.contre === 3 ? this.nom(P.tour) : P.tour ? this.nom(1) : 'toi'}</small>`); cl = 'mal'; this.g.bruits?.joue('interface/refus', null, { echo: 0, v: 0.6 }); } else if (r.groupe) { const s = r.groupe === 'rouges' ? 'les rouges' : 'les jaunes'; msg = lui ? `${this.nom(1)} prend ${s}` : this.contre === 3 ? `${this.nom(moi)} : ${s}` : `À toi ${s}`; cl = 'bien'; } else if (r.encore) msg = 'Encore un coup'; else if (this.contre === 3 && !r.garde) msg = `À ${this.nom(P.tour)}`;
     this.E.dit(msg, cl); this.duree = msg ? 1.5 : 0.45; const seuls = this.gens.filter((o) => o !== G), h = Math.random();
     if (lui) { if (r.faute) this.parle(G, tire(D.faute)); else if (n) { if (h < 0.4) this.parle(G, tire(D.rentre)); } else if (h < 0.35) this.parle(G, tire(D.rate)); }
     else if (P.avantCasse) { if (h < 0.7) this.parle(tire(seuls), tire(PUBLIC.casse)); } else if (r.faute === 'blanche') this.parle(tire(seuls), tire(PUBLIC.blanche)); else if (r.faute) { if (h < 0.6) this.parle(tire(seuls), tire(PUBLIC.faute)); } else if (n > 1) this.parle(tire(seuls), tire(PUBLIC.double)); else if (n) { if (effet || h < 0.45) this.parle(tire(seuls), tire(effet ? PUBLIC.effet : PUBLIC.beau)); } else if (c.force > 6.3 && h < 0.5) this.parle(tire(seuls), tire(PUBLIC.fort)); else if (h < 0.22) this.parle(tire(seuls), tire(PUBLIC.rate));
@@ -14190,7 +14196,6 @@ export class Billard {
   appuie(e) {
     this.mx = e.clientX; this.my = e.clientY; if (!this.enJeu) return; if (e.button === 2 || e.button === 1) { if (this.phase === 'tire') this.echap(); else if (this.vueLa === 'libre') this.tourneVue = true; return; } if (e.button) return;
     if (this.phase === 'roule') { this.vite = true; return; } if (this.phase === 'pose') { this.suitSouris(); this.place(); return; } if (this.phase !== 'vise') return;
-    if (this.dessusVue && this.P.surLa8() && this.tapis(this.pt ??= [0, 0])) for (const p of POCHES) if (Math.hypot(p.x - this.pt[0], p.z - this.pt[1]) < 0.09) { this.poche = p.n; this.sure = true; this.g.bruits?.joue('interface/clic', null, { echo: 0 }); return; } 
     this.phase = 'tire'; this.tenue = false; this.x0 = e.clientX; this.y0 = e.clientY; this.haut = 0; this.tHaut = 0; const o = this.P.M.bille(0), C = this.cam; V.set(this.C.x + o.x * ECH, H + RM, this.C.z + o.z * ECH).project(C); W.set(this.C.x + o.x * ECH - Math.cos(this.angle) * 0.3, H + RM, this.C.z + o.z * ECH - Math.sin(this.angle) * 0.3).project(C); let ex = (W.x - V.x) * innerWidth, ey = -(W.y - V.y) * innerHeight; const l = Math.hypot(ex, ey); if (l < 12 || W.z > 1) { ex = 0; ey = 1; } else { ex /= l; ey /= l; } if (!this.dessusVue) { ex = 0; ey = 1; } this.ex = ex; this.ey = ey; 
   }
   geste() { 
@@ -14209,13 +14214,10 @@ export class Billard {
   touche(e) {
     if (!this.on || e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.('input, textarea')) return; const c = e.code === 'ShiftRight' ? 'ShiftLeft' : e.code; if (e.type === 'keyup') { this.brut.delete(c); if (c === 'Space') { this.vite = false; this.lache(); } return; } if (e.repeat) { if (this.enJeu && c !== 'F5') e.preventDefault(); return; }
     this.brut.add(c); if (c === 'Escape') { e.preventDefault(); this.echap(); return; } if (!this.enJeu) return; if (c === 'Space' || c.startsWith('Arrow') || c === 'Enter' || c === 'Tab') e.preventDefault(); const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(c); if (n >= 0) return this.change(VUES[n][0]);
-    if (c === 'KeyV') this.change(VUES[(VUES.findIndex((v) => v[0] === this.vueLa) + 1) % 4][0]); else if (c === 'KeyH') this.ligne(); else if (c === 'KeyR') { this.point(0, 0); this.leve(-9); } else if (c === 'KeyC') this.annonce(1); else if (c === 'KeyB') this.fait('pose'); else if (c === 'KeyT') this.fait('refait'); else if (c === 'KeyN') this.fait('triangle'); else if (c === 'Space' || c === 'Enter') this.valide();
+    if (c === 'KeyV') this.change(VUES[(VUES.findIndex((v) => v[0] === this.vueLa) + 1) % 4][0]); else if (c === 'KeyH') this.ligne(); else if (c === 'KeyR') { this.point(0, 0); this.leve(-9); } else if (c === 'KeyB') this.fait('pose'); else if (c === 'KeyT') this.fait('refait'); else if (c === 'KeyN') this.fait('triangle'); else if (c === 'Space' || c === 'Enter') this.valide();
   }
   valide() { if (this.phase === 'pose') this.place(); else if (this.phase === 'roule') this.vite = true; else if (this.phase === 'vise') { this.phase = 'tire'; this.tenue = true; this.t = 0; this.recul = 0; } }
   lache() { if (this.phase !== 'tire' || !this.tenue || this.stick) return; this.tenue = false; if (this.recul > 0.035) this.part(this.recul); else { this.phase = 'vise'; this.recul = 0; } }
-  annonce(d) { if (!this.P.surLa8() || this.phase !== 'vise') return; this.poche = ((this.poche ?? this.proposee()) + d + 6) % 6; this.sure = true; }
-  
-  proposee() { const T = this.tr; if (!T || T.n < 0 || T.cible.length < 2) return this.P.annonce ?? 0; const [x, z] = T.cible[0], [u, v] = T.cible[T.cible.length - 1], a = Math.atan2(v - z, u - x); let m = 9, n = 0; for (const p of POCHES) { const d = Math.abs(tourne(a, Math.atan2(p.vz - z, p.vx - x))); if (d < m) { m = d; n = p.n; } } return n; }
   tenues(dt) { 
     const B = this.brut, fin = B.has('ShiftLeft'), x = (B.has('KeyD') ? 1 : 0) - (B.has('KeyA') ? 1 : 0), z = (B.has('KeyS') ? 1 : 0) - (B.has('KeyW') ? 1 : 0), fx = (B.has('ArrowRight') ? 1 : 0) - (B.has('ArrowLeft') ? 1 : 0), fz = (B.has('ArrowDown') ? 1 : 0) - (B.has('ArrowUp') ? 1 : 0);
     if (this.phase === 'pose') { const X = x || fx, Z = z || fz; if (X || Z) { this.ou[0] += X * dt * (fin ? 0.06 : 0.42); this.ou[1] += Z * dt * (fin ? 0.06 : 0.42); this.bouge = false; } return; } if (this.phase !== 'vise') return;
@@ -14225,7 +14227,7 @@ export class Billard {
 
   
   bouton(i) {
-    if (!this.enJeu) return false; if (i === 1 || i === 9) this.echap(); else if (i === 0) this.valide(); else if (i === 3) this.change(VUES[(VUES.findIndex((v) => v[0] === this.vueLa) + 1) % 4][0]); else if (i === 2) this.ligne(); else if (i === 4) this.P.seul ? this.fait('pose') : (this.point(0, 0), this.leve(-9)); else if (i === 5) this.P.seul ? this.fait('refait') : this.annonce(1); else if (i === 11) { this.point(0, 0); this.leve(-9); } this.padA = i === 0; return true;
+    if (!this.enJeu) return false; if (i === 1 || i === 9) this.echap(); else if (i === 0) this.valide(); else if (i === 3) this.change(VUES[(VUES.findIndex((v) => v[0] === this.vueLa) + 1) % 4][0]); else if (i === 2) this.ligne(); else if (i === 4) this.P.seul || this.P.choix && !this.lui ? this.fait('pose') : (this.point(0, 0), this.leve(-9)); else if (i === 5) this.fait('refait'); else if (i === 11) { this.point(0, 0); this.leve(-9); } this.padA = i === 0; return true;
   }
   sticks(dt, m) {
     if (!this.enJeu) return false; const b = m.bas; if (this.padA && !b[0]) { this.padA = false; this.vite = false; this.lache(); }
@@ -14246,9 +14248,9 @@ export class Billard {
     this.billes.dessine(M, cam, haut, this.phase === 'pose' ? 0.07 : 0); if (this.phase !== 'pause') this.aide(dt); if (P) { this.E.plaques(); this.E.boutons(); this.E.coup(); const f = this.phase === 'tire' || this.phase === 'arme' ? this.recul : this.phase === 'part' ? this.force : 0; this.E.jauge(f, this.dernier); if (this.enJeu) this.indique(); } this.montreBulles(dt, cam);
   }
   indique() { 
-    const P = this.P, m = this.g.manette?.on, p = this.phase; if (p === 'pose') { this.E.dit(P.casse ? 'Pose la blanche derrière la ligne' : 'Pose la blanche où tu veux'); this.E.touches([m ? 'A:Poser' : 'Clic:Poser']); return; }
-    if (p === 'vise' || p === 'tire') { this.E.dit(P.surLa8() ? `La 8, dans la poche dorée${m ? '' : '<small><kbd>C</kbd> une autre poche</small>'}` : p === 'tire' && !this.tenue && this.haut < 0.05 ? 'Tire en arrière, puis pousse' : P.coups < 2 && p === 'vise' && !m ? 'Clic tenu : tire en arrière, puis pousse' : '');
-      this.E.touches(m ? ['Stick:Viser', 'A:Tirer', 'Croix:Effet', 'LT RT:Pencher', 'Y:Vue'] : [...(P.seul ? ['!pose:B:Placer la blanche', ...(P.coups ? ['!refait:T:Refaire le coup'] : []), '!triangle:N:Nouveau triangle'] : ['Espace:Tirer', 'Flèches:Effet', 'Z S:Pencher']), 'V:Vue', 'Maj:Doucement', 'R:Plein centre']); return; }
+    const P = this.P, m = this.g.manette?.on, p = this.phase; if (p === 'pose') { this.E.dit(P.main === 'ligne' ? 'Pose la blanche derrière la ligne' : 'Pose la blanche où tu veux'); this.E.touches([m ? 'A:Poser' : 'Clic:Poser']); return; }
+    if (p === 'vise' || p === 'tire') { this.E.dit(p === 'tire' && !this.tenue && this.haut < 0.05 ? 'Tire en arrière, puis pousse' : P.coups < 2 && p === 'vise' && !m ? 'Clic tenu : tire en arrière, puis pousse' : P.surLaNoire() && p === 'vise' ? 'Reste la noire' : '');
+      this.E.touches(m ? ['Stick:Viser', 'A:Tirer', 'Croix:Effet', 'LT RT:Pencher', 'Y:Vue', ...(P.choix ? ['LB:Derrière la ligne'] : [])] : [...(P.seul ? ['!pose:B:Placer la blanche', ...(P.coups ? ['!refait:T:Refaire le coup'] : []), '!triangle:N:Nouveau triangle'] : [...(P.choix ? ['!pose:B:Derrière la ligne'] : []), 'Espace:Tirer', 'Flèches:Effet', 'Z S:Pencher']), 'V:Vue', 'Maj:Doucement', 'R:Plein centre']); return; }
     if (p === 'pense' || p === 'arme') { this.E.touches(['V:Vue']); return; } if (p === 'roule') { if (this.t > 0.3) this.E.dit(''); this.E.touches(this.t > 1.2 ? ['Espace:Plus vite'] : []); }
   }
   vit(dt) {
@@ -14259,7 +14261,7 @@ export class Billard {
     else if (this.phase === 'part') { const k = Math.min(1, this.t / this.duree); this.recul = this.r0 * (1 - k * k); if (k >= 1) { const o = M.bille(0); this.depart = [o.x, o.z]; this.frappe(); } }
     else if (this.phase === 'roule') { M.avance(dt * (this.vite && this.t > 0.6 ? 3 : 1)); this.entend(); if (!M.court && !M.b.some((o) => o.chute && o.chute.t < 0.35)) { this.repit = (this.repit ?? 0) + dt; if (this.repit > 0.25) { this.repit = 0; this.bilan(); } } else this.repit = 0; }
     else if (this.phase === 'bilan') { if (this.t > this.duree) this.tour(); }
-    else if (this.phase === 'pense') { const t0 = performance.now(); if (!this.plan) while (performance.now() - t0 < PENSE) { const r = this.gen.next(); if (r.done) { this.plan = r.value; break; } } if (this.plan && this.t > 0.9) { const c = this.plan, o = M.bille(0); if (c.pose) { o.on = true; o.x = c.pose[0]; o.z = c.pose[1]; o.chute = null; this.sons.joue('pose', 0.4); } P.main = null; this.phase = 'arme'; this.t = 0; this.neuve = true; this.lent = 0.7; this.de = this.angle; this.sens = tourne(this.angle, c.angle); this.poche = P.surLa8() ? c.annonce : null; this.coupLui = c; } }
+    else if (this.phase === 'pense') { const t0 = performance.now(); if (!this.plan) while (performance.now() - t0 < PENSE) { const r = this.gen.next(); if (r.done) { this.plan = r.value; break; } } if (this.plan && this.t > 0.9) { const c = this.plan, o = M.bille(0); if (c.pose) { o.on = true; o.x = c.pose[0]; o.z = c.pose[1]; o.chute = null; this.sons.joue('pose', 0.4); } P.main = null; this.phase = 'arme'; this.t = 0; this.neuve = true; this.lent = 0.7; this.de = this.angle; this.sens = tourne(this.angle, c.angle); this.coupLui = c; } }
     else if (this.phase === 'arme') { 
       const c = this.coupLui, k = doux(borne(this.t / 1.05, 0, 1)), p = ((c.force - FORCE[0]) / (FORCE[1] - FORCE[0])) ** (1 / 1.55), w = this.t > 1.05 ? 0 : (1 - k) * 0.03; this.angle = this.de + this.sens * k + Math.sin(this.t * 9) * w; this.a = c.a * k; this.b = c.b * k; this.pente = c.pente * k; this.recul = this.t < 1.1 ? 0.05 + 0.03 * Math.sin(this.t * 7) : borne(0.05 + doux(borne((this.t - 1.1) / 0.5, 0, 1)) * Math.max(0.12, p), 0, 1); if (this.t > 1.72) { this.angle = c.angle; this.vrai = c.force; this.part(p); }
     }
@@ -14275,7 +14277,7 @@ export class Billard {
       const c = `${this.angle.toFixed(5)}|${this.a.toFixed(3)}|${this.b.toFixed(3)}|${this.pente.toFixed(3)}|${o.x.toFixed(4)}|${o.z.toFixed(4)}`; if (c !== this.trC || !this.tr) { this.trC = c; this.tr = trace(P.M, { angle: this.angle, force: 2.6, a: this.a, b: this.b, pente: this.pente }, 0.42); } const t = this.tr;
       if (t && a !== 'aucune') { const long = a === 'complete', bon = t.n < 0 || P.permises().includes(t.n); T.chemin(t.blanche, CRAIE, { de: RM * 1.6, a: long ? 4.4 : 1.1, pas: 0.055 }); if (t.choc) { const loin = Math.hypot(t.choc[0] - o.x, t.choc[1] - o.z) * ECH; if (long || loin < 1.1) { T.rond(t.choc[0], t.choc[1], RM, bon ? CRAIE : BRIQUE, 16, 0.007); if (bon) T.chemin(t.cible, OR, { de: RM * 1.5, a: long ? 0.95 : 0.3, pas: 0.05, t: 0.012 }); if (long) T.chemin(t.apres, BLEU, { de: RM * 0.4, a: 0.7, pas: 0.05, t: 0.009 }); } } }
     }
-    if (P.surLa8() && ['vise', 'tire', 'part', 'arme', 'roule'].includes(this.phase)) { const n = this.phase === 'roule' || this.phase === 'part' ? P.annonce ?? this.poche : this.poche ?? (this.lui ? null : this.proposee()), p = POCHES[n]; if (p) { const r = p.r * ECH + 0.06 + 0.012 * Math.round(1.5 + 1.5 * Math.sin(this.age * 5)); T.rond(p.x, p.z, r, OR, 18, 0.014, H + 0.135); T.rond(p.x, p.z, r + 0.035, OR, 18, 0.008, H + 0.135, 0.5); } } T.fin();
+    T.fin();
   }
 
   
@@ -14460,9 +14462,8 @@ function tourne(o) {
 
 
 
-export function triangle(jeu, graine = 1) {
+export function triangle(graine = 1) {
   const r = hasard(graine), pas = 2 * RB + 0.00012, L = [[0, LIGNE, 0]], place = (i, k, n, larg) => { L.push([n, MOUCHE + i * pas * Math.sqrt(3) / 2 + r() * 0.00006, (k - (larg - 1) / 2) * pas + (r() - 0.5) * 0.00005]); }, melange = (l) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
-  if (jeu === '9') { const N = melange([2, 3, 4, 5, 6, 7, 8]); [1, 2, 3, 2, 1].forEach((m, i) => { for (let k = 0; k < m; k++) place(i, k, i === 0 ? 1 : i === 2 && k === 1 ? 9 : N.pop(), m); }); return L; }
   const P = melange([1, 2, 3, 4, 5, 6, 7]), S = melange([9, 10, 11, 12, 13, 14, 15]), coin = r() < 0.5, bas = [coin ? P.pop() : S.pop(), coin ? S.pop() : P.pop()], N = melange([...P, ...S]);
   for (let i = 0; i < 5; i++) for (let k = 0; k <= i; k++) place(i, k, i === 2 && k === 1 ? 8 : i === 4 && k === 0 ? bas[0] : i === 4 && k === 4 ? bas[1] : N.pop(), i + 1);
   return L;
@@ -14484,47 +14485,45 @@ export function trace(M, coup, long = 0.4) {
 
 
 
+
 import { Monde, triangle, MOUCHE, LIGNE } from './physique.js';
 
-export const pleine = (n) => n > 0 && n < 8, rayee = (n) => n > 8, sorte = (n) => (pleine(n) ? 'pleines' : rayee(n) ? 'rayees' : null);
+export const NOIRE = 8, ROUGES = [1, 2, 3, 4, 5, 6, 7], JAUNES = [9, 10, 11, 12, 13, 14, 15], sorte = (n) => (n > 0 && n < NOIRE ? 'rouges' : n > NOIRE ? 'jaunes' : null);
 export const FAUTES = { blanche: 'La blanche est tombée', rien: 'Aucune bille touchée', mauvaise: 'Mauvaise bille d\'abord', bande: 'Aucune bande touchée' };
 
 export class Partie {
-  constructor({ jeu = '8', casse = 0, graine = 1 } = {}) {
-    this.jeu = jeu; this.tour = casse; this.M = new Monde().pose(triangle(jeu, graine)); this.groupe = [null, null]; this.casse = true; this.main = 'ligne'; this.fini = null; this.coups = 0; this.annonce = null; this.avant = new Monde(); this.avant.muet = true;
+  constructor({ jeu = 'anglais', casse = 0, graine = 1 } = {}) {
+    this.jeu = jeu; this.tour = casse; this.M = new Monde().pose(triangle(graine)); this.groupe = [null, null]; this.casse = true; this.main = 'ligne'; this.fini = null; this.coups = 0; this.reste = 1; this.choix = false; this.avant = new Monde(); this.avant.muet = true;
   }
+  
   get seul() { return this.jeu === 'libre'; }
   surTable(n) { return !!this.M.bille(n)?.on; }
   restent(M = this.M) { return M.b.filter((o) => o.on && o.n).map((o) => o.n); }
   
-  siennes(j = this.tour, M = this.M) { const g = this.groupe[j]; return this.restent(M).filter((n) => n !== 8 && (!g || sorte(n) === g)); }
+  siennes(j = this.tour, M = this.M) { const g = this.groupe[j]; return this.restent(M).filter((n) => n !== NOIRE && (!g || sorte(n) === g)); }
   
   permises(j = this.tour, M = this.M) {
-    const L = this.restent(M); if (this.seul || this.casse) return L; if (this.jeu === '9') return L.length ? [Math.min(...L)] : []; const S = this.siennes(j, M); return S.length ? S : L.filter((n) => n === 8);
+    const L = this.restent(M); if (this.seul || this.casse) return L; const S = this.siennes(j, M); return S.length ? S : L.filter((n) => n === NOIRE);
   }
-  surLa8(j = this.tour) { return this.jeu === '8' && !this.casse && this.permises(j).join() === '8'; }
+  surLaNoire(j = this.tour) { return !this.seul && !this.casse && this.permises(j).join() === '8'; }
   
   peutPoser(x, z) { return this.M.libre(x, z, 0, 0.0005) && (this.main !== 'ligne' || x <= LIGNE + 1e-6); }
-  photo() { this.avant.copie(this.M); this.avantLa8 = this.surLa8(); this.avantPermises = this.permises(); this.avantCasse = this.casse; }
+  photo() { this.avant.copie(this.M); this.avantNoire = this.surLaNoire(); this.avantPermises = this.permises(); this.avantCasse = this.casse; }
 
   
   juge(ev = this.M.ev) {
-    const moi = this.tour, lui = 1 - moi, r = { faute: null, rentrees: [], garde: false, gagne: null, groupe: null, remise: [] }; let premier = null, suite = false, p8 = -1;
-    for (const e of ev) { if (e.k === 'bille' && premier === null && (e.a === 0 || e.b === 0)) { premier = e.a || e.b; continue; } if (e.k === 'poche') { if (e.a) r.rentrees.push(e.a); if (e.a === 8) p8 = e.p; } if (premier !== null && (e.k === 'bande' || e.k === 'poche' && e.a)) suite = true; }
+    const moi = this.tour, lui = 1 - moi, r = { faute: null, rentrees: [], garde: false, gagne: null, groupe: null, remise: [], encore: false }; let premier = null, suite = false;
+    for (const e of ev) { if (e.k === 'bille' && premier === null && (e.a === 0 || e.b === 0)) { premier = e.a || e.b; continue; } if (e.k === 'poche' && e.a) r.rentrees.push(e.a); if (premier !== null && (e.k === 'bande' || e.k === 'poche' && e.a)) suite = true; }
     const perdue = !this.M.bille(0).on, casse = this.avantCasse ?? this.casse, ok = this.avantPermises ?? this.permises(); this.coups++;
     r.faute = perdue ? 'blanche' : premier === null ? 'rien' : !casse && !this.seul && !ok.includes(premier) ? 'mauvaise' : !casse && !this.seul && !suite ? 'bande' : null; if (this.seul && r.faute === 'rien') r.faute = null;
-    this.casse = false; const a = (n) => r.rentrees.includes(n);
+    this.casse = this.choix = false;
     if (this.seul) { r.garde = true; this.main = perdue ? 'libre' : null; if (perdue) this.M.remet(0, LIGNE, 0); return r; }
-    if (this.jeu === '9') {
-      if (a(9)) { if (r.faute) r.remise.push(9); else r.gagne = moi; } r.garde = !r.faute && r.rentrees.length > 0;
-    } else {
-      if (a(8)) { if (casse) r.remise.push(8); else r.gagne = !r.faute && this.avantLa8 && (this.annonce === null || p8 === this.annonce) ? moi : lui; }
-      const L = r.rentrees.filter((n) => n !== 8);
-      if (casse) r.garde = !r.faute && L.length > 0; else if (!this.groupe[moi]) { if (L.length && !r.faute) { const s = sorte(L[0]); this.groupe[moi] = r.groupe = s; this.groupe[lui] = s === 'pleines' ? 'rayees' : 'pleines'; r.garde = true; } } else r.garde = !r.faute && L.some((n) => sorte(n) === this.groupe[moi]);
-    }
+    if (r.rentrees.includes(NOIRE)) { if (casse) r.remise.push(NOIRE); else r.gagne = !r.faute && this.avantNoire ? moi : lui; }
+    const L = r.rentrees.filter((n) => n !== NOIRE);
+    if (casse) r.garde = !r.faute && L.length > 0; else if (!this.groupe[moi]) { if (L.length && !r.faute) { const s = sorte(L[0]); this.groupe[moi] = r.groupe = s; this.groupe[lui] = s === 'rouges' ? 'jaunes' : 'rouges'; r.garde = true; } } else r.garde = !r.faute && L.some((n) => sorte(n) === this.groupe[moi]);
     for (const n of r.remise) this.M.remet(n, MOUCHE, 0); if (perdue) this.M.remet(0, LIGNE, 0);
     if (r.gagne !== null) { this.fini = r.gagne; this.main = null; return r; }
-    if (!r.garde) this.tour = lui; this.main = r.faute ? 'libre' : null; this.annonce = null; return r;
+    this.main = null; if (r.faute) { this.tour = lui; this.reste = 2; this.choix = !perdue; if (perdue) this.main = 'ligne'; } else if (!r.garde) { if (--this.reste > 0) r.encore = true; else { this.tour = lui; this.reste = 1; } } return r;
   }
 }
 
@@ -60656,14 +60655,16 @@ export class Ecran {
       document.body.append(e); e.addEventListener('mousedown', (v) => { if (v.target.closest('button')) v.preventDefault(); }); 
       e.addEventListener('click', (v) => { const b = v.target.closest('button'); if (b && !b.disabled && !b.dataset.c) this.presse(b); });
       e.addEventListener('mouseover', (v) => { const b = v.target.closest('.ech-k, .ech-carte, .ech-promo'); if (b && !b.disabled && b !== this.sur) this.allume(b); });
-      e.addEventListener('pointerdown', (v) => { const b = v.target.closest('[data-c]'); if (!b || v.button) return; const s = +b.dataset.c; this.curseur(s, false); this.tire = { s, x: v.clientX, y: v.clientY, la: this.sel === s, e: null }; this.tape(s, true); });
-      e.addEventListener('pointermove', (v) => { const T = this.tire; if (!T || this.sel !== T.s) return; const dx = v.clientX - T.x, dy = v.clientY - T.y; if (!T.e && Math.hypot(dx, dy) > 3 * this.q) { T.e = this.P.get(T.s); T.e?.classList.add('tire'); } if (T.e) T.e.style.translate = `${Math.round(dx / this.q) * this.q}px ${Math.round(dy / this.q) * this.q}px`; });
-      const lache = (v) => { const T = this.tire; this.tire = null; if (!T) return; if (T.e) { T.e.classList.remove('tire'); T.e.style.translate = ''; } const b = v.type === 'pointerup' && document.elementFromPoint(v.clientX, v.clientY)?.closest?.('#ech [data-c]'), s = b ? +b.dataset.c : -1; if (T.e && s >= 0 && s !== T.s && this.sel === T.s) this.tape(s, false, true); else if (!T.e && T.la && s === T.s && this.sel === s) this.choisit(-1); };
-      addEventListener('pointerup', lache); e.addEventListener('pointercancel', lache);
+      e.addEventListener('pointerdown', (v) => { const b = v.target.closest('[data-c]'); if (!b || v.button) return; const s = +b.dataset.c; this.repose(); this.curseur(s, false); this.tire = { s, x: v.clientX, y: v.clientY, la: this.sel === s, e: null }; this.tape(s, true); });
+      e.addEventListener('pointermove', (v) => { const T = this.tire; if (T && !v.buttons) return void this.repose(); if (!T || this.sel !== T.s) return; const dx = v.clientX - T.x, dy = v.clientY - T.y; if (!T.e && Math.hypot(dx, dy) > 3 * this.q) { T.e = this.P.get(T.s); T.e?.classList.add('tire'); } if (T.e) T.e.style.translate = `${Math.round(dx / this.q) * this.q}px ${Math.round(dy / this.q) * this.q}px`; });
+      const lache = (v) => { const T = this.repose(); if (!T) return; const b = v.type === 'pointerup' && document.elementFromPoint(v.clientX, v.clientY)?.closest?.('#ech [data-c]'), s = b ? +b.dataset.c : -1; if (T.e && s >= 0 && s !== T.s && this.sel === T.s) this.tape(s, false, true); else if (!T.e && T.la && s === T.s && this.sel === s) this.choisit(-1); };
+      addEventListener('pointerup', lache); e.addEventListener('pointercancel', lache); addEventListener('blur', () => this.repose());
     }
     this.el.classList.remove('hidden'); this.echelle(); addEventListener('resize', this.taille); this.voile = null; this.sur = null; this.bruit('interface/ouvre');
   }
-  demonte() { this.el?.classList.add('hidden'); removeEventListener('resize', this.taille); this.baisse(true); this.bruit('interface/ferme'); }
+  
+  repose() { const T = this.tire; this.tire = null; if (T?.e) { T.e.classList.remove('tire'); T.e.style.translate = ''; } return T; }
+  demonte() { this.repose(); this.el?.classList.add('hidden'); removeEventListener('resize', this.taille); this.baisse(true); this.bruit('interface/ferme'); }
   or() { this.$('.ech-haut .ech-or').innerHTML = `<img src="${barIcon('coin')}" alt="">${this.C.g.purse.gold}`; }
   ligne(t) { this.$('.ech-ligne').innerHTML = net(t); }
   boutons(B) { this.$('.ech-bas .ech-L').innerHTML = B.map((b, i) => `<button type="button" class="ech-k${b.or ? ' or' : ''}" data-a="${b.a}" data-n="${i + 1}"${b.off ? ' disabled' : ''} ${b.b ? bulle(b.b) : ''}><kbd>${i + 1}</kbd>${b.t}</button>`).join(''); }
@@ -60696,7 +60697,10 @@ export class Ecran {
     if (mort) { P.delete(ou); mort.classList.add('mort'); setTimeout(() => mort.remove(), 420); } if (sorte(m) === 3) va(a > s ? a + 1 : a - 2, a > s ? a - 1 : a + 1); const e = va(s, a); if (promo(m) && e) setTimeout(() => { e.style.backgroundImage = `url(${piece(this.C.partie?.P.b[a] || promo(m))})`; }, 230);
   }
   
+  range() { const b = this.C.partie.P.b; if (CASES.some((s) => !!b[s] !== this.P.has(s))) return this.pieces(); for (const [s, e] of this.P) { const [x, y] = this.lieu(s); e.style.translate = ''; e.style.setProperty('--x', x); e.style.setProperty('--y', y); } }
+  
   tour() {
+    this.range();
     const C = this.C, G = C.partie, P = G.P, moi = P.trait === G.moi && !G.fini, L = moi ? P.legaux() : []; this.coups = L; this.choisit(-1); this.B.classList.toggle('moi', moi); const d = P.dernier, ech = P.echec ? P.rois[P.trait >> 3] : -1;
     for (const s of CASES) { const c = this.cases[s].classList; c.toggle('der', !!d && (s === de(d) || s === vers(d))); c.toggle('echec', s === ech); } this.$('.ech-g .ech-nom').classList.toggle('tour', !moi && !G.fini); this.$('.ech-nom.toi').classList.toggle('tour', moi);
     this.or(); this.prises(); this.liste(); const n = JOUEURS[G.id].nom;
@@ -88393,16 +88397,11 @@ export default {
   "Et c'est parti.": "And we're off.",
   "Encore une !": "One more!",
   "Quelle partie.": "What a game.",
-  "La huit": "Eight-ball",
-  "Pleines contre rayées": "Solids against stripes",
-  "Rentre tes sept billes, pleines ou rayées.": "Pot your seven balls, solids or stripes.",
-  "Puis la 8, dans la poche annoncée.": "Then the 8, in the called pocket.",
-  "La 8 trop tôt : perdu.": "The 8 too early: you lose.",
-  "La neuf": "Nine-ball",
-  "Dans l'ordre": "In order",
-  "Touche toujours la plus petite d'abord.": "Always hit the lowest ball first.",
-  "Celui qui rentre la 9 gagne.": "Whoever pots the 9 wins.",
-  "Une bille rentrée : tu rejoues.": "Pot a ball: shoot again.",
+  "Billard anglais": "English pool",
+  "Rouges contre jaunes": "Reds against yellows",
+  "Rentre tes sept billes, rouges ou jaunes, puis la noire.": "Pot your seven balls, reds or yellows, then the black.",
+  "Une faute : l'autre a deux coups.": "A foul: the other player gets two shots.",
+  "La noire trop tôt : perdu.": "The black too early: you lose.",
   "Entraînement": "Practice",
   "Seul, sans règle": "Alone, no rules",
   "Pose la blanche où tu veux.": "Put the cue ball wherever you like.",
@@ -88422,13 +88421,13 @@ export default {
   "{0} a déjà misé aujourd'hui": "{0} has already bet today",
   "{0} ne mise pas plus de {1}": "{0} won't stake more than {1}",
   "Pas plus du quart de ta bourse": "No more than a quarter of your purse",
-  "La 8, dans la mauvaise poche": "The 8, in the wrong pocket",
-  "La 8 est tombée trop tôt": "The 8 went in too early",
-  "Blanche en main pour {0}": "Ball in hand for {0}",
-  "les pleines": "solids",
-  "les rayées": "stripes",
+  "La noire est tombée trop tôt": "The black went in too early",
+  "Deux coups pour {0}": "Two shots for {0}",
+  "les rouges": "the reds",
+  "les jaunes": "the yellows",
   "{0} prend {1}": "{0} takes {1}",
   "À toi {0}": "Your turn {0}",
+  "Encore un coup": "One more shot",
   "{0} gagne": "{0} wins",
   "Gagné": "Won",
   "Perdu": "Lost",
@@ -88441,9 +88440,9 @@ export default {
   "Abandonner": "Give up",
   "Pose la blanche derrière la ligne": "Put the cue ball behind the line",
   "Pose la blanche où tu veux": "Put the cue ball wherever you like",
-  "une autre poche": "another pocket",
   "Tire en arrière, puis pousse": "Pull back, then push",
   "Clic tenu : tire en arrière, puis pousse": "Hold click: pull back, then push",
+  "Reste la noire": "Only the black left",
   
   "La blanche est tombée": "The cue ball went in",
   "Aucune bille touchée": "No ball hit",
@@ -100718,15 +100717,7 @@ export default {
   "Rétro · Effet à droite": "Draw · Right spin",
   "Rétro · Effet à gauche": "Draw · Left spin",
   "Joueur {0} gagne": "Player {0} wins",
-  "Blanche en main pour toi": "Ball in hand for you",
-  "À toi les pleines": "You have the solids",
-  "À toi les rayées": "You have the stripes",
-  "{0} prend les pleines": "{0} takes solids",
-  "{0} prend les rayées": "{0} takes stripes",
-  "{0} : les pleines": "{0}: solids",
-  "{0} : les rayées": "{0}: stripes",
   "À {0}": "{0} to play",
-  "La 8, dans la poche dorée": "The 8, in the golden pocket",
   "Poser": "Place",
   "Pencher": "Lean",
   "Vue": "View",
@@ -100735,8 +100726,6 @@ export default {
   "Placer la blanche": "Place the cue ball",
   "Refaire le coup": "Redo the shot",
   "Nouveau triangle": "New rack",
-  "{0} : La 8 est tombée trop tôt": "{0}: the 8 went in too early",
-  "{0} : La 8, dans la mauvaise poche": "{0}: the 8, in the wrong pocket",
   "{0} : La blanche est tombée": "{0}: the cue ball went in",
   "{0} : Aucune bille touchée": "{0}: no ball hit",
   "{0} : Mauvaise bille d'abord": "{0}: wrong ball first",
@@ -101536,6 +101525,16 @@ export default {
   "Viens te battre avec moi, à la place d'Évrard.": "Come and fight with me, in Évrard's place.",
   "On y retourne, à la place d'Évrard ?": "Shall we go back, in Évrard's place?",
   "J'ai mis une fleur sur la tombe d'Évrard.": "I put a flower on Évrard's grave.",
+  "{0} : La noire est tombée trop tôt": "{0}: the black went in too early",
+  "Deux coups pour toi": "Two shots for you",
+  "À toi les rouges": "You have the reds",
+  "À toi les jaunes": "You have the yellows",
+  "{0} prend les rouges": "{0} takes the reds",
+  "{0} prend les jaunes": "{0} takes the yellows",
+  "{0} : les rouges": "{0}: reds",
+  "{0} : les jaunes": "{0}: yellows",
+  "Derrière la ligne": "Behind the line",
+  "2 coups": "2 shots",
 };
 
 
@@ -182321,7 +182320,7 @@ body.bil-jeu :is(#hud, #gamebar, #spellbar, #spellbar2, #prompt, #message, #loot
 .bil-carte { box-sizing: border-box; position: absolute; left: 50%; bottom: 9vh; transform: translateX(-50%); width: min(720px, 92vw); padding: calc(var(--p) * 7); display: flex; flex-direction: column; gap: 14px; text-align: center; border: calc(var(--p) * 12) solid transparent; border-image: var(--k-panel) calc(12 * var(--pn)) fill / calc(var(--p) * 12); padding: 0; } .bil-carte p { font-size: 24px; line-height: 1.4; } .bil-carte p span { display: inline-flex; align-items: center; gap: 8px; font: 32px/1 'KenHigh', monospace; text-shadow: var(--edge); } .bil-carte .bien { color: var(--gold); } .bil-carte .mal { color: #ff9a80; }
  
 .bil-haut { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: flex-start; justify-content: center; gap: 12px; pointer-events: none; }
-.bil-j { box-sizing: border-box; min-width: 292px; height: 58px; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 14px; background: #14101ae0; box-shadow: 0 2px 0 #08070b, inset 0 -2px 0 #3a3044; color: var(--dim); } .bil-j.on { color: var(--gold); box-shadow: 0 2px 0 #08070b, inset 0 -4px 0 var(--gold); } .bil-j b { font: 24px/1 'KenHigh', monospace; font-weight: 400; text-shadow: var(--edge); } .bil-j:last-child { flex-direction: row-reverse; } .bil-j.rien { display: none; }
+.bil-j { box-sizing: border-box; min-width: 292px; height: 58px; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 14px; background: #14101ae0; box-shadow: 0 2px 0 #08070b, inset 0 -2px 0 #3a3044; color: var(--dim); } .bil-j.on { color: var(--gold); box-shadow: 0 2px 0 #08070b, inset 0 -4px 0 var(--gold); } .bil-j b { font: 24px/1 'KenHigh', monospace; font-weight: 400; text-shadow: var(--edge); } .bil-j b small { display: block; margin-top: 2px; font: 16px/1 'KenMini', monospace; color: var(--gold); } .bil-j:last-child { flex-direction: row-reverse; } .bil-j.rien { display: none; }
 .bil-j span, .bil-mi span { display: flex; gap: 2px; } .bil-j i { font-style: normal; letter-spacing: 2px; } #billard .bil-haut img { width: 28px; height: 28px; } #billard .bil-haut img.non { opacity: .16; } .bil-mi { min-height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px 4px; } .bil-mi span { padding: 4px 8px; background: #14101ae0; box-shadow: 0 2px 0 #08070b; } .bil-mi:empty { display: none; } .bil-mi .bil-or { padding: 4px 10px; } 
 .bil-vues { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 4px; width: 152px; } .bil-vues .bil-aide { margin-top: 10px; }
 .bil-coup { position: absolute; left: 14px; bottom: 14px; display: grid; grid-template-columns: auto auto; gap: 4px 8px; align-items: center; } #billard .bil-bl { width: 132px; height: 132px; cursor: crosshair; touch-action: none; } .bil-pente { display: flex; flex-direction: column; align-items: center; gap: 4px; } .bil-pente canvas { width: 44px; height: 60px; background: #14101ae0; box-shadow: 0 0 0 2px #08070b; } #billard .bil-pente .bil-b { width: 40px; height: 30px; padding: 0; justify-content: center; font-size: 24px; line-height: 0; } #billard .bil-effet { grid-column: 1 / 3; padding: 4px 8px; background: #14101ad0; text-shadow: var(--edge); color: var(--gold); } .bil-paire { display: flex; align-items: flex-end; height: 48px; } #billard .bil-gens .bil-paire img { width: 42px; height: 42px; margin: 0 -3px; }
