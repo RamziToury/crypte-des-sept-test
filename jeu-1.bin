@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-01-277d';</script>
+  <script>window.VERSION_JEU = '2027-01-01-6173';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sevenfall</title>
   <script>/* le jeu en anglais : rien d'écrit en français ne se montre avant d'être traduit (src/langue/index.js enlève `muet`) */
-    try { let s; try { s = localStorage.getItem('crypte-des-sept.settings'); } catch { try { s = JSON.parse(window.name).all.settings; } catch { /* rien */ } } if ((JSON.parse(s ?? null)?.langue ?? window.LANGUE) === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('muet'); } } catch { /* pas de réglages : français */ }</script>
+    try { let s; try { s = localStorage.getItem('crypte-des-sept.settings'); } catch { try { s = JSON.parse(window.name).all.settings; } catch { /* rien */ } } s = JSON.parse(s ?? null); if (!(s?.langueChoisie && s.langue === 'fr')) { document.documentElement.lang = 'en'; document.documentElement.classList.add('muet'); } } catch { /* réglages illisibles */ }</script>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="inventory.css">
   <link rel="stylesheet" href="menu.css">
@@ -169,10 +169,10 @@
       <nav class="mm-list"></nav>
       <small class="mm-hint"><kbd>↑</kbd><kbd>↓</kbd><kbd>Entrée</kbd></small>
     </div>
-    <section class="mm-page hidden" data-panel="controls">
-      <header><h2>Commandes</h2><i></i></header>
-      <div class="mm-body"></div>
-      <footer><p class="mm-dit">Appuie sur une touche</p><nav><button type="button" id="keyschange"><kbd>Entrée</kbd><span>Changer les touches</span></button><button type="button" class="mm-back"><kbd>Échap</kbd><span>Retour</span></button></nav></footer>
+    <section class="mm-page hidden" data-panel="parti">
+      <header><h2>À bientôt</h2><i></i></header>
+      <div class="mm-body"><span class="mm-porte"></span><p class="mm-garde">Ta partie est enregistrée.</p><p class="mm-mot"></p></div>
+      <footer><nav><button type="button" id="rejouer"><kbd>Entrée</kbd><span>Revenir au jeu</span></button></nav></footer>
     </section>
     <section class="mm-page hidden" data-panel="test">
       <header><h2>Mode test</h2><i></i></header>
@@ -26083,7 +26083,7 @@ import { ENEMIES } from './data/enemies.js';
 import { KrakenDessin } from './krakenDessin.js';
 import { Duel } from './coop/duel.js';
 
-const SILT = ['#26323c', '#34424e', '#4a5a66', '#62747e', '#7e9098'];                                   
+const SILT = ['#4a6672', '#5d7d89', '#79969f', '#97afb4'];                                              
 const INK = ['#06040a', '#120a1a', '#1e1228', '#2c1a3a', '#3e2650'];                                    
 const WATER = ['#0f2c4a', '#153e62', '#1e557e', '#2d6f98', '#4a90b4', '#7cb8d2', '#c2e4ee', '#f4fcff']; 
 const BUBBLE = ['#4a90b4', '#7cb8d2', '#c2e4ee', '#f4fcff'];
@@ -26101,7 +26101,12 @@ const puffBlob = (u, v) => {
   if (r > 0.82 + 0.18 * hash(Math.floor(u * 6), Math.floor(v * 6), 3)) return 0;
   return 0.2 + 0.75 * clamp01(0.5 + x * 0.9 - y * 1.1 - r * 0.2);
 };
-const siltTex = () => T.silt ??= rampTex(16, 16, SILT, puffBlob);
+
+const siltTex = () => T.silt ??= rampTex(24, 24, SILT, (u, v) => {
+  let m = 0; for (const [x, y, r] of [[0.48, 0.56, 0.36], [0.28, 0.62, 0.25], [0.72, 0.6, 0.27], [0.42, 0.34, 0.25], [0.64, 0.38, 0.22]]) m = Math.max(m, 1 - Math.hypot(u - x, v - y) / r);
+  const i = Math.floor(u * 24), j = Math.floor(v * 24), e = m + (hash(i >> 1, j >> 1, 5) - 0.5) * 0.3; if (e < 0.08 || (e < 0.3 && (i + j) % 2) || (e < 0.2 && i % 2)) return 0;
+  return clamp01(0.22 + 0.45 * e + 0.5 * (0.5 - v) + (hash(i >> 1, j >> 1, 9) - 0.5) * 0.2);
+}, 0.02);
 const inkTex = () => T.ink ??= rampTex(16, 16, INK, puffBlob);
 const foamTex = () => T.foam ??= rampTex(16, 16, ['#4a90b4', '#7cb8d2', '#c2e4ee', '#e8f6fa'], puffBlob); 
 
@@ -26161,37 +26166,32 @@ function bez(out, s, P0, P1, P2, P3) {
   return out.set(P0.x * a + P1.x * b + P2.x * c + P3.x * d, P0.y * a + P1.y * b + P2.y * c + P3.y * d, P0.z * a + P1.z * b + P2.z * c + P3.z * d);
 }
 
-const SEG = 26;
-const _T = new V(), _T2 = new V(), _side = new V();
+const SEG = 26, ENFONCE = 0.3; 
+const _T = new V(), _T2 = new V(), _side = new V(), _q = new V(), SOUS = new V(0, -0.62, 0.78); 
+const points = () => Array.from({ length: SEG + 1 }, () => new V());
+const gros = (s) => Math.max(0.2, 1 - 0.76 * s ** 1.25); 
 class Tentacle {
   constructor(lot, i, r0) {
-    this.lot = lot; this.i = i; this.r0 = r0; this.squeeze = 0; this.ventre = new V(0, -1, 0); 
-    this.pts = Array.from({ length: SEG + 1 }, () => new V()); this.N = this.pts.map(() => new V()); this.B = this.pts.map(() => new V()); this.R = new Float32Array(SEG + 1);
+    this.lot = lot; this.i = i; this.r0 = r0; this.squeeze = 0; this.boucle = 0; this.ventre = new V(0, -1, 0); 
+    this.pts = points(); this.N = points(); this.B = points(); this.R = new Float32Array(SEG + 1);
   }
   
-  
-  pose(P0, P1, P2, P3, { amp = 0.3, t = 0, ph = 0, e = 1, sol = -Infinity } = {}) {
+  courbe(out, P0, P1, P2, P3, { amp = 0.3, t = 0, ph = 0, sol = null } = {}) {
     _side.set(-(P3.z - P0.z), 0, P3.x - P0.x); if (_side.lengthSq() < 1e-4) _side.set(1, 0, 0); _side.normalize();
     for (let i = 0; i <= SEG; i++) {
-      const s = i / SEG, p = bez(this.pts[i], s, P0, P1, P2, P3);
-      const w = amp * s * Math.sin(s * 7 - t * 4 + ph);
-      p.addScaledVector(_side, w); p.y = Math.max(p.y + amp * 0.5 * s * Math.cos(s * 5 - t * 3 + ph), sol + 0.08 + this.r0 * 0.7 * (1 - 0.76 * s ** 1.25) * (1 - s ** 6));
-      if (e < 1) p.sub(P0).multiplyScalar(Math.max(0.001, e)).add(P0);
+      const s = i / SEG, p = bez(out[i], s, P0, P1, P2, P3);
+      p.addScaledVector(_side, amp * s * Math.sin(s * 7 - t * 4 + ph)); p.y += amp * 0.5 * s * Math.cos(s * 5 - t * 3 + ph);
+      if (sol && i > 2 && p.y < P0.y + 1) p.y = Math.max(p.y, sol(p.x, p.z) + this.r0 * gros(s) * ENFONCE);
     }
-    this.build(e);
   }
   
-  poseFn(f, e = 1) {
-    const P0 = this.pts[0];
-    for (let i = 0; i <= SEG; i++) { f(i / SEG, this.pts[i]); if (i && e < 1) this.pts[i].sub(P0).multiplyScalar(Math.max(0.001, e)).add(P0); }
-    this.build(e);
-  }
-  build(e = 1) {
+  build(couche = 0) {
     const P = this.pts, { N, B, R } = this;
     for (let i = 0; i <= SEG; i++) { 
       _T.subVectors(P[Math.min(SEG, i + 1)], P[Math.max(0, i - 1)]); if (_T.lengthSq() < 1e-10) _T.copy(_T2); else _T.normalize(); _T2.copy(_T);
-      const n = N[i].copy(i ? N[i - 1] : this.ventre); n.addScaledVector(_T, -n.dot(_T)); if (n.lengthSq() < 1e-4) n.set(_T.y, -_T.x, 0.01).addScaledVector(_T, -0.01 * _T.z); n.normalize(); B[i].crossVectors(_T, n);
-      const s = i / SEG; R[i] = this.r0 * Math.max(0.2, 1 - 0.76 * s ** 1.25) * (0.4 + 0.6 * e) * (1 - this.squeeze * 0.25 * Math.sin(s * 9) ** 2);
+      const n = N[i].copy(i ? N[i - 1] : this.ventre); n.addScaledVector(_T, -n.dot(_T)); if (n.lengthSq() < 1e-4) n.set(_T.y, -_T.x, 0.01).addScaledVector(_T, -0.01 * _T.z); n.normalize();
+      if (couche > 0) { const k = this.boucle ? 0.9 * ease(clamp01((i / SEG - 0.55) / 0.3)) : 0; _q.copy(SOUS).multiplyScalar(1 - k); _q.x += _T.z * this.boucle * k; _q.y += 0.45 * k; _q.z -= _T.x * this.boucle * k; _q.addScaledVector(_T, -_q.dot(_T)).normalize(); n.lerp(_q, couche); n.addScaledVector(_T, -n.dot(_T)); if (n.lengthSq() < 1e-4) n.copy(_q); n.normalize(); } B[i].crossVectors(_T, n);
+      const s = i / SEG; R[i] = this.r0 * gros(s) * (1 - this.squeeze * 0.25 * Math.sin(s * 9) ** 2);
     }
     R[SEG - 1] *= 0.85; R[SEG] = 0.02; 
     this.lot.ecrit(this.i, P, N, B, R);
@@ -26201,24 +26201,73 @@ class Tentacle {
 const flanc = (a, out) => { const s = Math.sin(a) >= 0 ? -1 : 1; return out.set(s * Math.cos(a), 0, -s * Math.sin(a)); };
 
 
-class Ombre {
-  constructor(parent) {
-    this.R = [...Array(8).keys()].map(() => { const g = new THREE.BufferGeometry(), I = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((SEG + 1) * 6), 3).setUsage(THREE.DynamicDrawUsage)); for (let i = 0; i < SEG; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(I); return g; });
-    this.m = new THREE.MeshBasicMaterial({ color: 0x00040a, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 9, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp }); this.corps = new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2);
-    this.L = [...this.R, this.corps].map((g) => { const m = new THREE.Mesh(g, this.m); m.frustumCulled = false; m.renderOrder = 1; parent.add(m); return m; });
+
+
+const bosse = (x, z) => 0.5 + 0.26 * Math.sin(x * 1.9 + Math.sin(z * 1.3) * 1.4) + 0.24 * Math.sin(z * 2.5 + x * 0.8);
+const CONTOUR_CORPS = (() => { 
+  const D = [[0.9, 1.35, 0], [1.75, 0.85, 0], [2.05, 0.3, 0.7], [1.95, -1.1, 0.6], [2.5, -1.95, 1.1], [2.2, -2.85, 1.4], [1.3, -3.7, 1.7], [0.6, -4.35, 2]], c = new THREE.CatmullRomCurve3([[0, 1.4, 0], ...D, [0, -4.8, 2.1], ...D.map(([x, z, h]) => [-x, z, h]).reverse()].map(([x, z, h]) => new V(x, h, z)), true);
+  return Array.from({ length: 52 }, (_, i) => { const p = c.getPointAt(i / 52), t = c.getTangentAt(i / 52), l = Math.hypot(t.x, t.z), s = -t.z * p.x + t.x * (p.z + 1.8) < 0 ? -1 / l : 1 / l; return [p.x, p.z, -t.z * s, t.x * s, p.y * 0.556]; }); 
+})();
+const VS_SABLE = 'attribute vec2 aV; varying vec2 vV; varying vec3 vW; void main() { vV = aV; vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }';
+const FS_SABLE = `uniform vec3 uLampe; uniform float uFond; varying vec2 vV; varying vec3 vW;
+  float ha(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  float bru(vec2 p) { vec2 i = floor(p), f = fract(p); return mix(mix(ha(i), ha(i + vec2(1.0, 0.0)), f.x), mix(ha(i + vec2(0.0, 1.0)), ha(i + vec2(1.0, 1.0)), f.x), f.y); }
+  void main() {
+    vec2 p = floor(vW.xz * 16.0), q = mod(p, 4.0), h = mod(q, 2.0), g = floor(q / 2.0); float b = (4.0 * mod(3.0 * h.x + 2.0 * h.y, 4.0) + mod(3.0 * g.x + 2.0 * g.y, 4.0) + 0.5) / 16.0; // la trame 4 × 4
+    if (vV.y * uFond < b) discard;
+    float t = vV.x + (bru(p / 5.0) - 0.5) * 0.34 + (ha(p) - 0.5) * 0.10 + (b - 0.5) * 0.10, d = distance(vW, uLampe);
+    vec3 c = t < 0.16 ? vec3(0.016, 0.055, 0.082) : t < 0.34 ? vec3(0.055, 0.125, 0.165) : t < 0.55 ? vec3(0.110, 0.205, 0.250) : t < 0.78 ? vec3(0.190, 0.305, 0.345) : vec3(0.310, 0.430, 0.455);
+    c *= d < 3.4 ? 1.0 : d < 5.6 ? 0.88 : d < 8.5 ? 0.76 : 0.66; gl_FragColor = vec4(pow(c, vec3(2.2)), 1.0);
+    #include <colorspace_fragment>
+  }`;
+class Fond {
+  constructor(parent, g, arms, lampe) {
+    this.g = g; this.arms = arms; const S = SEG + 1, K = CONTOUR_CORPS.length, n = arms.length * S * 8 + K * 5, I = [], geo = this.geo = new THREE.BufferGeometry();
+    arms.forEach((_, a) => { for (let i = 0; i < SEG; i++) for (const c of [0, 4]) for (let j = 0; j < 3; j++) { const k = (a * S + i) * 8 + c + j; I.push(k, k + 1, k + 8, k + 1, k + 9, k + 8); } });
+    const o = this.o = arms.length * S * 8; for (let i = 0; i < K; i++) for (let j = 0; j < 4; j++) { const k = o + i * 5 + j, l = o + (i + 1) % K * 5 + j; I.push(k, k + 1, l, k + 1, l + 1, l); }
+    geo.setAttribute('position', new THREE.BufferAttribute(this.p = new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aV', new THREE.BufferAttribute(this.v = new Float32Array(n * 2), 2).setUsage(THREE.DynamicDrawUsage)); geo.setIndex(I);
+    this.mat = new THREE.ShaderMaterial({ uniforms: { uLampe: lampe, uFond: { value: 1 } }, vertexShader: VS_SABLE, fragmentShader: FS_SABLE, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+    
+    const J = []; arms.forEach((_, a) => { for (let i = 0; i < SEG; i++) { const k = (a * S + i) * 2; J.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }); const og = this.ogeo = new THREE.BufferGeometry(); og.setAttribute('position', new THREE.BufferAttribute(this.q = new Float32Array(arms.length * S * 6), 3).setUsage(THREE.DynamicDrawUsage)); og.setIndex(J);
+    this.omat = new THREE.MeshBasicMaterial({ color: 0x00040a, fog: false, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, stencilWrite: true, stencilRef: 9, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+    for (const [q, m, r] of [[geo, this.mat, 0], [og, this.omat, 1]]) { const M = new THREE.Mesh(q, m); M.frustumCulled = false; M.renderOrder = r; parent.add(M); }
   }
-  pose(arms, x, y, z, k) {
-    this.L[8].position.set(x, y + 0.04, z); this.L[8].scale.set(2.7 * k, 1, 2.2 * k);
-    arms.forEach((A, n) => { const P = A.ten.pts, R = A.ten.R, a = this.R[n].attributes.position, v = a.array; for (let i = 0; i <= SEG; i++) { const p = P[i], q = P[Math.min(SEG, i + 1)], o = P[Math.max(0, i - 1)], dx = q.x - o.x, dz = q.z - o.z, l = Math.hypot(dx, dz) || 1, w = R[i] * 1.25 * Math.max(0.35, 1 - Math.max(0, p.y - y) / 7), j = i * 6; v[j] = p.x - dz / l * w; v[j + 2] = p.z + dx / l * w; v[j + 3] = p.x + dz / l * w; v[j + 5] = p.z - dx / l * w; v[j + 1] = v[j + 4] = y + 0.05; } a.needsUpdate = true; });
+  met(k, x, y, z, t, al) { const { p, v } = this; p[k * 3] = x; p[k * 3 + 1] = y; p[k * 3 + 2] = z; v[k * 2] = t; v[k * 2 + 1] = al; } 
+  
+  bras(a, P, R, sol) {
+    const S = SEG + 1, { g, q } = this;
+    for (let i = 0; i < S; i++) {
+      const A = P[Math.max(0, i - 1)], B = P[Math.min(SEG, i + 1)], x = P[i].x, z = P[i].z, y = sol[i], r = R[i], h = P[i].y - y; let dx = B.x - A.x, dz = B.z - A.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+      const c = clamp01((1.15 - h / Math.max(0.1, r)) / 0.5) * clamp01(l * 6), w = Math.abs(h) < r ? Math.sqrt(r * r - h * h) : h < 0 ? 0 : r * 0.6; 
+      const bt = i > SEG - 4 ? Math.sqrt(1 - ((i - SEG + 4) / 4) ** 2) : 1; 
+      for (let c2 = 0; c2 < 2; c2++) {
+        const sx = c2 ? dz : -dz, sz = c2 ? -dx : dx, k = (a * S + i) * 8 + c2 * 4, o = (a * S + i) * 6 + c2 * 3;
+        if (c > 0) {
+          const n = bosse(x + sx * 0.6, z + sz * 0.6), lum = 0.1 * (sx * 0.5 + sz * 0.56), H = (0.1 + 0.34 * r) * (0.6 + 0.8 * n) * c, f = w + (0.34 + 0.4 * r) * (0.7 + 0.6 * n) * bt, far = f + (0.35 + 0.55 * n) * bt, yf = groundY(g, x + sx * f, z + sz * f, y), cr = w + (0.1 + 0.16 * r) * bt, sous = clamp01(-h / Math.max(0.1, r)); 
+          this.met(k, x + sx * w * 0.55, y - 0.03 + (H + 0.05) * sous, z + sz * w * 0.55, 0.02 + 0.6 * sous, Math.max(c, sous)); this.met(k + 1, x + sx * cr, y + H, z + sz * cr, 0.66 + lum, c * 1.3); this.met(k + 2, x + sx * f, yf + 0.045, z + sz * f, 0.42 + lum * 2, c * 1.1); this.met(k + 3, x + sx * far, yf + 0.04 + (yf - y) * (far - f) / Math.max(0.2, f), z + sz * far, 0.3, 0);
+        } else for (let j = 0; j < 4; j++) this.met(k + j, x, y - 0.3, z, 0, 0);
+        const wo = c > 0.9 || l < 0.02 ? 0 : r * Math.max(0.45, 1.25 - Math.max(0, h) / 9); q[o] = x + sx * wo; q[o + 1] = y + 0.06; q[o + 2] = z + sz * wo;
+      }
+    }
+    this.neuf = true;
   }
-  dispose() { for (const g of this.R) g.dispose(); this.corps.dispose(); this.m.dispose(); }
+  corps(x0, y0, z0, yaw, k = 1) { 
+    const C = Math.cos(yaw), N = Math.sin(yaw), g = this.g;
+    for (let i = 0, q = this.o; i < CONTOUR_CORPS.length; i++, q += 5) {
+      const [lx, lz, nx, nz, der] = CONTOUR_CORPS[i], x = x0 + lx * C + lz * N, z = z0 - lx * N + lz * C - der, ux = nx * C + nz * N, uz = -nx * N + nz * C, n = bosse(x + ux, z + uz), lum = 0.1 * (ux * 0.5 + uz * 0.56), y = groundY(g, x, z, y0), f = 0.75 + 0.5 * n, far = f + 0.9 + 1.1 * n, yf = groundY(g, x + ux * f, z + uz * f, y), yl = groundY(g, x + ux * far, z + uz * far, yf);
+      this.met(q, x - ux * 0.6, y - 0.05, z - uz * 0.6, uz < 0 ? 0.2 : 0, 1); this.met(q + 1, x - ux * 0.2, y + 0.05 + 0.16 * k, z - uz * 0.2, uz < 0 ? 0.3 : 0.06, 1.3); this.met(q + 2, x + ux * 0.1, y + (0.34 + 0.34 * n) * k, z + uz * 0.1, 0.66 + lum, 1.3); this.met(q + 3, x + ux * f, yf + 0.05, z + uz * f, 0.42 + lum * 2, 0.95); this.met(q + 4, x + ux * far, yl + 0.045, z + uz * far, 0.3, 0);
+    }
+    this.neuf = true;
+  }
+  envoie() { if (!this.neuf) return; this.neuf = false; this.geo.attributes.position.needsUpdate = this.geo.attributes.aV.needsUpdate = this.ogeo.attributes.position.needsUpdate = true; }
+  dispose() { for (const m of [this.geo, this.ogeo, this.mat, this.omat]) m.dispose(); }
 }
 
 
 class Puffs {
   constructor(group) { this.group = group; this.list = []; }
   add(at, size = 0.5, up = 0.4, life = 1, tex = siltTex(), vx = (Math.random() - 0.5) * 0.6, vz = (Math.random() - 0.5) * 0.6) {
-    const s = sprite(tex, size); s.position.copy(at); this.group.add(s);
+    const s = sprite(tex, size); if (tex === T.silt) s.material.fog = false; s.position.copy(at); this.group.add(s); 
     this.list.push({ s, t: 0, size, up, life, vx, vz });
   }
   update(dt) {
@@ -26281,20 +26330,23 @@ class Fx {
 
 
 
+const PA = points(), PB = new V(), Q4 = [new V(), new V(), new V()], APPUI = 17; 
 class Rig {
   constructor(atk) {
     this.atk = atk; this.g = atk.game; this.t = 0;
     this.group = new THREE.Group(); this.g.scene.add(this.group);
     this.puffs = new Puffs(this.group); this.bubbles = new Bubbles(this.group);
-    this.D = new KrakenDessin(this.g, 8, SEG); this.ombre = new Ombre(this.group);
+    this.D = new KrakenDessin(this.g, 8, SEG);
     this.arms = Array.from({ length: 8 }, (_, k) => {
       const r0 = (0.42 + hash(k, 2) * 0.1) * 1.28;
       return { a: k / 8 * Math.PI * 2 + 0.2 + (hash(k, 3) - 0.5) * 0.3, len: 5 + hash(k, 1) * 1.4, ph: k * 1.7, r0,
-        ten: new Tentacle(this.D.bras, k, r0), ventre: null, wr: 0, wd: 0, beat: null, borrowed: false, rest: [new V(), new V(), new V(), new V()] };
+        ten: new Tentacle(this.D.bras, k, r0), ventre: null, wr: 0, wd: 0, beat: null, borrowed: false, vif: true,
+        repos: points(), sol: new Float32Array(SEG + 1), P0: new V(), pied: null, pas: null, sens: k % 2 ? 1 : -1, love: 1.5 + hash(k, 5) * 1.6, enfoui: k % 3 === 1, passe: 0.7 + hash(k, 7) * 0.9 }; 
     });
+    this.fond = new Fond(this.group, this.g, this.arms, this.D.u.uLampe); this.vu = new V();
     this.light = { pos: new V(), glow: null, color: 0xff7a5a, pool: true }; 
     this.g.decor?.torches?.push(this.light);
-    for (const A of this.arms) { A.ventre = flanc(A.a, new V()).setY(0.05); A.ten.ventre.copy(A.ventre); }
+    for (const A of this.arms) { A.ventre = flanc(A.a, new V()).setY(0.05); A.ten.ventre.copy(A.ventre); A.ten.boucle = A.enfoui ? 0 : A.sens; }
     this.e = 0; 
     this.yaw = 0; this.blinkT = 2; this.lid = 0.1; this.bec = 0; this.oeil = 0;
   }
@@ -26308,8 +26360,8 @@ class Rig {
     this.yaw += (want - this.yaw) * f(2); R.rotation.y = this.yaw;
     
     const br = Math.sin(ti * 1.6), cast = b.state === 'windup' || b.state === 'cast' || !!this.atk.cast;
-    o.manteau.scale.set(1 - br * 0.03, 1 + br * 0.045, 1 - br * 0.03); o.manteau.rotation.z = Math.sin(ti * 0.7) * 0.05;
-    for (const [n, s] of [['nagG', -1], ['nagD', 1]]) { o[n].rotation.y = -s * (0.1 + 0.3 * Math.sin(ti * 2.2)); o[n].rotation.z = s * 0.07 * Math.sin(ti * 2.2 + 1); }
+    o.manteau.scale.set(1 - br * 0.03, 1 + br * 0.045, 1 - br * 0.03); o.manteau.rotation.z = Math.sin(ti * 0.7) * 0.03;
+    for (const [n, s] of [['nagG', -1], ['nagD', 1]]) { o[n].rotation.y = s * (0.18 + 0.1 * Math.sin(ti * 1.3)); o[n].rotation.z = s * 0.05 * Math.sin(ti * 1.3 + 1); } 
     
     this.blinkT -= dt; if (this.blinkT < -0.18) this.blinkT = 2.5 + Math.random() * 3;
     const lid = this.blinkT < 0 || this.dying != null ? 1 : cast ? 0.02 : 0.16; this.lid += (lid - this.lid) * f(20); o.paupiereG.scale.y = o.paupiereD.scale.y = Math.max(0.02, this.lid);
@@ -26334,7 +26386,32 @@ class Rig {
   
   base(A) {
     const b = this.atk.boss, x = b.pos.x + Math.sin(A.a) * 0.9, z = b.pos.z + Math.cos(A.a) * 0.9;
-    return new V(x, groundY(this.g, b.pos.x, b.pos.z, b.pos.y) + 0.75, z); 
+    return new V(x, groundY(this.g, b.pos.x, b.pos.z, b.pos.y) + 0.5, z); 
+  }
+  
+  pese(r0, s, y0, sol) { const m = ease(clamp01((s - 0.03) / 0.24)), y = sol + r0 * gros(s) * ENFONCE; return m >= 1 ? y : y0 + 0.2 * Math.sin(Math.min(1, s / 0.2) * Math.PI) + (y - y0) * m; }
+  
+  repose(A, ti, dt) {
+    const b = this.atk.boss, g = this.g, P = A.repos, P0 = A.P0.copy(this.base(A)), R0 = 0.9 + A.len * 0.78, ix = b.pos.x + Math.sin(A.a) * R0, iz = b.pos.z + Math.cos(A.a) * R0, F = A.pied ??= new V(ix, 0, iz);
+    const e = Math.hypot(ix - F.x, iz - F.z); let haut = 0;
+    if (e > 5 || A.borrowed || A.wr > 0.5) { F.set(ix, 0, iz); A.pas = null; }
+    else if (A.pas) { const q = A.pas; q.t += dt / 0.5; const k = Math.min(1, q.t), w = ease(k); F.set(q.x + (q.X - q.x) * w, 0, q.z + (q.Z - q.z) * w); haut = Math.sin(k * Math.PI); if (k >= 1) { A.pas = null; const y = groundY(g, F.x, F.z, b.pos.y); for (let n = 0; n < 3; n++) this.puffs.add(new V(F.x + (Math.random() - 0.5) * 0.9, y + 0.15, F.z + (Math.random() - 0.5) * 0.9), 0.5, 0.25, 1.1); } }
+    else if (e > 2 || (e > A.passe && this.arms.filter((x) => x.pas).length < 3)) A.pas = { t: 0, x: F.x, z: F.z, X: ix + (ix - F.x) / e * 0.6, Z: iz + (iz - F.z) / e * 0.6 };
+    
+    const w = A.sens * (0.62 + 0.14 * Math.sin(ti * 0.5 + A.ph)), ph = A.ph + ti * 0.2, love = A.sens * (A.enfoui ? 0.7 : A.love) * (1 + 0.14 * Math.sin(ti * 0.6 + A.ph * 2)); let x = 0, z = 0;
+    for (let i = 0; i <= SEG; i++) { P[i].x = x; P[i].z = z; const s = (i + 0.5) / SEG, h = w * Math.sin(s * 5 + ph) * Math.min(1, s * 4) + love * ease(clamp01((s - 0.58) / 0.42)); x += Math.sin(h); z += Math.cos(h); }
+    const K = P[APPUI], dx = F.x - P0.x, dz = F.z - P0.z, n = K.x * K.x + K.z * K.z, c = (K.z * dz + K.x * dx) / n, s0 = (K.z * dx - K.x * dz) / n, leve = A.enfoui ? 0 : Math.max(0, Math.sin(ti * 0.4 + A.ph * 1.9)) ** 8;
+    for (let i = 0; i <= SEG; i++) {
+      const q = P[i], s = i / SEG, qx = q.x, qz = q.z; q.x = P0.x + qx * c + qz * s0; q.z = P0.z + qz * c - qx * s0; const sol = A.sol[i] = groundY(g, q.x, q.z, b.pos.y); q.y = this.pese(A.r0, s, P0.y, sol);
+      if (A.enfoui && s > 0.8) q.y -= ease((s - 0.8) / 0.2) * (A.r0 * 0.5 + 0.1);
+      if (haut) q.y += haut * 0.7 * ease(clamp01((s - 0.2) / 0.5)); if (leve && s > 0.74) q.y += leve * 0.8 * ease((s - 0.74) / 0.26);
+    }
+  }
+  
+  pose() {
+    if (this.dead) return; const b = this.atk.boss, g = this.g, ti = Math.floor(this.t * 12), F = this.fond, neuf = ti !== this.tiF; this.tiF = ti;
+    this.arms.forEach((A, n) => { if (!A.vif && !neuf) return; const P = A.ten.pts; if (A.vif) for (let i = 0; i <= SEG; i++) A.sol[i] = groundY(g, P[i].x, P[i].z, b.pos.y); F.bras(n, P, A.ten.R, A.sol); });
+    if (neuf) { const k = this.dying != null ? clamp01(1 - this.dying / 2.2) : 1; F.corps(b.pos.x, b.pos.y, b.pos.z, this.yaw, k); F.mat.uniforms.uFond.value = Math.min(1, k * 1.6); } F.envoie();
   }
   
   beat(arms, beats, dur, onBeat) { for (const A of arms) A.beat = { t: 0, beats, per: dur / beats, done: -1, onBeat }; }
@@ -26350,7 +26427,10 @@ class Rig {
     this.e = Math.min(1, this.e + dt * (awake ? 0.8 : 0.5));
     this.light.pos.set(b.pos.x, b.pos.y + 3, b.pos.z + 2.2);
     this.updateHead(dt, t);
-    const o = new V(), ti = Math.floor(t * 12) / 12;
+    const ti = Math.floor(t * 12) / 12, p = g.player; if (this.e >= 1 && !awake && this.dying == null && p && Math.hypot(p.pos.x - b.pos.x, p.pos.z - b.pos.z) > 45) return; 
+    const vx = b.pos.x - this.vu.x, vz = b.pos.z - this.vu.z, v = Math.hypot(vx, vz) / Math.max(dt, 1e-3); this.vu.copy(b.pos); 
+    if (v > 0.3 && v < 12 && Math.random() < dt * 7) { const q = Math.atan2(vx, vz) + (Math.random() - 0.5) * 1.8, x = b.pos.x + Math.sin(q) * 2, z = b.pos.z + Math.cos(q) * 2; this.puffs.add(new V(x, groundY(g, x, z, b.pos.y) + 0.2, z), 0.6, 0.25, 1.3); }
+    const neuf = ti !== this.tiR || v > 0.02; this.tiR = ti; 
     for (const A of this.arms) {
       const ox = Math.sin(A.a), oz = Math.cos(A.a);
       const bx = b.pos.x + ox * 1.5, bz = b.pos.z + oz * 1.5, by = groundY(g, bx, bz, b.pos.y);
@@ -26372,29 +26452,29 @@ class Rig {
       }
       A.wr += (wr - A.wr) * Math.min(1, dt * 18); A.wd += (wd - A.wd) * Math.min(1, dt * 22);
       if (!A.beat) { A.wr *= Math.exp(-dt * 4); A.wd *= Math.exp(-dt * 4); }
-      const L = A.len, sw = Math.sin(ti * 0.9 + A.ph) * 0.5, [P0, P1, P2, P3] = A.rest;
-      P0.copy(this.base(A)); 
-      const pose = (out, up, k) => o.set(bx + ox * out * L / 5 + oz * sw * k, by + up, bz + oz * out * L / 5 - ox * sw * k);
-      
-      const mix3 = (dst, i, d, r) => { dst.copy(pose(...i)).lerp(pose(...r), A.wr); return dst.lerp(pose(...d), A.wd); };
-      const leve = Math.max(0, Math.sin(ti * 0.45 + A.ph * 1.9)) ** 6;
-      mix3(P1, [1.5, 1.5, 0.2], [1.6, 0.9, 0], [0.4, 2.6, 0]);
-      mix3(P2, [3.1, 0.3, 0.9], [3.4, 0.35, 0.1], [1.0, 5.0, 0.2]);
-      mix3(P3, [4.9 - leve * 0.9, 0.1 + leve * 1.3, 1.5], [5.2, 0.1, 0.1], [2.4, 6.4, 0.4]);
-      if (A.borrowed && this.dying == null) continue; 
-      const e = this.dying != null ? Math.max(0.001, 1 - this.dying / 2.2) : this.e;
-      A.ten.pose(P0, P1, P2, P3, { amp: 0.3 * (1 - A.wd * 0.7), t: ti, ph: A.ph, e, sol: by });
+      if (neuf || A.pas || !A.pied) this.repose(A, ti, dt);
+      if (A.borrowed && this.dying == null) { A.vif = true; continue; } 
+      const bat = A.wr > 0.003 || A.wd > 0.003; if (!neuf && !A.pas && !A.vif && !bat) continue;
+      const P = A.ten.pts, L = A.len, P0 = A.P0; for (let i = 0; i <= SEG; i++) P[i].copy(A.repos[i]);
+      if (bat) {
+        
+        const sw = Math.sin(ti * 0.9 + A.ph) * 0.5, q = (n, out, up, k) => Q4[n].set(bx + ox * out * L / 5 + oz * sw * k, by + up, bz + oz * out * L / 5 - ox * sw * k);
+        if (A.wr > 0.003) A.ten.courbe(PA, P0, q(0, 1.3, -0.5, 0), q(1, 2.1, 2.9, 0.2), q(2, 2.4, 6.4, 0.4), { amp: 0.3, t: ti, ph: A.ph, sol: (x, z) => groundY(g, x, z, by) });
+        for (let i = 0; i <= SEG; i++) { if (A.wr > 0.003) P[i].lerp(PA[i], A.wr); if (A.wd <= 0.003) continue; const s = i / SEG, d = 0.9 + s * (0.6 + 5.2 * L / 5), x = b.pos.x + ox * d + oz * 0.12 * Math.sin(s * 7 + A.ph), z = b.pos.z + oz * d - ox * 0.12 * Math.sin(s * 7 + A.ph); PB.set(x, this.pese(A.r0, s, P0.y, groundY(g, x, z, by)), z); P[i].lerp(PB, A.wd); }
+      }
+      if (this.e < 1) for (let i = 1; i <= SEG; i++) P[i].sub(P0).multiplyScalar(Math.max(0.001, this.e)).add(P0);
+      if (this.dying != null) { const k = clamp01(this.dying / 2.2); for (let i = 0; i <= SEG; i++) P[i].y -= k * k * (A.ten.R[i] + 0.7); } 
+      A.ten.build(1 - A.wr * (1 - A.wd)); A.vif = bat || this.e < 1 || this.dying != null;
+      if (!A.beat && Math.random() < dt * 0.1) { const q = P[10 + Math.floor(Math.random() * 15)]; this.puffs.add(new V(q.x, q.y + 0.1, q.z), 0.4, 0.15, 1.2); } 
     }
-    this.ombre.pose(this.arms, b.pos.x, groundY(g, b.pos.x, b.pos.z, b.pos.y), b.pos.z, this.dying != null ? Math.max(0.01, 1 - this.dying / 2.2) : 1);
     
     if (Math.random() < dt * 2.5 && this.dying == null) this.bubbles.add(new V(b.pos.x + (Math.random() - 0.5) * 2.4, b.pos.y + 2 + Math.random() * 2, b.pos.z), 1, 0.4);
   }
   dispose() {
     this.dead = true; this.group.parent?.remove(this.group);
-    this.D.dispose(); this.ombre.dispose(); this.group.traverse((o) => { if (o.isSprite) o.material.dispose(); });
+    this.D.dispose(); this.fond.dispose(); this.group.traverse((o) => { if (o.isSprite) o.material.dispose(); });
   }
 }
-const lerp4 = (dst, a, b, w) => { for (let i = 0; i < 4; i++) dst[i].lerpVectors(a[i], b[i], w); return dst; };
 
 
 
@@ -26402,7 +26482,7 @@ class Slam extends Fx {
   constructor(atk, cfg, target, delay = 0) {
     super(atk, cfg);
     this.target = target.clone(); this.delay = delay; this.L = cfg.length;
-    this.att = [new V(), new V(), new V(), new V()]; this.P = [new V(), new V(), new V(), new V()];
+    this.att = [new V(), new V(), new V(), new V()];
   }
   start() { 
     const g = this.g, rig = this.atk.rig, b = this.atk.boss;
@@ -26452,8 +26532,9 @@ class Slam extends Fx {
     this.shape(B, m);
     A.ten.r0 = A.r0 * (1 + 0.22 * w); 
     A.ten.ventre.copy(this.dir).multiplyScalar(1 - m).addScaledVector(UP, -m * 0.6).addScaledVector(this.bord, 0.3 + 0.7 * m).multiplyScalar(w).addScaledVector(A.ventre, 1 - w); 
-    const [P0, P1, P2, P3] = lerp4(this.P, A.rest, this.att, w);
-    A.ten.pose(P0, P1, P2, P3, { amp: m > 0.99 ? 0.12 : 0.25, t: this.t, ph: A.ph, e: 1 });
+    const sol = (x, z) => groundY(this.g, x, z, B.y); A.ten.courbe(PA, ...this.att, { amp: m > 0.99 ? 0.12 : 0.25, t: this.t, ph: A.ph, sol });
+    for (let i = 0; i <= SEG; i++) { const q = PA[i]; if (m > 0) q.y += (this.atk.rig.pese(A.ten.r0, i / SEG, B.y, sol(q.x, q.z)) - q.y) * m; A.ten.pts[i].lerpVectors(A.repos[i], q, w); } 
+    A.ten.build(1 - w * (1 - m));
   }
   abort() { if (this.arm) this.atk.rig.giveBack(this.arm); this.arm = null; this.dispose(); }
   impact(B) {
@@ -26462,7 +26543,8 @@ class Slam extends Fx {
     g.shake = Math.max(g.shake, 0.45); g.hitstop = Math.max(g.hitstop ?? 0, 0.04);
     for (let f = 0.15; f <= 1; f += 0.09) {
       const x = B.x + this.dir.x * this.L * f, z = B.z + this.dir.z * this.L * f;
-      this.splashAt(x, z, groundY(g, x, z, B.y), 2, 0.75);
+      const y = groundY(g, x, z, B.y), e = c.width * 0.42; this.bubbles.add(new V(x, y + 0.3, z), 2, 0.9);
+      for (const s of [-1, 1]) this.puffs.add(new V(x + this.side.x * s * e, y + 0.15, z + this.side.z * s * e), 0.5 + Math.random() * 0.35, 0.3 + Math.random() * 0.3, 0.9 + Math.random() * 0.5, siltTex(), this.side.x * s * 2.2, this.side.z * s * 2.2); 
     }
     if (!p.alive) return;
     const rx = p.pos.x - B.x, rz = p.pos.z - B.z, a = rx * this.dir.x + rz * this.dir.z, l = Math.abs(rx * this.side.x + rz * this.side.z);
@@ -26497,19 +26579,19 @@ class Grab extends Fx {
     const Ein = new V(Hc.x + Math.cos(ang) * 0.6, Hc.y - 0.55, Hc.z + Math.sin(ang) * 0.6);
     const C1 = B.clone().addScaledVector(UP, 0.7).addScaledVector(to, d * 0.35).addScaledVector(side, sd * 0.4);
     const C2 = Ein.clone().addScaledVector(to, -Math.min(2, d * 0.3)).setY(Math.max(B.y + 0.6, Ein.y - 0.4));
-    const a = new V(), c = new V(), r = new V(), t = this.t, ph = A.ph, [Q0, Q1, Q2, Q3] = A.rest;
+    const a = new V(), c = new V(), t = this.t, ph = A.ph;
     A.ten.ventre.copy(to).multiplyScalar(1 - m).addScaledVector(side, (n % 2 ? 1 : -1) * m).multiplyScalar(w).addScaledVector(A.ventre, 1 - w); 
-    A.ten.poseFn((s, out) => {
-      bez(a, s, B, R1, R2, R3);
+    for (let i = 0; i <= SEG; i++) {
+      const s = i / SEG; bez(a, s, B, R1, R2, R3);
       const wv = 0.3 * s * Math.sin(s * 7 - t * 4 + ph); a.x += to.z * wv; a.z -= to.x * wv;
-      if (s < 0.5) bez(c, s / 0.5, B, C1, C2, Ein);
+      if (s < 0.5) { bez(c, s / 0.5, B, C1, C2, Ein); const y = this.atk.rig.pese(A.ten.r0, s, B.y, groundY(this.g, c.x, c.z, B.y)); c.y = y + (c.y - y) * ease(clamp01((s - 0.34) / 0.16)); } 
       else {
         const u = (s - 0.5) / 0.5, an = ang + u * Math.PI * 2.3 * (n % 2 ? -1 : 1), rr = 0.62 - u * 0.14 - sq * 0.08;
         c.set(Hc.x + Math.cos(an) * rr, Hc.y - 0.55 + u * 1.25, Hc.z + Math.sin(an) * rr);
       }
-      a.lerp(c, m);
-      out.lerpVectors(bez(r, s, Q0, Q1, Q2, Q3), a, w);
-    }, 1);
+      A.ten.pts[i].lerpVectors(A.repos[i], a.lerp(c, m), w);
+    }
+    A.ten.build(1 - w);
   }
   update(dt) {
     const c = this.cfg, g = this.g, p = g.player;
@@ -26887,7 +26969,7 @@ class Ink extends Fx {
 }
 
 
-const v3 = (q) => new V(q[0], q[1], q[2]), TETE = [[1.5, 0.6, 1.8], [2.8, -0.7, 1.75], [3.9, -2, 1.3]], _O = new V(), _D = new V(), _Q = new V(); 
+const v3 = (q) => new V(q[0], q[1], q[2]), TETE = [[1.05, -0.1, 1.9], [1.35, -2.1, 1.8], [1.8, -3.6, 1.3]], _O = new V(), _D = new V(), _Q = new V(), _P = new V(); 
 export class KrakenBossAttacks {
   constructor(game, boss) {
     this.game = game; this.boss = boss; this.cfg = boss.def.boss;
@@ -26899,13 +26981,14 @@ export class KrakenBossAttacks {
   cible() {
     
     const boss = this.boss, p = new V(), q = new V(), self = this; (this.game.aimTargets ??= []).push(this.vise = { isAimTarget: true, cible: boss, alive: () => !boss.dead && !!self.rig, aimPoint: (o) => o.copy(boss.pos).setY(boss.pos.y + 0.6), outline: (on) => { self.vu = on; },
-      hover(ray) { let m = null; const sur = (r) => { if (ray.distanceSqToPoint(p) < r * r) { const d = q.copy(p).sub(ray.origin).length(); m = m === null ? d : Math.min(m, d); } }; for (const [h, z, r] of TETE) sur(r, p.copy(boss.pos).add(q.set(0, h, z))); for (const A of self.rig.arms) for (let i = 2; i <= SEG; i += 2) sur(Math.max(0.3, A.ten.R[i]), p.copy(A.ten.pts[i])); return m; } });
+      hover(ray) { let m = null; const sur = (r) => { if (ray.distanceSqToPoint(p) < r * r) { const d = q.copy(p).sub(ray.origin).length(); m = m === null ? d : Math.min(m, d); } }; for (const [h, z, r] of TETE) sur(r, self.tete(p, h, z)); for (const A of self.rig.arms) for (let i = 2; i <= SEG; i += 2) sur(Math.max(0.3, A.ten.R[i]), p.copy(A.ten.pts[i])); return m; } });
   }
+  tete(out, h, z) { const b = this.boss.pos, y = this.rig?.yaw ?? 0; return out.set(b.x + Math.sin(y) * z, b.y + h, b.z + Math.cos(y) * z); } 
   dessine() {
     const g = this.game, b = this.boss, p = g.player, s = p?.sprite, vit = this.rig && !this.rig.dead; if (vit) this.rig.dessine(); if (!s?.ghost || (!vit && !this.cache)) return;
     
-    _O.setFromMatrixPosition(g.camera.matrixWorld); _D.copy(p.pos).setY(p.pos.y + 0.7).sub(_O); const loin = _D.length(); _D.divideScalar(loin);
-    const c = vit && !g.cine && !b.dead && s.mesh.visible && TETE.some(([h, z, r]) => { _Q.copy(b.pos).add({ x: 0, y: h, z }).sub(_O); const a = _Q.dot(_D); return a < loin - 0.4 && _Q.addScaledVector(_D, -a).lengthSq() < (r + 0.1) ** 2; }); if (c || this.cache) s.ghost(c); this.cache = c;
+    _O.setFromMatrixPosition(g.camera.matrixWorld); _D.copy(p.pos).setY(p.pos.y + 0.7).sub(_O); const loin = _D.length(); _D.divideScalar(loin); const cache = (q, r, e) => { const a = _Q.copy(q).sub(_O).dot(_D); return a < loin - e && _Q.addScaledVector(_D, -a).lengthSq() < r * r; };
+    const c = vit && !g.cine && !b.dead && s.mesh.visible && (TETE.some(([h, z, r]) => cache(this.tete(_P, h, z), r + 0.1, -0.3)) || this.rig.arms.some((A) => { for (let i = 1; i <= SEG; i += 2) if (cache(A.ten.pts[i], A.ten.R[i] + 0.35, -0.5)) return true; return false; })); if (c || this.cache) s.ghost(c); this.cache = c;
   }
 
   
@@ -26992,7 +27075,7 @@ export class KrakenBossAttacks {
     if (this.game.bossAwake && !this.crie) { this.crie = true; this.game.bruits?.joue('boss/k_cri', this.boss.pos, { loin: 30, v: 1.2, r: 0.9 }); } 
     for (const k in this.cd) this.cd[k] -= dt;
     for (const f of this.fx) f.update(dt);
-    this.fx = this.fx.filter((f) => !f.dead);
+    this.fx = this.fx.filter((f) => !f.dead); this.rig?.pose();
   }
 
   
@@ -37425,13 +37508,12 @@ function souris(allume) {
 }
 
 
-export function drawCommandes(host, game) {
-  if (game.input.manette?.on) return game.input.manette.planche(host); 
+function drawCommandes(host, game) {
   ironKit(); const map = game.input.binds.map, qui = new Map(Object.entries(FIXES));
   for (const a of ACTIONS) if (FAIT[a.id] && (!FAIT[a.id][4] || FAIT[a.id][4](game))) { const l = map[a.id].filter(Boolean), m = a.letter && l.find((c) => keyName(c) === a.letter); for (const c of m ? [m] : l) qui.set(c, a.id); } 
   const dit = (id, code) => { const F = FAIT[id], autres = (map[id] ?? []).filter((c) => c && c !== code).map(keyName); return bulle(`${id === 'courir' && game?.input?.bascule ? 'Une pression : tu cours jusqu\'à ce que tu t\'arrêtes. Plus bruyant.' : F[3]}${autres.length ? `<small>Aussi : ${autres.join(', ')}</small>` : ''}`, F[2]); };
   const teinte = (id) => { const [, a, b, c] = FAMILLES[FAIT[id][0]]; return `--kf:${a};--kl:${b};--kd:${c};`; };
-  const touche = (code, place = '') => { const id = qui.get(code); return id ? `<button type="button" tabindex="-1" class="ky" data-code="${code}" aria-label="${FAIT[id][2]}" style="${teinte(id)}${place}" ${dit(id, code)}><b>${nom(code)}</b>${pico(FAIT[id][1])}</button>` : `<i class="ky" data-code="${code}" style="${place}"></i>`; };
+  const touche = (code, place = '') => { const id = qui.get(code); return id ? `<button type="button" tabindex="-1" class="ky" data-de="${id}" data-code="${code}" aria-label="${FAIT[id][2]}" style="${teinte(id)}${place}" ${dit(id, code)}><b>${nom(code)}</b>${pico(FAIT[id][1])}</button>` : `<i class="ky" data-code="${code}" style="${place}"></i>`; };
   const dessinees = new Set(); let clavier = '';
   RANGS.forEach((rang, j) => { let x = 1; for (const t of rang) { if (typeof t === 'number') { x += t * 4; continue; } const [code, l, h] = typeof t === 'string' ? [t, 1, 1] : [t[0], t[1], t[2] ?? 1]; dessinees.add(code); clavier += touche(code, `grid-area:${j + 1}/${x}/span ${h}/span ${l * 4}`); x += l * 4; } });
   const S = { gauche: 'frapper', droit: 'tirer', molette: qui.get('Mouse1'), arriere: qui.get('Mouse3'), avant: qui.get('Mouse4') }, codeDe = { molette: 'Mouse1', arriere: 'Mouse3', avant: 'Mouse4' };
@@ -37445,10 +37527,14 @@ export function drawCommandes(host, game) {
     <div class="cm-legende">${Object.values(FAMILLES).map(([n, a, b, c]) => `<span style="--kf:${a};--kl:${b};--kd:${c}"><i></i>${n}</span>`).join('')}${reste.length ? `<span class="cm-reste">${reste.map(([c]) => touche(c)).join('')}</span>` : ''}</div>`;
 }
 
-export const ouvreCommandes = (host, game) => { drawCommandes(host, game); readLayout().then(() => { if (host.isConnected && host.getClientRects().length && !host.contains(document.activeElement)) drawCommandes(host, game); }); };
+export const ouvreCommandes = (host, game) => { ecoute(); drawCommandes(host, game); readLayout().then(() => { if (host.isConnected && host.getClientRects().length && !host.contains(document.activeElement)) drawCommandes(host, game); }); };
 
 
-export function appuie(host, code, bas) {
+let pret = false; function ecoute() {
+  if (pret) return; pret = true;
+  for (const t of ['keydown', 'keyup']) addEventListener(t, (e) => { const h = document.querySelector('#keysheet .cm-page'); if (!e.repeat && h?.getClientRects().length && !document.querySelector('#keysheet .kbtn.wait')) { appuie(h, e.code, t === 'keydown'); if (e.code === 'Space') e.preventDefault(); } });
+}
+function appuie(host, code, bas) {
   const t = host.querySelector(`.ky[data-code="${CSS.escape(code)}"]`); if (!t) return false;
   t.classList.toggle('bas', bas); if (bas) { if (t.tagName === 'BUTTON') t.focus({ preventScroll: true }); else document.activeElement?.blur?.(); }
   return true;
@@ -40099,8 +40185,8 @@ export class Allie {
   }
   proche() { const B = this.B; this.loin = false; B.vy = 0; B.grounded = true; B.group.visible = B.blob.visible = B.alive; B.shownWeapon = undefined; }
 
-  tombe() { const B = this.B; this.coupe(); B.hp = 0; B.alive = false; B.group.visible = false; B.sprite.mesh.visible = true; B.sprite.spin = (B.sprite.flip ? -1 : 1) * Math.PI / 2; B.sprite.tint(0x000000, 0.1); }
-  debout() { const B = this.B; B.alive = true; B.hp = B.stats.maxHp; B.fellIn = false; B.fall = null; B.sprite.spin = 0; B.sprite.mesh.visible = B.group.visible = B.blob.visible = true; B.shownWeapon = undefined; }
+  tombe() { const B = this.B; this.coupe(); B.hp = 0; B.alive = false; B.group.visible = false; B.sprite.mesh.visible = true; B.sprite.spin = (B.sprite.flip ? -1 : 1) * Math.PI / 2; B.sprite.couche = true; B.sprite.tint(0x000000, 0.1); }
+  debout() { const B = this.B; B.alive = true; B.hp = B.stats.maxHp; B.fellIn = false; B.fall = null; B.sprite.spin = 0; B.sprite.couche = false; B.sprite.mesh.visible = B.group.visible = B.blob.visible = true; B.shownWeapon = undefined; }
   coupe() {
     const B = this.B; this.pad.lache(); this.sur(() => { if (B.chain) B.endChain(); }); this.sur(() => B.releaseImpaled?.()); this.sur(() => B.cancelDraw());
     Object.assign(B, { swingT: -1, attackCd: 0, comboIdx: 0, comboResetT: 0, pendingThen: null, plunge: null, leap: null, dive: null, alpha: null, timeDash: null, chain: null, lapRun: null, tsunami: null, burrow: null, pin: null, rolling: false, guarding: false, airCombo: null, carryUp: false, burstLeft: 0, whirlStuck: 0, quickStuck: 0, held: null });
@@ -43548,7 +43634,7 @@ export class Vie {
   
   tombe() { const g = this.C.g; g.input.releaseAll(); g.player.cancelDraw?.(); this.k = 0; this.fin = 0; g.hud.setPrompt(false); }
   debout(de) {
-    const g = this.C.g, p = g.moi; p.alive = true; p.hp = Math.max(1, Math.round(p.stats.maxHp * PART)); p.fellIn = false; p.fall = null; p.vy = 0; p.sprite.spin = 0; p.sprite.mesh.visible = p.group.visible = p.blob.visible = true; p.shownWeapon = undefined; p.invuln = 2; p.swingT = -1; p.attackCd = 0; p.rolling = false; p.held = null; if (g.state === 'dead') g.state = 'playing';
+    const g = this.C.g, p = g.moi; p.alive = true; p.hp = Math.max(1, Math.round(p.stats.maxHp * PART)); p.fellIn = false; p.fall = null; p.vy = 0; p.sprite.spin = 0; p.sprite.couche = false; p.sprite.mesh.visible = p.group.visible = p.blob.visible = true; p.shownWeapon = undefined; p.invuln = 2; p.swingT = -1; p.attackCd = 0; p.rolling = false; p.held = null; if (g.state === 'dead') g.state = 'playing';
     const a = this.C.amis.de(de), L = g.level, y = L.footprintGround(p.pos.x, p.pos.z, 0.4); if (a && (!Number.isFinite(y) || y < p.pos.y - 3 || y < -3)) p.pos.copy(a.B.pos); 
     g.effects.shockwave(p.pos, 2, 0x8ae08a, true); g.effects.floater(`+${p.hp}`, p.pos.clone().setY(p.pos.y + 1), '#8ae08a', true); g.bruits?.joue('heros/soin', null); this.C.affiche.leve?.(null);
   }
@@ -76862,8 +76948,9 @@ export class Fond {
 
 
 const vus = () => { const v = readSave('aides', {}); return v && typeof v === 'object' ? v : {}; }, neufs = () => FONDS.filter((F) => F.fin && ouvert(F) && !vus()[`fond_${F.id}`]);
+export const aVoir = () => neufs().length > 0; 
 export function signale(menu) { 
-  const b = [...menu.querySelectorAll('.mm-item')].find((x) => x.dataset.page === 'fonds'), n = neufs().length > 0; if (!b) return;
+  const b = [...menu.querySelectorAll('.mm-item')].find((x) => x.dataset.page === 'reglages'), n = aVoir(); if (!b) return;
   b.querySelector('.fd-neuf')?.remove(); if (n) b.insertAdjacentHTML('beforeend', '<i class="fd-neuf"></i>');
 }
 
@@ -76897,7 +76984,8 @@ function anime(t) {
   const dt = Math.min(0.05, (t - (P.last || t)) / 1000), ici = choisi(P.game); P.last = t; P.reste = P.reste.map((r) => Math.min(0.1, r + dt));
   for (let n = 0; n < FONDS.length; n++) {
     const i = P.tour = (P.tour + 1) % FONDS.length, F = FONDS[i], c = P.B[i].querySelector('canvas'); if (!c) continue;
-    let src = P.img; if (F.id === ici) src = document.getElementById('menufx'); else tableau(F.id).frame(P.img.getContext('2d'), P.reste[i], t / 1000, true); P.reste[i] = 0;
+    let src = P.img; if (F.id === ici && !document.getElementById('start').classList.contains('hidden')) src = document.getElementById('menufx'); 
+    else tableau(F.id).frame(P.img.getContext('2d'), P.reste[i], t / 1000, true); P.reste[i] = 0;
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, c.width, c.height); c.classList.add('la'); break;
   }
   requestAnimationFrame(anime);
@@ -77125,52 +77213,77 @@ function bruits() {
 }
 
 
+
 const C2 = [-1, 1];
 const CORPS = {
-  cornu(b, t) {
-    b(0, 8, -20, 34, 20, 20); b(0, 56, -12, 36, 42, 22); for (const s of C2) { b(s * 31, 22, -12, 25, 19, 20, s * 0.35); b(s * 15, 42, 2, 16, 13, 12, s * 0.2); b(s * 44, 56, -10, 13, 34, 14, s * 0.12); for (const [x, y, h] of [[22, 4, 13], [34, 6, 16], [45, 13, 12]]) t([[s * x, y, -10, 3.6], [s * (x + 5), y - h, -10, 0.5]]); }
-    b(0, -4, 4, 12, 9, 11, 0, 3); b(0, 11, 10, 7.5, 13, 10); b(0, 21, 8, 6, 6, 8); for (const s of C2) { b(s * 7, -3.4, 12, 7.6, 2.8, 5, s * 0.4); b(s * 4, 19, 15, 2.6, 2, 3); t([[s * 9, -7, 2, 5.4], [s * 24, -10, 2, 5], [s * 38, -21, 3, 4], [s * 42, -38, 6, 2.6], [s * 35, -54, 9, 0.7]]); }
+  
+  dragon(b, t) {
+    t([[-6, 4, -5, 8], [-19, 12, -7, 10.5], [-27, 32, -8, 13.5], [-25, 62, -10, 18], [-14, 100, -12, 25], [-10, 150, -14, 36]]);
+    for (const [x, y, u, v, r] of [[-20, 1, -31, -6, 3], [-29, 9, -43, 3, 3.6], [-38, 22, -53, 16, 4], [-43, 38, -59, 33, 4.4], [-45, 56, -62, 51, 4.6], [-43, 76, -61, 71, 4.8]]) t([[x, y, -4, r], [u, v, -4, 0.5]]);
+    for (const [a, c] of [[0, 1], [1, 2], [2, 3]]) { const D = [[-100, -20], [-110, 8], [-106, 34], [-94, 60]], p = D[a], q = D[c]; for (let i = 0; i <= 7; i++) { const k = i / 7; t([[-60, 34, -30, 5], [mele(p[0], q[0], k) * 0.92, mele(p[1], q[1], k) + 5 * Math.sin(k * 3.14), -34, 5]]); } } 
+    for (const [x, y] of [[-100, -20], [-110, 8], [-106, 34], [-94, 60]]) t([[-58, 30, -24, 3], [x * 0.7 - 12, y * 0.6 + 2, -24, 2.1], [x, y, -26, 0.6]]); t([[-34, 84, -18, 9], [-52, 62, -20, 7], [-58, 30, -20, 5]]); t([[-58, 32, -18, 3.4], [-61, 14, -18, 0.6]]);
+    const G = [[2, 14], [-5, 20], [-10, 28], [-13, 39], [-12.5, 51], [-10, 64], [-6, 78], [-1, 92], [6, 110]]; t(G.map(([x, y], i) => [x + 1.5, y, 4 + i * 0.4, 2.2 + i * 0.34])); for (let i = 0; i < 8; i++) { const [x, y] = G[i], [u, v] = G[i + 1]; for (const [q, w] of [[0.05, 0.42], [0.55, 0.86]]) t([[mele(x, u, q) - 1.5 - i * 0.15, mele(y, v, q), 9 + i * 0.3, 1.1 + i * 0.16], [mele(x, u, w) - 0.6 + (i % 2) * 1.4, mele(y, v, w), 9 + i * 0.3, 0.9 + i * 0.16]]); } 
+    b(-3, 9, -3, 9, 9, 8); b(-1, 0, 0, 11, 8, 9, 0.12); b(17, 3, 0, 17, 5.6, 7, 0.14, 2.8); b(31, 5.5, 0, 5.4, 4.8, 5, 0.14, 2.6); b(10, -3.6, 5, 10, 2.8, 5, 0.1, 3); b(24, 0, 4, 9, 2, 4, 0.16, 3); b(13, 14, -2, 17, 3.4, 6, 0.30, 2.6); b(15, 9.4, -3, 15, 2.2, 3, 0.22, 2, 2);
+    for (let i = 0; i < 6; i++) { t([[9 + i * 4.4, 7.4 + i * 0.7, 6, 1.4], [8.6 + i * 4.4, 11.4 + i * 0.7, 5, 0.3]]); if (i < 5) t([[11 + i * 4, 12.6 + i * 1.1, 4, 1.1], [11.4 + i * 4, 9.6 + i * 1.1, 4, 0.3]]); } b(32.5, 3.2, 5, 1.2, 1, 1.5, 0, 2);
+    t([[5, -5, 6, 4.8], [-3, -15, 5, 6], [-16, -24, 4, 6], [-30, -25, 3, 4.8], [-40, -17, 2, 3], [-44, -6, 2, 0.6]]); t([[3, 5, 8, 3.2], [-7, 5.5, 8, 3.4], [-17, 10, 8, 2.3], [-23, 18, 7, 0.5]]);
   },
-  fleche(b, t) { 
-    b(0, 96, -8, 30, 66, 22); b(0, 52, 2, 23, 22, 18, 0, 3); b(0, 36, 6, 14, 7, 12, 0, 3);
-    for (const s of C2) { b(s * 29, 32, -4, 19, 15, 17, s * 0.30, 2.6); b(s * 31, 40, 0, 17, 11, 16, s * 0.34, 2.6); b(s * 37, 84, -6, 11, 38, 13, s * 0.06, 2.6); for (const [x, y, u, v, q] of [[20, 22, 21, 1, 4], [30, 19, 35, -8, 4.6], [40, 25, 52, 3, 4]]) t([[s * x, y, -4, q], [s * u, v, -4, 0.5]]); }
-    b(0, -2, 0, 12.5, 18, 13, 0, 3); b(0, 12, 4, 10.5, 9, 11, 0, 3); t([[0, -14, 0, 10.5], [0, -30, 0, 6.4], [0, -48, 0, 2.8], [0, -66, 0, 0.5]]); t([[0, -26, 8, 2], [0, -6, 14, 2.2], [0, 18, 15, 2]]); for (const s of C2) { t([[s * 11, -2, 2, 4.4], [s * 18, -18, -2, 3.2], [s * 20, -36, -4, 0.5]]); t([[s * 11, 6, 2, 3.4], [s * 20, -2, -2, 2.4], [s * 26, -14, -4, 0.5]]); t([[s * 2, 3, 14, 2], [s * 9, 4.4, 11, 2], [s * 12.5, 8, 5, 1.8]]); t([[s * 2, -4.6, 13.6, 2], [s * 9, -4, 11, 2], [s * 13, -3, 4, 1.8]]); }
-    b(0, -0.6, 8, 10.5, 2.4, 8, 0, 2, 2); for (let i = 0; i < 4; i++) for (const s of C2) t([[s * 2, 62 + i * 12, 14 - i, 3], [s * 14, 58 + i * 13, 11 - i, 3], [s * 25, 62 + i * 14, 2, 3]]);
+  
+  druide(b, t) {
+    b(0, 74, -8, 40, 62, 22, 0, 2.4); b(0, 22, -4, 26, 42, 20); b(0, -12, -2, 20, 20, 16, 0, 2.6); b(0, -27, -2, 12, 13, 12); t([[-14, 16, 9, 3.6], [-14.5, -1, 11, 3.8], [-9, -10, 14, 3.8], [0, -12.5, 16, 4], [9, -10, 14, 3.8], [14.5, -1, 11, 3.8], [14, 16, 9, 3.6]]); b(0, 1, 9, 12, 9.5, 8, 0, 4, 2);
+    for (const s of C2) { b(s * 29, 0, -2, 14, 14, 14, s * 0.2, 3.6); b(s * 37, 15, 0, 11, 11, 12, s * -0.2, 3.6); b(s * 24, -11, 2, 9, 4.5, 10, s * 0.3); for (let i = 0; i < 4; i++) t([[s * (15 + i * 2), 12 + i * 4, 9 - i, 3.4], [s * (17 + i * 4.4), 40 + i * 6, 8 - i, 3.4], [s * (17 + i * 6.5), 84 + i * 5, 6 - i, 1]]);
+      for (const P of [[[25, -10, 0, 4.2], [29, -26, 0, 3.9], [32, -42, 0, 3.4], [35, -60, 1, 2.6], [34, -68, 2, 0.8]], [[29, -25, 0, 3.4], [20, -36, 1, 2.9], [17, -50, 2, 0.8]], [[31, -36, 0, 3], [43, -45, 1, 2.6], [46, -58, 2, 0.8]], [[27, -16, 0, 3.4], [41, -24, 1, 3], [49, -36, 2, 0.8]]]) t(P.map(([x, ...r]) => [s * x, ...r])); }
+    b(0, 8.6, 12, 8.6, 5, 7, 0, 2.6); for (const i of [-2, -1, 0, 1, 2]) t([[i * 3.6, 11, 13, 2.8], [i * 3.9, 30, 13, 2.9], [i * 3.2, 52 - Math.abs(i) * 9, 11, 1.2]]);
+    b(-46, 38, 6, 15, 12, 13, 0.1, 3.6); for (let i = 0; i < 3; i++) b(-54 + i * 8, 29, 10, 4, 7, 7, -0.1 + i * 0.1, 3.4); b(50, 42, 8, 11, 12, 12, 0, 4);
+    t([[50, 130, 4, 4.4], [51, 60, 5, 4.6], [53, 14, 5, 4.6], [55, -4, 5, 5.4]]); t(Array.from({ length: 11 }, (_, i) => { const a = 1.9 + i * 0.6; return [56 + Math.cos(a) * 12.5, -19 + Math.sin(a) * 15, 5, 4.8 + Math.sin(i * 2.3) * 0.9]; })); b(56, -19, 6, 7.4, 9.6, 6, 0, 2.6); b(56, -19, 9, 2.6, 4.6, 5, 0, 2.2);
   },
-  ramure(b, t) {
-    b(0, 34, -8, 17, 22, 14); b(0, 78, -12, 30, 40, 20); for (const s of C2) { b(s * 24, 45, -12, 21, 16, 17, s * 0.4); b(s * 36, 82, -12, 12, 34, 13, s * 0.1); for (let i = 0; i < 4; i++) t([[s * (5 + i * 4), 22 + i * 3, 4 - i, 3.4], [s * (7 + i * 6), 36 + i * 5, 2 - i, 0.6]]); }
-    b(0, -4, 4, 9.4, 9, 9); b(0, 11, 9, 5, 14, 7); b(0, 22, 9, 3.6, 4, 5); for (const s of C2) { b(s * 6, 2, 8, 4.4, 5, 5, s * 0.4); b(s * 14, -3, 0, 8, 2.6, 3, s * -0.35);
-      for (const P of [[[6, -10, 0, 3.4], [16, -23, -2, 3.1], [30, -33, -2, 2.8], [37, -49, 0, 2.2], [33, -68, 2, 0.6]], [[15, -22, -2, 2.6], [11, -33, 0, 1.9], [13, -47, 2, 0.5]], [[28, -32, -2, 2.6], [22, -46, 0, 1.9], [23, -61, 2, 0.5]], [[35, -43, 0, 2.2], [47, -51, 0, 1.7], [52, -65, 2, 0.5]], [[21, -27, -2, 2.4], [34, -22, 2, 1.8], [46, -27, 4, 0.5]]]) t(P.map(([x, ...r]) => [s * x, ...r])); }
+  
+  kraken(b, t, bras = 4) {
+    b(0, -20, -6, 33, 24, 24, 0, 2.4); b(-1, -40, -8, 24, 24, 20, 0, 2.1); t([[0, -40, -6, 25], [-2, -58, -7, 18], [-4, -76, -8, 10.5], [-7, -92, -8, 4], [-9, -101, -8, 0.8]]); for (let i = 0; i < 5; i++) { const w = 27 - i * 4.4, y = -24 - i * 12.5; t([[-w - 1, y + 2, 2 - i, 2.2], [-2 - i, y - 7, 15 - i * 2, 2.6], [w - 2, y + 2, 2 - i, 2.2]]); } for (const s of C2) t([[s * 20, -44, -8, 8], [s * 32, -49, -9, 4], [s * 37, -42, -9, 0.8]]);
+    b(0, 7, 2, 30, 14, 18, 0, 2.8); t([[-28, -6, 9, 4.4], [-15, -9.5, 17, 5.6], [0, -5, 21, 5.4], [15, -9.5, 17, 5.6], [28, -6, 9, 4.4]]); for (const s of C2) b(s * 13.5, 2, 15, 11.5, 8, 7, 0, 5, 2); t([[0, 8, 19, 5.6], [0, 15, 22, 4.6], [0, 25, 20, 0.8]]);
+    t([[15, -58, 12, 2], [9, -23, 20, 2.2]]); t([[6, -52, 14, 1.7], [22, -50, 11, 1.7]]); t([[-7, -38, 18, 0.7], [-5, -27, 21, 2.4], [8, -21, 23, 2.8], [21, -26, 19, 2.4], [27, -37, 13, 0.7]]); for (let i = 0; i < 10; i++) b(-21 + i * 4.9, -17 - i * 5.2, 19 - Math.abs(i - 4) * 1.2, i % 2 ? 2.9 : 1.6, i % 2 ? 2 : 2.7, 3, -0.8, 2); t([[-45, -52, 10, 2], [-29, -43, 12, 2]]); t([[-29, -43, 12, 1.8], [-15, -34, 16, 1.5]]);
+    for (const P of [[[-16, 14, 10, 10.5], [-34, 32, 12, 9.5], [-52, 64, 12, 7], [-62, 104, 12, 3]], [[-4, 18, 13, 10.5], [-8, 46, 18, 9.5], [-16, 84, 18, 7.4], [-12, 124, 18, 3]], [[15, 14, 8, 10.5], [36, 32, 10, 9.4], [52, 22, 10, 7.6], [59, 0, 8, 6], [53, -20, 6, 4.5], [41, -22, 6, 3.2], [38, -13, 7, 2], [43, -9, 8, 0.8]], [[10, 20, 6, 10.5], [38, 56, 8, 9.4], [66, 58, 8, 7.8], [82, 38, 6, 6.2], [84, 14, 4, 4.4], [93, 1, 4, 2.4], [103, 4, 4, 0.7]]].slice(0, bras)) { t(P); for (let i = 0; i < P.length - (P.length > 4 ? 2 : 1); i++) for (const q of [0.06, 0.38, 0.70]) { const a = P[i], c = P[i + 1], r = mele(a[3], c[3], q); if (i + q > 0.5) b(mele(a[0], c[0], q) - r * 0.42, mele(a[1], c[1], q) - r * 0.28, mele(a[2], c[2], q) + r * 0.72, r * 0.38, r * 0.38, r * 0.38, 0, 2); } }
   },
-  echine(b, t) { 
-    t([[-7, 4, -4, 9], [-22, 8, -6, 12], [-36, 28, -8, 15], [-36, 60, -10, 19], [-24, 98, -12, 26], [-18, 150, -14, 36]]); for (let i = 0; i < 9; i++) { const k = i / 8, x = mele(-16, -50, Math.sin(Math.min(1, k * 1.7) * 1.57)) + lisse(0.55, 1, k) * 14, y = -3 + k * k * 84; t([[x, y + 4, -6, 4.6], [x - 9 - k * 4, y - 9 + k * 12, -6, 0.5]]); }
-    b(0, 1, 0, 12.5, 8, 9, 0.32); b(16, 9, 0, 15, 5.4, 7, 0.44); b(27, 14, 1, 5, 4.4, 5, 0.4); b(9, 17, -3, 14, 3.4, 6, 0.66); b(2, -4, 7, 9, 3, 5, 0.5); for (let i = 0; i < 5; i++) { t([[10 + i * 4, 12 + i * 2, 4, 1.3], [9.6 + i * 4, 17 + i * 1.8, 4, 0.3]]); }
-    t([[-6, -5, 4, 4.2], [-20, -15, 3, 3.4], [-36, -17, 2, 2.2], [-50, -11, 2, 0.5]]); t([[-9, 0, 6, 3.6], [-22, -3, 6, 2.6], [-35, 2, 6, 0.5]]);
+  
+  zeus(b, t) {
+    b(0, 88, -10, 30, 58, 20); b(0, 42, 0, 25, 15, 17, 0, 3.4); t([[-20, 36, 13, 1.6], [0, 48, 18, 1.8], [20, 36, 13, 1.6]]); b(0, 62, 2, 21, 7, 15, 0, 4); for (const s of C2) { t([[s * 28, 38, -14, 12], [s * 42, 84, -18, 17], [s * 50, 140, -18, 22]]); b(s * 38, 76, -4, 11, 32, 13, s * 0.06); b(s * 31, 31, 0, 19, 11, 17, s * 0.10, 3.6); t([[s * 38, 31, 2, 8], [s * 50, 24, 2, 6.4], [s * 55, 10, 3, 4], [s * 56, -7, 4, 0.7]]); t([[s * 30, 23, 17, 1.5], [s * 27, 30, 18, 1.5], [s * 31, 31, 18, 1.5], [s * 28, 39, 17, 0.6]]); b(s * 40, 84, 2, 11, 11, 13, 0, 4); }
+    b(0, -2, -2, 17, 15, 14, 0, 4); b(0, 3, 7, 11.5, 8.5, 8, 0, 4.5, 2); for (const s of C2) { b(s * 13.6, 6, 5, 3.6, 13, 9, 0, 4); t([[s * 1, -1.4, 16, 2.4], [s * 7, -5.4, 15, 2.8], [s * 13, -6.4, 12, 2.8]]); t([[s * 15, 12, -3, 5], [s * 17, 26, -3, 5.4], [s * 14, 38, -2, 2]]); } t([[0, 0, 15, 2], [0, 6, 17, 2.2]]);
+    b(0, 17, 10, 11, 9, 8, 0, 2.6); for (const i of [-2, -1, 0, 1, 2]) t([[i * 4, 10, 14, 2.8], [i * 4.1, 24, 15, 2.9], [i * 2.8, 42 - Math.abs(i) * 5, 13, 1]]);
+    b(0, -12, 2, 17.5, 4.6, 14, 0, 5); t([[0, -12, 10, 5.4], [0, -26, 8, 4], [0, -43, 5, 0.6]]); for (const s of C2) { t([[s * 9, -12, 8, 4], [s * 10.5, -23, 6, 3], [s * 11.5, -35, 4, 0.6]]);
+      for (const P of [[[16, -7, 0, 4.6], [24, -17, -1, 5.4], [30, -31, -2, 4.2], [36, -46, -2, 2.4], [41, -60, -2, 0.6]], [[18, -6, -1, 4], [27, -12, -2, 4.6], [33, -25, -3, 3.4], [38, -33, -3, 0.6]], [[23, -18, 1, 3], [23, -30, 0, 2.2], [25, -40, 0, 0.5]]]) t(P.map(([x, ...r]) => [s * x, ...r])); }
+    b(0, -14, 15, 3.4, 5, 3, 0, 1.3);
   },
-  rapace(b, t) { 
-    b(0, 60, -10, 34, 60, 22); b(0, 22, 2, 22, 15, 16); for (const s of C2) { b(s * 27, 30, -4, 21, 20, 18, s * 0.5); for (let i = 0; i < 7; i++) { const x = 15 + i * 5.4, y = 26 + Math.abs(i - 3.4) * 4; t([[s * x, y, 8 - i, 5.4], [s * (x + 3), y + 34, 9 - i, 5], [s * (x + 1 - i * 0.6), y + 92 - i * 5, 7 - i, 3.4]]); } for (let i = 0; i < 4; i++) t([[s * (4 + i * 5), 13 - i, 12 - i * 2, 3.6], [s * (6 + i * 7), 31 - i * 2, 10 - i * 2, 0.7]]); }
-    b(0, 0, 6, 17.5, 14.5, 14); for (const s of C2) { b(s * 7.6, 1.6, 13, 7.4, 7, 7); t([[s * 2, 1, 21, 2.6], [s * 9, -6, 18, 3.4], [s * 16, -14, 10, 3.2], [s * 21, -30, 2, 0.6]]); t([[s * 13, -9, 8, 3.4], [s * 17, -22, 2, 0.6]]); } t([[0, 2, 20, 2.6], [0, 8, 23, 2.6], [0, 13, 20, 0.6]]);
+  
+  demon(b, t) {
+    for (const s of C2) for (let i = 0; i < 15; i++) { const q = i / 14, h = bruit(i * 3.7 + s, 2.5), x = mele(13, 60, q ** 0.8), y = mele(-22, 96, q), l = 15 + h * 27, c = (bruit(i * 1.9, 7 + s) - 0.4) * 14, k = mele(0.25, 1, q); t([[s * (x - 5), y + 8, -22 - i % 2, 7.5], [s * (x + 3 + k * 6), y - 3, -22 - i % 2, 6.4], [s * (x + 3 + k * l * 0.6 + c * 0.4), y - 10 - l * 0.5, -23, 3.6], [s * (x + k * l * 0.7 + c), y - 13 - l, -24, 0.5]]); t([[s * (x - 6), y + 9, -19, 7.5], [s * (x + k * 4), y, -19, 5], [s * (x + 2 + k * l * 0.35), y - 7 - l * 0.35, -19, 0.6]]); }
+    b(0, 88, -10, 32, 50, 22, 0, 2.8); b(0, 38, -2, 31, 22, 19, 0, 3.4); for (const s of C2) { b(s * 38, 42, 0, 18, 21, 18, s * 0.2, 3); b(s * 49, 68, 3, 15, 22, 16, s * 0.05, 3); b(s * 48, 93, 8, 15, 10, 14, 0, 3.6); for (let i = 0; i < 4; i++) b(s * (38 + i * 6.4), 99, 19, 2.5, 5, 4, s * 0.1, 4); b(s * 19, 12, 0, 6, 18, 15, s * -0.14, 3.4); }
+    b(0, 0, -1, 21, 21, 17, 0, 3.6); t([[0, -14, -2, 17], [0, -26, -3, 11.5], [0, -38, -3, 7], [0, -50, -4, 4.4], [0, -62, -4, 0.8]]); for (let i = 0; i < 2; i++) t([[-20 + i, -9 - i * 7, 8, 2], [0, -17 - i * 8, 16, 2.2], [20 - i, -9 - i * 7, 8, 2]]); b(0, 1, 9, 14, 15.5, 11, 0, 7, 2); b(-1, 34, 15, 6.4, 5.4, 5, 0, 2.4);
   },
-  abysse(b, t, bras = 4) { 
-    b(0, -34, -4, 30, 46, 27); b(0, -4, 6, 27, 20, 20); for (const s of C2) b(s * 13, -5, 17, 14, 6, 9, s * 0.34);
-    for (const P of [[[-14, 12, 10, 11], [-22, 40, 12, 10], [-30, 80, 12, 9]], [[0, 14, 14, 11], [4, 44, 18, 10], [-4, 90, 18, 9]], [[14, 12, 8, 11], [34, 34, 10, 10], [50, 24, 10, 8], [58, 2, 8, 6.4], [52, -18, 6, 4.8], [40, -20, 6, 3.4], [37, -11, 7, 2.2], [42, -7, 8, 0.9]], [[10, 20, 6, 11], [38, 56, 8, 10], [66, 58, 8, 8.4], [82, 38, 6, 6.6], [84, 14, 4, 4.6], [93, 1, 4, 2.6], [103, 4, 4, 0.7]]].slice(0, bras)) { t(P); if (P.length > 4) for (let i = 1; i < P.length - 2; i++) for (const q of [0.15, 0.5, 0.85]) { const a = P[i], c = P[i + 1], r = mele(a[3], c[3], q); b(mele(a[0], c[0], q) - r * 0.45, mele(a[1], c[1], q) - r * 0.3, mele(a[2], c[2], q) + r * 0.72, r * 0.3, r * 0.3, r * 0.3); } }
+  
+  demiurge(b, t) {
+    b(0, -5, 0, 11, 15.5, 12.5, 0, 2); b(0, 6, 3, 7.4, 9, 9, 0, 2); t([[0, 14, -3, 5.4], [0, 26, -4, 6.4]]); b(0, 46, -4, 20, 24, 13, 0, 2.3); b(0, 86, -6, 15, 32, 12, 0, 2.3); b(10, 36, 4, 10, 8, 8, 0.1, 2.4);
+    t([[22, 31, -3, 8], [33, 46, -3, 6], [38, 70, -1, 5.4], [46, 92, 4, 4.4]]); t([[-22, 31, -3, 8], [-37, 46, -1, 6], [-45, 34, 3, 5], [-47, 16, 6, 4.6]]); b(-48, 8, 7, 7, 6.6, 5, 0, 2.4); for (const P of [[[-54, 5, 8, 2.4], [-60, -4, 8, 2.1], [-57, -10, 9, 1.4]], [[-51, 2, 8, 2.4], [-54, -10, 8, 2.1], [-50, -15, 9, 1.4]], [[-47, 2, 8, 2.4], [-47, -11, 8, 2.1], [-43, -14, 10, 1.4]], [[-43, 9, 8, 2.4], [-37, 2, 9, 2], [-38, -4, 10, 1.3]]]) t(P);
+    for (let i = 0; i < 6; i++) t([[-27 + i * 3.4, 25 - i * 0.6, 5 + i * 0.6, 4], [-20 + i * 5, 50 + i * 2, 11, 4], [-16 + i * 7.4, 84 + i * 3, 10, 4.4], [-34 + i * 15, 146, 4, 6]]); t([[-29, 28, 2, 5.4], [-36, 62, -6, 6], [-44, 104, -10, 5], [-52, 128, -12, 1]]);
+    const A = 12.5, Y = 41; for (let i = 0; i < 12; i++) { const a = i * 0.5236; b(A + Math.cos(a) * 7.4, Y + Math.sin(a) * 7.4, 13, 2.1, 2.1, 2, 0, 2); } for (let i = 0; i < 3; i++) { const a = 0.4 + i * 1.047; t([[A - Math.cos(a) * 7, Y - Math.sin(a) * 7, 13, 0.9], [A + Math.cos(a) * 7, Y + Math.sin(a) * 7, 13, 0.9]]); } t([[30, 48, 4, 2.2], [37, 50, 4, 2.2]]);
+    for (const [cy, R, p] of [[72, 48, -0.24], [90, 42, 0.16]]) for (let i = 0; i < 64; i++) { const a = i / 64 * 6.2832, x = Math.cos(a) * R, z = Math.sin(a) * R * 0.5, y = cy + x * p + Math.sin(a) * R * 0.22; for (const d of [-2.9, 2.9]) b(x, y + d, z, 2.9, 1, 1.6, p, 2); if (i % 4) b(x, y, z - 0.6, 2.9, 2.6, 1.2, p, 4); }
   },
-  decharne(b, t) { 
-    t([[16, -6, -6, 12], [34, -14, -10, 17], [62, -6, -12, 28]]); for (let i = 0; i < 6; i++) t([[16 + i * 9, -14 - i * 3, -6, 4.4], [13 + i * 10, -32 - i * 4, -6, 0.5]]);
-    b(2, -3, 0, 16, 13, 13, -0.3); b(-13, 11, 0, 14, 6.6, 9, -0.62); b(-21, 20, 0, 6, 5, 6, -0.6); b(-2, 21, -3, 17, 4, 7, -0.8); b(-7, -4, 9, 10, 3.2, 6, -0.45); b(4, 8, 8, 7, 5, 5, -0.5); for (let i = 0; i < 6; i++) t([[-8 - i * 2.8, 15 + i * 2, 6, 1.5], [-6 - i * 2.8, 21 + i * 2, 5, 0.3]]);
-    for (let i = 0; i < 7; i++) t([[10 - i * 3, -14, 2, 2.4], [14 + i * 2, 2 + i * 3, 8, 2], [6 + i * 5, 28 + i * 5, 8, 0.5]]);
-    t([[66, 16, -4, 22], [58, 50, 2, 13], [40, 84, 8, 9], [22, 112, 12, 6.5]]); t([[58, 54, 4, 8], [42, 40, 2, 0.8]]); for (let i = 0; i < 4; i++) t([[60 - i * 7, 42 + i * 14, 8, 6 - i * 0.5], [48 - i * 7, 47 + i * 14, 9, 0.6]]);
+  
+  septieme(b, t, lame = 1) {
+    b(0, 92, -8, 34, 56, 22); b(0, 38, -6, 22, 15, 16, 0, 3); for (const s of C2) { b(s * 28, 50, -2, 20, 14, 17, s * 0.38, 3); b(s * 31, 62, 0, 17, 10, 16, s * 0.42, 3); t([[s * 14, 46, 15, 1.4], [s * 30, 52, 16, 1.4], [s * 44, 66, 9, 1.2]]); b(s * 40, 92, -4, 12, 30, 14, s * 0.06, 2.6); }
+    b(0, -6, -2, 25, 25, 21, 0, 2.5); b(0, 14, -2, 26, 15, 20, 0, 4); t([[-25, 27, 6, 1.5], [0, 29.5, 18, 1.6], [25, 27, 6, 1.5]]); for (const s of C2) { t([[s * 22, -14, 9, 1.6], [s * 23.5, 4, 9, 1.6], [s * 23, 24, 9, 1.6]]); t([[s * 19, -12, 12, 1.4], [s * 20, 10, 12, 1.4]]); }
+    b(1, 5, 10, 17.6, 21.5, 12, 0, 2.3, 2); b(1, 5, 13, 15, 19.6, 11, 0, 2.2); t([[1, -33, 2, 3], [1, -26, 14, 3.2], [1, -17, 20, 2.6]]);
+    t([[1, -30, 3, 5.4], [-1, -42, 3, 8.4], [-10, -55, 2, 10], [-25, -59, 2, 9], [-38, -53, 2, 6.4], [-45, -46, 2, 4]]); t([[-40, -51, 3, 6.2], [-48, -44, 3, 5], [-53, -34, 3, 2.6], [-54, -28, 3, 0.6]]);
+    if (!lame) return; t([[-33, 96, 12, 2.6], [-38, 72, 13, 2.6]]); b(-38.6, 70, 13, 7, 2.2, 4, -0.2, 3); t([[-40, 68, 13, 2.9], [-49, 40, 13, 2.8], [-62, 12, 12, 2.5], [-80, -14, 11, 0.6]]); t([[-38, 66, 15.4, 0.9], [-46.6, 39, 15.4, 0.9], [-59, 13, 14.2, 0.7]]); b(-33, 90, 15, 8, 7, 8, 0.2, 3);
   },
 };
 
 export const SEPT = [
-  { qui: 'fleche', x: 338, y: 76, e: 0.84, loin: 0.42, yeux: [[-5.4, -0.6, 2.6, 0.3, 1.2], [5.4, -0.6, 2.6, -0.3, 1.2]], c: '9fe8ff' },
-  { qui: 'cornu', x: 288, y: 104, e: 0.66, loin: 0.36, yeux: [[-6.6, 0, 2.4, 0.5, 1.6], [6.6, 0, 2.4, -0.5, 1.6]], c: 'ff8a4a' },
-  { qui: 'ramure', x: 388, y: 96, e: 0.66, loin: 0.38, yeux: [[-5.6, 0, 2.2, 0.5, 1.5], [5.6, 0, 2.2, -0.5, 1.5]], c: 'b8f27a' },
-  { qui: 'echine', x: 247, y: 62, e: 1.0, loin: 0.18, yeux: [[3, 0, 4.4, 0.42]], c: 'ffd24a' },
-  { qui: 'rapace', x: 436, y: 122, e: 0.86, loin: 0.17, yeux: [[-7.4, 2, 3.2, 0.1, 2.4], [7.4, 2, 3.2, -0.1, 2.4]], c: 'ffb03a' },
-  { qui: 'abysse', x: 197, y: 186, e: 0.95, loin: 0.03, yeux: [[-11, 0, 5, 0.28], [12, 0, 5, -0.28]], c: '6fe8d8' },
-  { qui: 'decharne', x: 458, y: 40, e: 1.35, loin: 0.02, yeux: [[-6, 0, 5, -0.42]], c: 'ff5a4a' },
+  { qui: 'zeus', x: 338, y: 77, e: 0.78, loin: 0.40, yeux: [[-6, 2, 3.2, 0.34, 1.3], [6, 2, 3.2, -0.34, 1.3]], c: '9fe8ff' },
+  { qui: 'druide', x: 272, y: 116, e: 0.62, loin: 0.36, yeux: [[-5, 1, 2.3, 0.3, 1.5], [5, 1, 2.3, -0.3, 1.5]], c: 'ffa83a' },
+  { qui: 'demon', x: 393, y: 106, e: 0.56, loin: 0.36, yeux: [[-6, -7, 2, 0, 1.4], [-7.4, 1.6, 2, 0, 1.4], [-7, 10, 2, 0, 1.4], [6.6, -2.4, 2, 0, 1.4], [6.4, 6.4, 2, 0, 1.4]], c: 'ff3448' },
+  { qui: 'dragon', x: 246, y: 62, e: 0.92, loin: 0.18, yeux: [[7, -0.6, 3.6, 0.34, 1.3]], c: 'ff8a3a' },
+  { qui: 'demiurge', x: 447, y: 50, e: 0.76, loin: 0.18, yeux: [[-4.4, 0, 2.8, 0.1, 1], [4.4, 0, 2.8, -0.1, 1]], c: 'ffe7a0' },
+  { qui: 'kraken', x: 198, y: 186, e: 0.95, loin: 0.03, yeux: [[-13, 2, 5.6, 0.28], [13, 2, 5.6, -0.28]], c: 'ffc23a' },
+  { qui: 'septieme', x: 443, y: 164, e: 0.82, loin: 0.03, yeux: [[-6, 4, 3.4, 0.14, 1.3], [8, 4, 3.4, -0.14, 1.3]], c: 'f0e6ff' },
 ];
 
 
@@ -77195,8 +77308,8 @@ export function scene({ W = W0, H = H0, SX = 338, SY = 176, R0 = 45, k = 1, gean
   
   geants.forEach((G, g) => {
     if (!leve && G.loin < 0.3) { leve = true; soleil(); }
-    const X = SX + (G.x - 338) * k, Y = SY + (G.y - 176) * k, q = G.e * k, R = new Relief(Math.max(0, Math.round(X - 110 * q)), Math.max(0, Math.round(Y - 84 * q)), 0, 0), x1 = Math.min(W, Math.round(X + 112 * q)), y1 = Math.min(H, Math.round(Y + 190 * q)); const P = new Relief(R.x, R.y, x1 - R.x, y1 - R.y);
-    CORPS[G.qui]((x, y, z, rx, ry, rz, a = 0, p = 2, m = 1) => P.boule(X + x * q, Y + y * q, z * q, rx * q, ry * q, rz * q, m, a, p), (L) => P.boudin(L.map(([x, y, z, r]) => [X + x * q, Y + y * q, z * q, Math.max(0.45, r * q)]), 1, null, 7), G.bras);
+    const X = SX + (G.x - 338) * k, Y = SY + (G.y - 176) * k, q = G.e * k, R = new Relief(Math.max(0, Math.round(X - 130 * q)), Math.max(0, Math.round(Y - 106 * q)), 0, 0), x1 = Math.min(W, Math.round(X + 112 * q)), y1 = Math.min(H, Math.round(Y + 190 * q)); const P = new Relief(R.x, R.y, x1 - R.x, y1 - R.y);
+    CORPS[G.qui]((x, y, z, rx, ry, rz, a = 0, p = 2, m = 1) => P.boule(X + x * q, Y + y * q, z * q, rx * q, ry * q, rz * q, m, a, p), (L, m = 1) => P.boudin(L.map(([x, y, z, r]) => [X + x * q, Y + y * q, z * q, Math.max(0.45, r * q)]), m, null, 7), G.bras);
     P.peint((x, y, j, m) => {
       const i = y * W + x, gx = nuee((x + 3) * 0.13 / k + g * 7, y * 0.13 / k, 3) - nuee((x - 3) * 0.13 / k + g * 7, y * 0.13 / k, 3), gy = nuee(x * 0.13 / k + g * 7, (y + 3) * 0.13 / k, 3) - nuee(x * 0.13 / k + g * 7, (y - 3) * 0.13 / k, 3); 
       let nx = P.nx[j] - gx * 0.9, ny = P.ny[j] - gy * 0.9, nz = P.nz[j]; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
@@ -77204,7 +77317,7 @@ export function scene({ W = W0, H = H0, SX = 338, SY = 176, R0 = 45, k = 1, gean
       plan[i] = 3 + g; NX[i] = nx * bord; NY[i] = ny * bord; T[i] = creux ? 0.01 : 0.035 + chaud * 0.95 + ciel + (gx + gy) * 0.10; F[i] = chaud > ciel * 0.8 ? 1 : 0.12; B[i] = creux ? G.loin * 0.5 : G.loin + lisse(SY - 10 * k, SY + 40 * k, y) * (0.62 - G.loin * 0.4); if (creux) NX[i] = NY[i] = 0;
     });
     P.bord((x, y, dehors) => { if (dehors) return; const i = y * W + x; T[i] *= 0.35; }, 5 * q);
-    S.yeux.push({ c: hex(G.c), L: G.yeux.map(([x, y, l, p, h = 1.3]) => ({ x: Math.round(X + x * q), y: Math.round(Y + y * q), l: l * q, p, h: h * q })) });
+    S.yeux.push({ c: hex(G.c), L: G.yeux.map(([x, y, l, p, h = 1.3, f]) => ({ x: Math.round(X + x * q), y: Math.round(Y + y * q), l: l * q, p, h: h * q, f, s: Math.sign(x) })) });
   });
   if (!leve) soleil(); crete(S); return S;
 }
@@ -77213,7 +77326,7 @@ export function scene({ W = W0, H = H0, SX = 338, SY = 176, R0 = 45, k = 1, gean
 const PLAN = { crete: 20 };
 function crete(S) {
   const { W, H, SX, SY, k, pied, plan, T, F, B } = S, u = (x) => (x - SX) / k, bosse = (x) => (nuee(u(x) * 0.055 + 2, 3, 4) - 0.5) * 22 * lisse(6, 46, Math.abs(u(x))) + (nuee(u(x) * 0.3, 9, 2) - 0.5) * 3.4 * lisse(10, 24, Math.abs(u(x)));
-  const haut = S.haut = (x) => pied + (bosse(x) + Math.max(0, -u(x) - 22) * 0.20 + Math.max(0, u(x) - 26) * 0.05) * k, pose = (x, y, t, f = 1) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; plan[i] = PLAN.crete; T[i] = t; F[i] = f; B[i] = 0; };
+  const haut = S.haut = (x) => pied + (bosse(x) + Math.max(0, -u(x) - 22) * 0.20 + Math.max(0, u(x) - 26) * 0.05) * k, pose = (x, y, t, f = 1) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; plan[i] = PLAN.crete; S.T[i] = t; F[i] = f; B[i] = 0; };
   for (let x = 0; x < W; x++) { const h = haut(x); for (let y = Math.max(0, Math.round(h)); y < H; y++) {
     const d = (y - h) / k, X = u(x), Y = (y - pied) / k, P = 1 + Math.max(0, d) * 0.045; 
     const pli = (X / P) * 0.16 + nuee(X * 0.05 / P + 7, Y * 0.06, 2) * 7, bloc = bruit(Math.floor(pli) * 3.3 + 2, 7.5), v = Y * 0.15 + bloc * 3 + (nuee(X * 0.14 / P, Y * 0.2 + 3, 3) - 0.5) * 2.2, q = v - Math.floor(v), ton = bruit(Math.floor(v) * 5.1 + Math.floor(pli) * 2.7, 3.5), fente = pli - Math.floor(pli) < 0.10 ? 1 : 0;
@@ -77222,10 +77335,6 @@ function crete(S) {
   const r = rng(5), lame = (x, l, a, w = 1.5) => { const X = SX + x * k, Y = haut(X) + 3 * k, ux = Math.sin(a), uy = -Math.cos(a), pr = Math.exp(-Math.abs(x) / 90); 
     for (let i = 0; i < l * k; i += 0.5) { const q = i / (l * k), g = q > 0.70 && q < 0.76, m = q > 0.76, e = (g ? 4.2 : m ? 0.6 : w * (0.7 + q * 0.3)) * k; for (let v = -e; v <= e; v += 0.5) pose(X + ux * i - uy * v, Y + uy * i + ux * v, v * -Math.sign(x) < -e + 1.01 * Math.max(1, k * 0.7) ? 0.18 + 0.52 * pr : 0.03); } pose(X + ux * l * k, Y + uy * l * k, 0.5 * pr + 0.1); };
   lame(-41, 22, -0.20); lame(-58, 17, 0.28, 1.2); lame(-96, 25, -0.14, 1.9); lame(45, 19, 0.24); lame(67, 26, 0.08, 1.8); lame(96, 18, -0.3, 1.2);
-  
-  if (!S.cover) { const M = new Relief(Math.round(SX + 70 * k), Math.round(pied - 40 * k), Math.max(1, Math.min(W, Math.round(SX + 180 * k)) - Math.round(SX + 70 * k)), Math.round(80 * k)), D = (L) => M.boudin(L.map(([a, b, z, r]) => [SX + a * k, pied + b * k, z * k, r * k]), 1, null, 7);
-  D([[150, -14, 0, 13], [132, -12, 4, 11], [122, -4, 6, 8]]); for (const [a, b, l] of [[121, -10, 24], [118, -4, 27], [121, 3, 25], [127, 9, 19]]) { D([[a + 6, b, 8, 4.6], [a - l * 0.35, b - 7, 10, 4.2], [a - l * 0.75, b - 1, 10, 3.5], [a - l, b + 7, 10, 2.6]]); D([[a - l, b + 7, 11, 2], [a - l - 3, b + 12, 11, 1.2], [a - l - 4, b + 17, 11, 0.5]]); }
-  M.peint((x, y, j) => { if (x >= W || y >= H) return; const i = y * W + x, dx = SX - x, dy = SY + 20 * k - y, d = Math.hypot(dx, dy), b = (1 - M.nz[j]) ** 1.2, g = nuee(x * 0.2 / k, y * 0.2 / k, 3) - 0.5, f = borne((M.nx[j] * dx + M.ny[j] * dy) / d + g * 0.3) * b; plan[i] = PLAN.crete; T[i] = 0.03 + f * 0.62 + borne(-M.ny[j]) * b * 0.10 + g * 0.03; F[i] = f > 0.1 ? 1 : 0.2; B[i] = 0; }); M.bord((x, y, dehors) => { if (!dehors) pose(x, y, 0); }, 3 * k); }
   
   for (let x = 0; x < W; x++) { const X = u(x), g = Math.max(lisse(-120, -210, X) * 34, lisse(84, 150, X) * 20), h = H - (g * (0.7 + nuee(X * 0.05 + 3, 5, 3) * 0.7) + (nuee(X * 0.35, 6, 2) - 0.4) * 5) * k; for (let y = Math.max(0, Math.round(h)); y < H; y++) pose(x, y, y < h + 1 ? 0.10 * Math.exp(-Math.abs(X) / 160) + 0.03 : 0.004, 1); }
   for (let n = 0; n < 46; n++) { const a = n % 2 ? -124 - r() * 90 : 92 + r() * 50, l = (5 + r() * 13) * k, c = (r() - 0.7) * 7 * k; for (let i = 0; i < l; i += 0.7) pose(SX + a * k - c * (i / l) ** 2 * -1, H - (n % 2 ? 22 : 13) * k * lisse(84, 190, Math.abs(a)) - i, i > l - 2 ? 0.16 : 0.01); }
@@ -89560,6 +89669,8 @@ import { Skills } from './skills.js';
 import { Progress } from './progress.js';
 import { ACTIONS, FIXED, keyName, mouseCode } from './keybinds.js';
 import { SETTINGS, CATEGORIES } from './settings.js';
+import { ouvreCommandes } from './commandes.js';
+import { aVoir, debloques } from './fonds/index.js';
 import { ARMOR_SLOTS, MATERIAL, ARMOR_CLASSES, armorReduction, armorClassCount, armorMaterialCount } from './data/armors.js';
 import { barIcon, paintOrb } from './gameBar.js';
 import { ammoMax, bagRank, wornBag, wearBag } from './outfit.js';
@@ -89665,6 +89776,7 @@ export class InventoryUI {
     });
     document.getElementById('keysheet').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
+      if (b.closest('.cm-page')) { const r = e.detail && document.querySelector(`#keysheet .kbtn[data-act="${b.dataset.de}"]`)?.closest('.krow'); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.remove('vu'); void r.offsetWidth; r.classList.add('vu'); } return; } 
       const S = this.game.settings;
       if (b.dataset.reset === 'keys') { this.binds.reset(); this.listening = null; }
       else if (b.dataset.reset === 'all') { S.reset(); S.apply(this.game); }
@@ -89675,7 +89787,7 @@ export class InventoryUI {
         if (def.type === 'toggle') S.set(def.id, !v);
         else if (def.type === 'choice') { const i = def.options.findIndex(([k]) => k === v); S.set(def.id, def.options[(i + d + def.options.length) % def.options.length][0]); }
         else if (def.type === 'range') { if (S.muet(def.id)) S.coupe(def.id); S.set(def.id, Math.max(def.min, Math.min(def.max, v + d * def.step))); }
-        else if (def.id === 'son') S.coupe();
+        else if (def.id === 'son') S.coupe(); else if (def.id === 'fondMenu') return this.game.menus.depuisReglages('fonds');
         else if (def.id === 'fullscreen') { if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
         S.apply(this.game);
       }
@@ -89798,11 +89910,11 @@ export class InventoryUI {
         ctl = `<div class="orange${coupe ? ' coupe' : ''}">${son}<button class="oarr" data-set="${d.id}" data-dir="-1">-</button><div class="obar">${Array.from({ length: n }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>`
           + `<button class="oarr" data-set="${d.id}" data-dir="1">+</button><span class="oval">${coupe ? 'Coupé' : `${v}${d.unit ?? ''}`}</span></div>`;
       } else if (d.id === 'son') ctl = `<button class="otog oson${S.silence ? ' on' : ''}" data-set="son">${pico(S.silence ? 'sonCoupe' : 'son')} ${S.silence ? 'Remettre' : 'Couper'}</button>`;
-      else ctl = `<button class="otog" data-set="${d.id}">${d.button}</button>`;
+      else ctl = `<button class="otog" data-set="${d.id}">${d.button}${d.id === 'fondMenu' && aVoir() ? '<i class="fd-neuf"></i>' : ''}</button>`;
       const note = d.id === 'pixel' ? `${d.note} · touche ${this.binds.labelOf('pixel')}` : d.note;
       return `<div class="orow"><span>${d.label}${note ? ` ${aide(note, '', d.label)}` : ''}</span>${ctl}</div>`;
     };
-    document.getElementById('keysheet').innerHTML = SETTINGS.filter((d) => d.cat === cat).map(row).join('')
+    document.getElementById('keysheet').innerHTML = SETTINGS.filter((d) => d.cat === cat && (d.id !== 'fondMenu' || debloques().length > 1)).map(row).join('')
       + `<div class="obtns"><button class="kreset" data-reset="all">Tout remettre par défaut</button></div>`;
   }
 
@@ -89812,13 +89924,14 @@ export class InventoryUI {
       const wait = L && L.id === a.id && L.slot === i, code = this.binds.map[a.id][i];
       return `<button class="kbtn${wait ? ' wait' : ''}${code ? '' : ' none'}" data-act="${a.id}" data-slot="${i}">${wait ? 'Appuie…' : keyName(code)}</button>`;
     };
-    document.getElementById('keysheet').innerHTML = `${L ? '<p class="khint">Appuie sur la nouvelle touche. Échap : annuler. Retour arrière : effacer.</p>' : ''}<div class="khead"><span>Action ${aide('Clique une case, puis appuie sur la touche ou le bouton de souris (molette, côtés).<br>Une touche déjà prise est retirée de l\'autre action.', '', 'Changer une touche')}</span><span>Principale</span><span>Secondaire</span></div>`
+    document.getElementById('keysheet').innerHTML = `<div class="cm-page"></div>${L ? '<p class="khint">Appuie sur la nouvelle touche. Échap : annuler. Retour arrière : effacer.</p>' : ''}<div class="khead"><span>Action ${aide('Clique une case, puis appuie sur la touche ou le bouton de souris (molette, côtés).<br>Une touche déjà prise est retirée de l\'autre action.', '', 'Changer une touche')}</span><span>Principale</span><span>Secondaire</span></div>`
       + groups.map((g) => `<h4 class="kgroup">${g}</h4>` + ACTIONS.filter((a) => a.group === g).map((a) =>
         `<div class="krow"><span>${a.label}</span>${keyBtn(a, 0)}${keyBtn(a, 1)}</div>`).join('')).join('')
       + `<h4 class="kgroup">Non modifiables</h4>`
       + [['Attaque / dessiner un sort', 'Clic gauche'], ['Tirer, parer, bloquer', 'Clic droit'], ['Fermer, annuler', 'Échap'], ["Onglets de l'inventaire", '1  à  5']]
         .map(([k, v]) => `<div class="krow fixed"><span>${k}</span><em>${v}</em><em></em></div>`).join('')
       + `<button class="kreset" data-reset="keys">Touches par défaut</button>`;
+    ouvreCommandes(document.querySelector('#keysheet .cm-page'), this.game); 
   }
 
   open(tab = null) { 
@@ -91808,7 +91921,7 @@ import { navireFormes } from './krakenNavire.js';
 import { krakenTete, anneauBras, PIVOTS, TONS, EM, LUEURS, G, M } from './krakenCorps.js';
 
 const V3 = THREE.Vector3, RAD = Math.PI / 180, clamp = THREE.MathUtils.clamp, VA = new V3(), VB = new V3(), S2 = new THREE.Vector2(), C0 = new THREE.Color();
-export const PENCHE = 0.66; 
+export const PENCHE = 0.92, COUCHE = 0.15; 
 
 const VS_TETE = `precision highp float; in vec2 piece; out vec3 vN, vL, vW; out float vU; flat out ivec2 vI;
 void main() { vN = normalMatrix * normal; vL = position; vW = (modelMatrix * vec4(position, 1.0)).xyz; vU = 0.5; vI = ivec2(piece + 0.5); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -91856,9 +91969,9 @@ export class KrakenDessin {
     this.g = g; this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(); this.cam.matrixAutoUpdate = this.cam.matrixWorldAutoUpdate = false; this.u = { uFlash: { value: 0 }, uRage: { value: 0 }, uLampe: { value: new V3() }, uFond: { value: 1 } }; this.navires = []; this.mats = [];
     this.mesh = new THREE.Group(); g.scene.add(this.mesh); this.vide = new THREE.ShaderMaterial({ colorWrite: false, depthWrite: false, depthTest: false, vertexShader: 'void main() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }', fragmentShader: 'void main() { discard; }' });
     
-    const mat = this.matiere(VS_TETE), T = krakenTete(), R = this.racine = new THREE.Group(), H = this.tete = new THREE.Group(), o = this.o = {}; H.position.y = 0.75; H.rotation.x = -PENCHE; R.add(H); this.scene.add(R); this.jumeaux = [];
+    const mat = this.matiere(VS_TETE), T = krakenTete(), R = this.racine = new THREE.Group(), H = this.tete = new THREE.Group(), o = this.o = {}; H.position.y = 0; H.rotation.x = -PENCHE; R.add(H); this.scene.add(R); this.jumeaux = [];
     for (const k in T) { const m = o[k] = new THREE.Mesh(T[k], mat); m.frustumCulled = false; if (PIVOTS[k]) m.position.set(...PIVOTS[k]); if (!k.startsWith('nag')) H.add(m); if (['tete', 'manteau', 'nagG', 'nagD'].includes(k)) this.jumelle(m); }
-    o.manteau.add(o.nagG, o.nagD); o.nagG.rotation.y = 0.12; o.nagD.rotation.y = -0.12;
+    o.manteau.add(o.nagG, o.nagD); o.manteau.rotation.x = -COUCHE;
     this.bras = new Bras(this, n, seg); { const j = this.jumelle(this.bras.mesh); j.customDepthMaterial = this.garde(new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, vertexShader: VS_OMBRE, fragmentShader: FS_OMBRE })); }
     this.vise = false; this.image();
   }
@@ -91888,7 +92001,7 @@ export class KrakenDessin {
     c.fov = cam.fov; c.aspect = cam.aspect; c.near = cam.near; c.far = cam.far; c.zoom = cam.zoom; c.setViewOffset(S.x, S.y, ox, S.y - oy - h * k, w * k, h * k); c.matrixWorld.copy(cam.matrixWorld); c.matrixWorldInverse.copy(cam.matrixWorld).invert();
     
     let x0 = 1, y0 = 1, x1 = -1, y1 = -1; const f = c.projectionMatrix.elements[5], vu = (q, e) => { VB.copy(q).applyMatrix4(c.matrixWorldInverse); const d = Math.max(0.5, -VB.z); VB.applyMatrix4(c.projectionMatrix); const m = e * f / d; x0 = Math.min(x0, VB.x - m); x1 = Math.max(x1, VB.x + m); y0 = Math.min(y0, VB.y - m); y1 = Math.max(y1, VB.y + m); };
-    for (const P of pts) for (let i = 0; i < P.length; i += 2) vu(P[i], 0.9); for (const [y, z, e] of [[1.2, 0.5, 3.1], [3, -1.4, 3.1], [4.6, -3, 1.6]]) vu(VA.set(p.x, p.y + y, p.z + z), e); for (const n of this.navires) if (n.G.visible) vu(VA.copy(n.G.position).setY(n.G.position.y + 3 * n.G.scale.y), 5.4 * n.G.scale.y);
+    for (const P of pts) for (let i = 0; i < P.length; i += 2) vu(P[i], 0.9); const la = this.racine.rotation.y; for (const [y, z, e] of [[1, 0.2, 3.1], [1.1, -2.4, 3.3], [1.1, -4.6, 2.2]]) vu(VA.set(p.x + Math.sin(la) * z, p.y + y, p.z + Math.cos(la) * z), e); for (const n of this.navires) if (n.G.visible) vu(VA.copy(n.G.position).setY(n.G.position.y + 3 * n.G.scale.y), 5.4 * n.G.scale.y);
     const bx = clamp(Math.floor((x0 + 1) / 2 * w) - 3, 0, w), by = clamp(Math.floor((y0 + 1) / 2 * h) - 3, 0, h), ex = clamp(Math.ceil((x1 + 1) / 2 * w) + 3, 0, w), ey = clamp(Math.ceil((y1 + 1) / 2 * h) + 3, 0, h); this.pose.visible = ex > bx && ey > by; if (!this.pose.visible) return;
     this.a.viewport.set(0, 0, w * ss, h * ss); this.a.scissor.set(bx * ss, by * ss, (ex - bx) * ss, (ey - by) * ss); for (const t of [this.m, this.b]) { t.viewport.set(0, 0, w, h); t.scissor.set(bx, by, ex - bx, ey - by); } for (const t of [this.a, this.m, this.b]) t.scissorTest = true;
     const P = this.post.uniforms, u = this.mat.uniforms; P.uCadre.value.set(bx, by, ex, ey); P.uNF.value.set(c.near, c.far); P.uVise.value = this.vise ? 1 : 0; this.reduit.uniforms.uSS.value = ss; u.uK.value = k; u.uOr.value.set(ox, oy); u.uBB.value.set((ox + bx * k) / S.x * 2 - 1, (oy + by * k) / S.y * 2 - 1, (ox + ex * k) / S.x * 2 - 1, (oy + ey * k) / S.y * 2 - 1); u.uHB.value.set(by * k, (ey - by) * k, 0, 0);
@@ -92168,12 +92281,12 @@ export default {
   "Échap": "Esc",
   "rester ici": "stay here",
   "Sept domaines · sept gardiens · une seule crypte": "Seven realms · seven guardians · one crypt",
-  "Commandes": "Controls",
-  "Appuie sur une touche": "Press a key",
-  "Changer les touches": "Change keys",
-  "Retour": "Return",
+  "À bientôt": "See you soon",
+  "Ta partie est enregistrée.": "Your game is saved.",
+  "Revenir au jeu": "Back to the game",
   "Mode test": "Test mode",
   "Jouer": "Play",
+  "Retour": "Return",
   "Succès": "Achievements",
   "Fond du menu": "Menu background",
   "À plusieurs": "Multiplayer",
@@ -93047,6 +93160,7 @@ export default {
   "Elle fait un travail à la fois, avec le papier de la réserve. Elle tourne quand cette fenêtre est fermée et que tu es dans l'atelier ; un ouvrier la fait tourner sans toi.": "It does one job at a time, with the paper in storage. It runs while this window is closed and you're in the workshop; a worker keeps it running without you.",
   "Mes livres": "My books",
   ": {0} et {1} s l'exemplaire. Le manuscrit reste à toi, on en tire autant qu'on veut.": ": {0} and {1} s per copy. The manuscript stays yours, you can print as many as you like.",
+  "Commandes": "Controls",
   ": {0} par jour. Une fois tirée, on vient la chercher au comptoir et tu es payé. Pas faite ce soir, elle est perdue.": ": {0} a day. Once one is printed, someone picks it up at the counter and you get paid. If it isn't done tonight, it's lost.",
   "{0} à ramasser.": "{0} to collect.",
   "Presse libre": "Press idle",
@@ -100938,7 +101052,6 @@ export default {
   "Appuie sur le nouveau bouton, seul ou en gardant": "Press the new button, alone or while holding",
   "Principal": "Main",
   "Boutons par défaut": "Default buttons",
-  "Manette": "Gamepad",
   "La souris vise.": "The mouse aims.",
   "Le stick droit vise.": "The right stick aims.",
   "Passe la souris dessus : ses nombres": "Hover it: its numbers",
@@ -100957,6 +101070,8 @@ export default {
   "Détails": "Details",
   "Onglets": "Tabs",
   "Défiler": "Scroll",
+  
+  "Manette": "Gamepad",
   
   "Grande porte": "Great door",
   "Gardien": "Guardian",
@@ -100978,6 +101093,7 @@ export default {
   "trop long": "=",
   
   "Choisir l'étage, la difficulté, l'équipement et l'état de la ville.": "Choose the floor, difficulty, equipment and state of the town.",
+  "Quitter le jeu": "Quit game",
   "Refaire l’étage": "Restart floor",
   "Depuis le début, avec l’équipement que tu avais en entrant.": "From the start, with the equipment you had when you came in.",
   "Recommencer l’étage ?": "Restart the floor?",
@@ -101903,6 +102019,10 @@ export default {
   "Suivre": "Track",
   "Quelqu'un te cherche": "Someone is looking for you",
   
+  "Sors du plein écran (F11 ou Échap), puis clique sur « Sevenfall », tout en haut : tu retrouves patch.": "Leave full screen (F11 or Esc), then click “Sevenfall” at the very top to go back to patch.",
+  "Clique sur « Sevenfall », tout en haut de la page : tu retrouves patch.": "Click “Sevenfall” at the very top of the page to go back to patch.",
+  "Tu peux fermer cet onglet.": "You can close this tab.",
+  
   "Trempée : {0}": "Dipped: {0}",
   "Attrapé !": "Caught!",
   "Vapeur !": "Steam!",
@@ -102728,8 +102848,10 @@ export default {
   "Volume des bruitages": "Sound effects volume",
   "Pas, armes, monstres, sorts, pièges, ville, menus": "Footsteps, weapons, monsters, spells, traps, town, menus",
   "Langue / Language": "=",
-  "Français": "=",
   "English": "=",
+  "Français": "=",
+  "Fond du menu principal": "Main menu background",
+  "Chaque fin en donne un de plus": "Each ending gives you one more",
   "Détails des objets sans Maj": "Item details without Shift",
   "Passe la souris sur un objet : toute sa fiche s'affiche. Maj montre alors la fiche courte": "Move the mouse over an item: its full details appear. Shift then shows the short version",
   "Taille de l'interface": "Interface size",
@@ -105629,7 +105751,8 @@ export function parle(l) {
   parcours(document.documentElement); obs.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTR });
 }
 export const manques = () => [...M?.manque ?? []]; 
-try { parle(readSave('settings')?.langue ?? window.LANGUE); } catch {   }
+export const langueDe = (s) => (s?.langueChoisie && s.langue === 'fr' ? 'fr' : 'en'); 
+try { parle(langueDe(readSave('settings'))); } catch { parle('en'); }
 document.documentElement.classList.remove('muet'); 
 
 
@@ -115912,9 +116035,9 @@ class Game {
     
     this.allowUnload = false;
     addEventListener('blur', () => setTimeout(() => { if (this.state === 'playing' && !this.reloading && !document.hasFocus() && this.settings.get('pauseAuto')) this.openPause(); }, 150)); 
-    addEventListener('pagehide', () => { if (this.state !== 'start') { this.skills.save(); this.saveLobby(); } }); 
+    addEventListener('pagehide', () => { if (!this.auMenu) { this.skills.save(); this.saveLobby(); } }); 
     addEventListener('beforeunload', (e) => {
-      if (this.state !== 'start' && !this.allowUnload) { e.preventDefault(); e.returnValue = ''; }
+      if (!this.auMenu && !this.allowUnload) { e.preventDefault(); e.returnValue = ''; }
     });
     this.onglet = new Onglet(this); 
     this.guide = new Guide(this); 
@@ -117383,12 +117506,11 @@ class Game {
   }
 
   closeInventory() {
-    const back = this.invReturn; this.invReturn = null;
-    this.saveLobby();
+    const back = this.invReturn; this.saveLobby(); this.invReturn = null;
     this.state = back ?? 'playing';
     this.input.releaseAll(); this.input.pressed.clear();
     this.inventory.close();
-    if (back) { document.getElementById(back === 'start' ? 'start' : 'pause').classList.remove('hidden'); this.menus.refresh(); }
+    if (back) { document.getElementById(back === 'start' ? 'start' : 'pause').classList.remove('hidden'); }
     this.tutorial?.refresh(); 
   }
 
@@ -117416,15 +117538,17 @@ class Game {
     if (needsFlush()) flushSave().finally(va); else va();
   }
   
+  get auMenu() { return this.state === 'start' || this.invReturn === 'start'; } 
   saveLobby() {
-    if (this.inLobby && !this.reloading && this.state !== 'start' && this.state !== 'descending') this.safe(() => { this.town.save(); this.commerce.save(); }); 
-    if (!this.inLobby || !this.run.player || this.range.on || this.reloading || ['start', 'descending'].includes(this.state) || !this.player.alive) return;
+    if (this.inLobby && !this.reloading && !this.auMenu && this.state !== 'descending') this.safe(() => { this.town.save(); this.commerce.save(); }); 
+    if (!this.inLobby || !this.run.player || this.range.on || this.reloading || this.auMenu || this.state === 'descending' || !this.player.alive) return;
     this.run.player = snapshotPlayer(this.player); this.coop?.objets.ajoute(this.run.player); saveRun(this.run);
   }
   restartFloor() { saveRun({ ...this.run, auto: true }); this.reload(); } 
   get niveauFini() { return (this.cleared && this.isLastFloor && !this.secret) || !!(this.levelDef.planets && this.finale?.tenu); } 
   versVille() { this.closePause(); this.goLobby(!this.niveauFini); } 
-  toMainMenu() { this.saveLobby(); saveRun({ ...this.run }); this.reload(); }
+  enregistre() { this.saveLobby(); saveRun({ ...this.run }); }
+  toMainMenu() { this.enregistre(); this.reload(); }
 
   updateCamera(dt, snap = false) {
     const p = this.coop?.vie.regarde ?? this.player.pos; 
@@ -117544,6 +117668,7 @@ class Game {
       this.camera.lookAt(this.camTarget);
     }
     this.level.roule?.cale(); 
+    this.camera.updateMatrixWorld(); 
     this.hud.update(); this.suit?.hud(); this.rendu.cale(); this.zeus?.dessine(); this.druide?.dessine(); this.triskele?.dessine(); this.grandsSorts?.dessine(); this.demon?.dessine(); this.dragon?.dessine(); this.kraken?.dessine();
     if (this.timeFx && this.timeFxState) this.timeFx.render(this.timeFxState.radius, this.timeFxState.mode); 
     else this.renderer.render(this.scene, this.camera);
@@ -119366,11 +119491,6 @@ export class Manette {
     host.insertBefore(neuf, bas); neuf.querySelectorAll('kbd').forEach((k) => k.classList.add('pad'));
   }
 
-  
-  planche(host) {
-    posePolice(); this.style(); this.relit(); const ligne = (t, c) => `<li><b>${c.filter(Boolean).map(signe).join(' ')}</b><span>${t}</span></li>`, G = [...new Set(ACTIONS.map((a) => a.group))].map((g) => [g, ACTIONS.filter((a) => a.group === g && this.map[a.id]?.some(Boolean)).map((a) => ligne(a.label, this.map[a.id])).join('')]);
-    const fixes = FIXE.map(([t, c]) => ligne(t, [c])).join(''); host.innerHTML = `<div class="padplanche"><section><h4>Manette</h4><ul>${fixes}</ul></section>${G.map(([g, l]) => (l ? `<section><h4>${g}</h4><ul>${l}</ul></section>` : '')).join('')}</div>`;
-  }
 
   
   style(neuf = false) {
@@ -119383,7 +119503,6 @@ export class Manette {
       body.manette #inventory .dslot > small:not(.clic) { background: none; border-color: transparent; box-shadow: none; padding: 0; color: #f2d58a; }
       #padcadre { position: fixed; z-index: 95; pointer-events: none; margin: -8px; padding: 8px; box-sizing: content-box; } #padcadre i { position: absolute; inset: 0; border: 14px solid transparent; border-image: url(${eq}) 7 / 14px; image-rendering: pixelated; animation: padcadre .7s steps(1) infinite; } @keyframes padcadre { 50% { inset: 2px; } }
       #padaide { position: fixed; left: 50%; bottom: 8px; z-index: 94; transform: translateX(-50%); display: none; gap: 20px; padding: 7px 16px; pointer-events: none; white-space: nowrap; font: 16px/1 'KenMini', monospace; color: #f2d58a; background: #14121af2; box-shadow: 0 0 0 2px #08070b, 0 0 0 4px #4a4258; -webkit-font-smoothing: none; } #padaide.la { display: flex; }
-      .padplanche { columns: 3; column-gap: 44px; width: min(1500px, 92vw); font: 18px/1.2 'KenMini', monospace; color: #ecdcb8; text-align: left; } .padplanche section { break-inside: avoid; margin-bottom: 18px; } .padplanche h4 { margin: 0 0 8px; padding-bottom: 5px; font: 24px/1 'KenHigh', monospace; color: #ffd66a; border-bottom: 2px solid #8a5f22; } .padplanche ul { margin: 0; padding: 0; list-style: none; } .padplanche li { display: flex; align-items: center; gap: 12px; min-height: 30px; } .padplanche li b { flex: none; width: 84px; font: 16px/1 'KenMini', monospace; text-align: right; }
       #padaide span { display: flex; align-items: center; gap: 7px; } #padaide b, #padaide em { font: inherit; font-style: normal; }`;
   }
 }
@@ -120530,7 +120649,7 @@ export const meal = new Meal();
 
 import { saveStatus, exportSave, importSave, restoreBackup, eraseSave, signIn, slotInfo, currentSlot, chooseSlot, reopen, restartRun, SLOTS } from './save.js';
 import { drawSlots, slotKeys, when } from './saveCards.js';
-import { ouvreCommandes, appuie } from './commandes.js';
+import { motDeSortie, quitte, revient } from './quitte.js';
 import { ironKit } from './ironKit.js';
 import { pico } from './data/icones.js';
 import { CREDITS } from './data/credits.js';
@@ -120582,26 +120701,24 @@ export class GameMenus {
       ...(saved ? [{ label: 'Continuer', run: () => this.openSaves() }] : []),
       { label: 'Nouvelle partie', run: () => this.openSaves(true) },
       { label: 'À plusieurs', page: 'coop', run: () => this.open('coop') },
-      { label: 'Paramètres', run: () => g.openSettings('start') },
-      { label: 'Commandes', run: () => this.open('controls') },
+      { label: 'Paramètres', page: 'reglages', run: () => g.openSettings('start') }, 
       { label: 'Succès', run: () => this.open('succes') },
-      debloques().length > 1 && { label: 'Fond du menu', page: 'fonds', run: () => this.open('fonds') },
       !window.SANS_TEST && { label: 'Mode test', dit: 'Choisir l\'étage, la difficulté, l\'équipement et l\'état de la ville.', run: () => this.open('test') },
       { label: 'Signaler un problème', run: signaleProbleme },
       { label: 'Crédits', run: () => this.open('credits') },
+      { label: 'Quitter le jeu', run: () => this.sortie() },
     ].filter(Boolean)); 
     signale(this.root); this.buildPause();
     document.getElementById('savefile').addEventListener('change', async (e) => {
       const f = e.target.files[0]; e.target.value = ''; 
       if (f) this.loadSave(await f.text(), this.fileSlot);
     });
-    for (const b of document.querySelectorAll('.mm-back')) b.addEventListener('click', () => this.back());
+    for (const b of document.querySelectorAll('.mm-back')) b.addEventListener('click', () => this.recule());
     document.getElementById('saveback').addEventListener('click', () => this.back());
     document.getElementById('savego').addEventListener('click', () => document.querySelector('#saveslots .cur .ms-card')?.click());
     document.getElementById('testgo').addEventListener('click', () => g.begin()); 
-    document.getElementById('keyschange').addEventListener('click', () => this.changeKeys());
+    document.getElementById('rejouer').addEventListener('click', () => this.recule());
     addEventListener('keydown', (e) => this.onKey(e));
-    addEventListener('keyup', (e) => { if (this.panel?.dataset.panel === 'controls') appuie(this.panel, e.code, false); });
     this.last = performance.now();
     const tick = (t) => { const dt = Math.min(0.05, (t - this.last) / 1000); this.last = t; if (!this.root.classList.contains('hidden')) this.art.frame(dt, t / 1000); requestAnimationFrame(tick); };
     requestAnimationFrame(tick); accueille(this); 
@@ -120609,17 +120726,18 @@ export class GameMenus {
   
   buildPause() {
     const g = this.game, ville = g.inLobby, fini = g.niveauFini, A = pauseCoop(this), tous = !!A.bande; ironKit(); 
-    this.pause = new MenuList(this.pauseEl.querySelector('.mm-list'), [
+    const L = [
       { label: 'Reprendre', icone: 'jouer', touche: 'Échap', run: () => g.closePause() },
       ...A.haut,
       { label: 'Paramètres', icone: 'mecanisme', demi: true, run: () => g.openSettings('pause') },
-      { label: 'Commandes', icone: 'touche', demi: true, run: () => this.open('controls') },
       ...(ville || g.epreuve ? [] : [{ label: 'Refaire l’étage', icone: 'boucle', demi: true, dit: 'Depuis le début, avec l’équipement que tu avais en entrant.', run: () => this.confirm('Recommencer l’étage ?', tous ? 'Pour tout le monde, avec l’équipement que chacun avait en entrant.' : 'Avec l’équipement que tu avais en entrant.', ['Recommencer', () => g.restartFloor()]) },
       { label: 'En ville', icone: 'maison', demi: true, dit: `Avec tout ce que tu portes.${fini ? '' : ' Le portail te ramènera à cet étage, à refaire.'}`, run: () => this.confirm('Retour en ville ?', `${tous ? 'Tout le monde rentre, avec tout ce qu’il porte.' : 'Tu gardes tout ce que tu portes.'}${fini ? '' : '<br>Le portail te ramènera à cet étage, à refaire.'}`, ['En ville', () => g.versVille()]) }]),
       { label: 'Signaler', icone: 'alerte', demi: true, dit: `Un problème dans le jeu ? Touche ${g.input.binds.labelOf('signaler')}, à tout moment.`, run: signaleProbleme },
       g.epreuve ? { label: 'Abandonner', icone: 'maison', danger: true, demi: true, dit: 'Tu retrouves la ville comme tu l’as laissée.', run: () => this.confirm('Abandonner ?', 'L’épreuve s’arrête là, avec ce que tu as déjà gagné.', ['Abandonner', () => { g.closePause(); g.epreuve.part(true); }]) }
-        : A.quitte ?? { label: 'Quitter', icone: 'partir', danger: true, demi: true, dit: ville ? 'Tu reprendras ici, en ville.' : 'Cet étage sera à refaire.', run: () => this.confirm('Retour au menu ?', ville ? 'Tu reprendras ici, en ville.' : 'Cet étage sera à refaire.', ['Menu principal', () => g.toMainMenu()]) },
-    ]);
+        : A.quitte ?? { label: 'Quitter', icone: 'partir', danger: true, demi: true, dit: ville ? 'Tu reprendras ici, en ville.' : 'Cet étage sera à refaire.', run: () => this.confirm('Retour au menu ?', ville ? 'Tu reprendras ici, en ville.' : 'Cet étage sera à refaire.', ['Menu principal', () => g.toMainMenu()], ['Quitter le jeu', () => this.sortie()]) },
+    ];
+    if (L.filter((x) => x.demi).length % 2) L.at(-1).demi = false; 
+    this.pause = new MenuList(this.pauseEl.querySelector('.mm-list'), L);
     const B = this.pauseEl.querySelector('.sl-places'); if (!tous) B?.remove(); else { const el = B ?? document.createElement('div'); el.className = 'sl-places'; if (!B) this.pauseEl.querySelector('.mm-list').before(el); places(el, A.bande); } this.pauseEl.classList.toggle('coop', tous);
   }
   visible() { return !this.root.classList.contains('hidden') || !this.pauseEl.classList.contains('hidden'); }
@@ -120636,11 +120754,11 @@ export class GameMenus {
     }
     if (this.panel) {
       if (page === 'coop' && toucheCoop(e, dir, pris)) return;
-      if (e.code === 'Escape') { if (!e.repeat) { g.bruits?.joue('interface/ferme', null, { echo: 0 }); this.back(); } return pris(); }
+      if (e.code === 'Escape') { if (!e.repeat) { g.bruits?.joue('interface/ferme', null, { echo: 0 }); this.recule(); } return pris(); }
       if (page === 'credits') { const d = { haut: -90, bas: 90 }[dir] ?? { PageUp: -500, PageDown: 500, Space: 500 }[e.code]; if (d) this.panel.querySelector('.mm-body').scrollBy({ top: d }); return pris(); }
       if (e.repeat) { if (page !== 'test' || e.code === 'Enter') pris(); return; } 
       if (page === 'save') { if (e.code === 'Enter') { (document.activeElement?.closest('#saves button') ?? document.getElementById('savego')).click(); pris(); } else if (slotKeys(document.getElementById('saveslots'), dir, e.code)) pris(); }
-      else if (page === 'controls') { if (e.code === 'Enter') this.changeKeys(); else appuie(this.panel, e.code, true); pris(); }
+      else if (page === 'parti') { if (e.code === 'Enter') this.recule(); pris(); }
       else if (page === 'fonds') { if (toucheFonds(dir, e.code)) pris(); }
       else if (page === 'succes') { if (toucheSucces(dir)) pris(); }
       else if (page === 'test' && this.champs(e, dir)) pris();
@@ -120665,7 +120783,7 @@ export class GameMenus {
   open(name, o = {}) {
     this.back(); this.game.bruits?.joue('interface/page', null, { echo: 0 }); const host = this.host(), p = document.querySelector(`.mm-page[data-panel="${name}"]`);
     host.append(p); host.classList.add('page'); p.classList.remove('hidden'); this.panel = p;
-    if (name === 'controls') ouvreCommandes(p.querySelector('.mm-body'), this.game);
+    if (name === 'parti') { p.querySelector('.mm-porte').innerHTML = pico('partir'); p.querySelector('.mm-mot').textContent = motDeSortie(); p.querySelector('.mm-garde').classList.toggle('hidden', !SLOTS.some((n) => slotInfo(n).has)); }
     if (name === 'coop') pageCoop(p.querySelector('.mm-body'), this, o);
     if (name === 'credits') this.loadCredits(p.querySelector('.mm-credits'));
     if (name === 'succes') pageSucces(p.querySelector('.mm-body'), this.game);
@@ -120678,8 +120796,10 @@ export class GameMenus {
     this.panel.classList.add('hidden'); this.panel = null; document.activeElement?.blur?.();
     this.root.classList.remove('page'); this.pauseEl.classList.remove('page'); if (direct && this.game.state === 'pause') this.game.closePause();
   }
-  changeKeys() { this.game.inventory.setCat = this.game.manette?.on ? 'manette' : 'commandes'; this.game.openSettings(this.game.state === 'pause' ? 'pause' : 'start'); } 
-  refresh() { if (this.panel?.dataset.panel === 'controls') ouvreCommandes(this.panel.querySelector('.mm-body'), this.game); } 
+  recule() { const R = this.reglages, parti = this.panel?.dataset.panel === 'parti', g = this.game; this.reglages = false; this.back(); if (parti) revient(g); if (R) g.openSettings(g.state); } 
+  
+  depuisReglages(name) { const g = this.game; g.closeInventory(); if (g.state === 'playing') g.openPause(); this.open(name); this.reglages = true; }
+  sortie() { this.open('parti'); quitte(this.game); } 
 
   
   openSaves(fresh = false) {
@@ -146762,6 +146882,11 @@ export class Player {
     if (vide && P.y < (g.passages?.safe?.y ?? 0) - 3) this.fellIn = true; 
   }
   
+  ombreMort() {
+    const g = this.game, B = this.blob, sol = g.level.footprintGround(this.pos.x, this.pos.z, this.radius, this), pres = Number.isFinite(sol) && Math.abs(this.pos.y - sol) < 1.2 && !g.suit?.inSpace(this);
+    if (B.visible = pres && this.sprite.mesh.visible) { B.position.set(this.pos.x, sol + 0.05, this.pos.z - 0.17); B.scale.set(1.55, 1, 0.55); B.material.opacity = 0.6; }
+  }
+  
   
   lacheCoups() {
     if (this.game.vrai) return; const T = this.timeDash; T?.dragon?.release(); T?.streak?.release(); if (this.chain) this.endChain();
@@ -147034,8 +147159,7 @@ export class Player {
     if (!this.alive) {
       this.eteint(dt);
       if (this.fellIn) { this.sprite.mesh.visible = false; this.blob.visible = false; this.group.visible = false; return; }
-      this.tombeMort(dt);
-      this.blob.visible = false;
+      this.tombeMort(dt); this.ombreMort();
       this.chargeBar.visible = false;
       this.sprite.play('idle'); this.sprite.speed = 0;
       this.sprite.update(dt, this.pos, g.camera);
@@ -148325,7 +148449,7 @@ export class Player {
       this.hp = 0; this.alive = false;
       this.group.visible = false;
       this.sprite.mesh.visible = true;
-      this.sprite.spin = (this.sprite.flip ? -1 : 1) * Math.PI / 2; 
+      this.sprite.spin = (this.sprite.flip ? -1 : 1) * Math.PI / 2; this.sprite.couche = true; 
       this.sprite.tint(0x000000, 0.1);
     }
     return dmg;
@@ -150504,6 +150628,24 @@ export class Journal {
     }
   }
 }
+
+
+
+
+
+const cadre = () => { try { return window.top !== window; } catch { return true; } };
+
+export async function quitte(g) {
+  if (g.state !== 'start') g.enregistre(); g.settings.tait = true; g.settings.apply(g); 
+  if (document.fullscreenElement) await document.exitFullscreen?.().catch(() => {});
+  if (!cadre()) window.close();
+}
+
+export function motDeSortie() {
+  const plein = innerHeight >= screen.height - 2;
+  return cadre() && window.patch ? (plein ? 'Sors du plein écran (F11 ou Échap), puis clique sur « Sevenfall », tout en haut : tu retrouves patch.' : 'Clique sur « Sevenfall », tout en haut de la page : tu retrouves patch.') : 'Tu peux fermer cet onglet.';
+}
+export function revient(g) { if (!g.settings.tait) return; g.settings.tait = false; g.settings.apply(g); }
 
 
 
@@ -159372,7 +159514,7 @@ export class Sertis {
 
 
 import { readSave, writeSave } from './save.js';
-import { parle } from './langue/index.js';
+import { langueDe, parle } from './langue/index.js';
 
 const KEY = 'settings'; 
 
@@ -159401,7 +159543,9 @@ export const SETTINGS = [
   { id: 'fond', cat: '', type: 'cache', def: 'sept' }, 
   { id: 'musicMuet', cat: '', type: 'cache', def: false }, { id: 'sfxMuet', cat: '', type: 'cache', def: false },
   
-  { id: 'langue', cat: 'interface', label: 'Langue / Language', type: 'choice', def: window.LANGUE ?? 'fr', options: [['fr', 'Français'], ['en', 'English']] }, 
+  { id: 'langue', cat: 'interface', label: 'Langue / Language', type: 'choice', def: 'en', options: [['en', 'English'], ['fr', 'Français']] }, 
+  { id: 'langueChoisie', cat: '', type: 'cache', def: false }, 
+  { id: 'fondMenu', cat: 'interface', label: 'Fond du menu principal', type: 'action', button: 'Choisir', note: 'Chaque fin en donne un de plus' }, 
   { id: 'details', cat: 'interface', label: 'Détails des objets sans Maj', type: 'toggle', def: false, note: 'Passe la souris sur un objet : toute sa fiche s\'affiche. Maj montre alors la fiche courte' },
   { id: 'hudScale', cat: 'interface', label: 'Taille de l\'interface', type: 'choice', def: 100, options: [[75, '75 %'], [100, '100 %'], [125, '125 %'], [150, '150 %']] },
   { id: 'mapOver', cat: 'interface', label: 'Carte par-dessus l\'écran', type: 'toggle', def: true, note: 'Dans les donjons ; la touche Tab la montre ou la cache' },
@@ -159428,16 +159572,17 @@ export class Settings {
     try {
       const saved = readSave(KEY);
       for (const k in saved ?? {}) if (k in this.values) this.values[k] = saved[k];
+      this.values.langue = langueDe(saved);
     } catch {   }
   }
-  get(id) { return this.muet(id) ? 0 : this.values[id]; } 
+  get(id) { return this.muet(id) || (this.tait && MUETS[id]) ? 0 : this.values[id]; } 
   muet(id) { const m = MUETS[id]; return !!m && !!this.values[m]; }
   get silence() { return Object.keys(MUETS).every((id) => this.muet(id)); }
   coupe(id = null) { 
     const on = id ? !this.muet(id) : !this.silence; for (const k of id ? [id] : Object.keys(MUETS)) this.values[MUETS[k]] = on; this.save();
   }
-  set(id, v) { this.values[id] = v; this.save(); }
-  reset() { for (const s of SETTINGS) if (s.type !== 'action' && s.id !== 'fond' && s.id !== 'langue') this.values[s.id] = s.def; this.save(); }
+  set(id, v) { this.values[id] = v; if (id === 'langue') this.values.langueChoisie = true; this.save(); }
+  reset() { for (const s of SETTINGS) if (s.type !== 'action' && !['fond', 'langue', 'langueChoisie'].includes(s.id)) this.values[s.id] = s.def; this.save(); }
   save() { writeSave(KEY, this.values); }
 
   
@@ -164721,6 +164866,15 @@ export function brasLeves(sp) {
 const FWD = new THREE.Vector3(), FEET = new THREE.Vector3();
 const UP = new THREE.Vector3();
 
+
+function flanc(tex, droite) {
+  const F = tex.userData.flancs ??= (() => {
+    try { const im = tex.image, c = document.createElement('canvas'), w = c.width = im.width, h = c.height = im.height, g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, w, h).data, n = Array(w).fill(0); for (let i = 3, k = 0; i < d.length; i += 4, k++) if (d[i] > 127) n[k % w]++;
+      const a = n.findIndex((v) => v > 1), b = w - 1 - [...n].reverse().findIndex((v) => v > 1); return a < 0 ? [0.3, 0.3] : [0.5 - a / w, (b + 1) / w - 0.5]; } catch { return [0.3, 0.3]; }
+  })();
+  return F[droite ? 1 : 0];
+}
+
 export class SpriteActor {
   
   constructor(scene, key) {
@@ -164731,6 +164885,7 @@ export class SpriteActor {
     this.flip = false;   
     this.spin = 0;       
     this.sink = 0;       
+    this.couche = false; 
     this.sx = 1; this.sy = 1; 
     this.usingPack = !!this.def.gen; 
 
@@ -164842,6 +164997,7 @@ export class SpriteActor {
     this.mesh.position.copy(feet).addScaledVector(UP, cut ? h / 2 : h * (0.5 - foot)); 
     if (cut) this.mesh.position.addScaledVector(FWD.set(0, 0, 1).applyQuaternion(this.mesh.quaternion), 0.35); 
     (this.mesh.userData.feet ??= new THREE.Vector3()).copy(feet); 
+    if (this.couche) this.mesh.position.copy(feet).addScaledVector(UP, flanc(tex, this.spin > 0 === this.flip) * w - 0.06); 
     if (this.spin) this.mesh.rotateZ(this.spin);
     this.mesh.scale.set(w * (this.flip ? -1 : 1), h, 1);
     if (this.heldRoot) this.updateHeld(cut ? FEET.copy(feet).addScaledVector(UP, -full * cut) : feet, camera, full);
@@ -188857,6 +189013,7 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
 .fd-nom { position: absolute; left: 0; bottom: 0; display: flex; align-items: baseline; gap: 12px; max-width: 100%; box-sizing: border-box; padding: 8px 16px 7px 12px; text-align: left; font: 18px/1.1 'KenMini', monospace; color: #d8c8a4; text-shadow: 2px 2px 0 #000; background: #0b090ddd; border-top: 2px solid #3a3036; border-right: 2px solid #3a3036; }
 .fd-nom b { flex: none; font: 20px/1 'KenSquare', monospace; font-weight: normal; color: #ffd36b; } .fd-cadre.ferme .fd-nom b { color: #8a7a5c; } .fd-cadre.vise .fd-nom { color: #ffe9b0; border-color: #a8742a; }
 .fd-mis { position: absolute; right: 10px; top: 10px; display: none; place-items: center; width: 40px; height: 40px; background: #0b090dee; box-shadow: 0 0 0 2px #a8742a, 0 0 0 4px #08070b; } .fd-cadre.mis .fd-mis { display: grid; } .fd-mis .sty { --sty: 26px; margin: 0; filter: hue-rotate(-46deg) saturate(1.1) brightness(1.12); }
+#inventory .otog .fd-neuf { display: inline-block; margin: 0 2px 2px 12px; vertical-align: middle; }
 .fd-cadre > .fd-neuf { position: absolute; left: 14px; top: 14px; width: 12px; height: 12px; }
 .fd-noir { position: absolute; inset: 0; display: grid; place-items: center; font: clamp(40px, 7vh, 76px)/1 'KenSquare', monospace; letter-spacing: 6px; color: #2c2636; text-shadow: 3px 3px 0 #000; } .fd-cadre.vise .fd-noir { color: #5a5068; }
 @media (min-width: 1880px) { .fd-nom { font-size: 21px; } .fd-nom b { font-size: 24px; } }
@@ -189665,8 +189822,13 @@ body:has(#dialogpanel:not(.hidden)) :is(#gamebar, #spellbar, #spellbar2) { visib
 .mm-body { min-height: 0; overflow: auto; padding: 2vh 0; scrollbar-color: #8a5f22 #14111a; }
 
  
-[data-panel="controls"] { --u: 48px; } @supports (width: round(down, 1.5px, 1px)) { [data-panel="controls"] { --u: clamp(30px, round(down, calc((94vw - 84px) / 22.7), 1px), 96px); } }  
-[data-panel="controls"] .mm-body { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3.4vh; overflow: hidden; }
+.cm-page { container-type: inline-size; } .cm-page:empty { min-height: 300px; } .cm-page > * { --u: 48px; } @supports (width: round(down, 1.5px, 1px)) { .cm-page > * { --u: clamp(30px, round(down, calc((100cqw - 88px) / 22.8), 1px), 72px); } }  
+#inventory .cm-page { margin: 6px 0 14px; } #inventory .cm-page button.ky { background: var(--kf); } .cm-page .cm-scene { justify-content: center; margin-bottom: 18px; }
+@container (max-width: 1020px) { .cm-page .cm-scene { flex-direction: column; } .cm-page .cm-souris { --u: 25px; margin-top: -6px; } .cm-page .ky b { left: 4px; top: 4px; font-size: 16px; } .cm-page .ky .sty { --sty: calc(var(--u) * .44); right: 3px; bottom: 6px; } .cm-page .ky b:empty + .sty { right: 50%; bottom: 50%; } @supports (width: round(down, 1.5px, 1px)) { .cm-page > * { --u: clamp(30px, round(down, calc((100cqw - 88px) / 18.6), 1px), 52px); } } }  
+.krow.vu { animation: cm-vu 1.2s steps(6) both; } @keyframes cm-vu { from { background: #ffd36b66; } to { background: #ffd36b00; } }
+ 
+[data-panel="parti"] .mm-body { display: grid; align-content: center; justify-items: center; gap: 18px; text-align: center; } [data-panel="parti"] p { margin: 0; max-width: 900px; text-wrap: balance; }
+.mm-porte { --sty: 128px; display: block; height: 128px; margin-bottom: 14px; } .mm-garde { font: 22px/1.3 'KenMini', monospace; color: #d8c08a; } .mm-mot { font: 26px/1.35 'KenMini', monospace; color: #ffe9b0; }
 .cm-scene { display: flex; align-items: center; gap: calc(var(--u) * .7); }
 .cm-clavier { display: grid; grid-template: repeat(5, var(--u)) / repeat(74, calc(var(--u) / 4)); padding: 8px; border: calc(var(--p, 3px) * 11) solid transparent; border-image: var(--k-panel) calc(var(--pn, 3) * 13) fill / calc(var(--p, 3px) * 13) / 0 repeat; }
 .ky { --kf: #211c29; --kl: #322a3c; --kd: #14101a; position: relative; display: block; box-sizing: border-box; min-width: 0; margin: 3px; padding: 0; border: 0; background: var(--kf); box-shadow: inset 0 3px 0 var(--kl), inset 0 -5px 0 var(--kd), 0 0 0 2px #08070b; }
