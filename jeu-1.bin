@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-01-6012';</script>
+  <script>window.VERSION_JEU = '2027-01-01-b448';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -171,7 +171,7 @@
     </div>
     <section class="mm-page hidden" data-panel="parti">
       <header><h2>À bientôt</h2><i></i></header>
-      <div class="mm-body"><span class="mm-porte"></span><p class="mm-garde">Ta partie est enregistrée.</p><p class="mm-mot"></p></div>
+      <div class="mm-body"><span class="mm-porte"></span><p class="mm-garde">Ta partie est enregistrée.</p><p class="mm-mot" aria-live="polite"></p></div>
       <footer><nav><button type="button" id="rejouer"><kbd>Entrée</kbd><span>Revenir au jeu</span></button></nav></footer>
     </section>
     <section class="mm-page hidden" data-panel="test">
@@ -14258,7 +14258,7 @@ export class Billard {
   
   get lui() { return this.P && !this.P.seul && this.contre !== 3 && this.P.tour === 1; } 
   tour() {
-    const P = this.P; this.a = this.b = this.pente = 0; this.recul = 0; this.tr = null; this.t = 0; this.neuve = true; this.lent = 0.55; this.E.dit(''); this.vueChoisie = false;
+    const P = this.P; this.a = this.b = this.pente = this.hesite = 0; this.recul = 0; this.tr = null; this.t = 0; this.neuve = true; this.lent = 0.55; this.E.dit(''); this.vueChoisie = false;
     if (P.seul && !P.restent().length) return this.lance(0); 
     if (this.duel && this.lui) { this.phase = 'regarde'; this.queue.cache(); return; }
     if (this.lui) { this.phase = 'pense'; this.gen = cherche(P, this.contre); this.plan = null; this.queue.cache(); return; }
@@ -14376,7 +14376,7 @@ export class Billard {
     else if (this.phase === 'bilan') { if (this.t > (this.duel?.presse ? 0.15 : this.duree)) this.tour(); }
     else if (this.phase === 'pense') { const t0 = performance.now(); if (!this.plan) while (performance.now() - t0 < PENSE) { const r = this.gen.next(); if (r.done) { this.plan = r.value; break; } } if (this.plan && this.t > 0.9) { const c = this.plan, o = M.bille(0); if (c.pose) { o.on = true; o.x = c.pose[0]; o.z = c.pose[1]; o.chute = null; this.sons.joue('pose', 0.4); } P.main = null; this.phase = 'arme'; this.t = 0; this.neuve = true; this.lent = 0.7; this.de = this.angle; this.sens = tourne(this.angle, c.angle); this.coupLui = c; } }
     else if (this.phase === 'arme') { 
-      const c = this.coupLui, k = doux(borne(this.t / 1.05, 0, 1)), p = ((c.force - FORCE[0]) / (FORCE[1] - FORCE[0])) ** (1 / 1.55), w = this.t > 1.05 ? 0 : (1 - k) * 0.03; this.angle = this.de + this.sens * k + Math.sin(this.t * 9) * w; this.a = c.a * k; this.b = c.b * k; this.pente = c.pente * k; this.recul = this.t < 1.1 ? 0.05 + 0.03 * Math.sin(this.t * 7) : borne(0.05 + doux(borne((this.t - 1.1) / 0.5, 0, 1)) * Math.max(0.12, p), 0, 1); if (this.t > 1.72) { this.angle = c.angle; this.vrai = c.force; this.part(p); }
+      const c = this.coupLui, k = doux(borne(this.t / 1.05, 0, 1)), p = ((c.force - FORCE[0]) / (FORCE[1] - FORCE[0])) ** (1 / 1.55), w = this.t > 1.05 ? 0 : (1 - k) * 0.03; this.hesite = Math.sin(this.t * 9) * w; this.angle = this.de + this.sens * k + this.hesite; this.a = c.a * k; this.b = c.b * k; this.pente = c.pente * k; this.recul = this.t < 1.1 ? 0.05 + 0.03 * Math.sin(this.t * 7) : borne(0.05 + doux(borne((this.t - 1.1) / 0.5, 0, 1)) * Math.max(0.12, p), 0, 1); if (this.t > 1.72) { this.angle = c.angle; this.vrai = c.force; this.part(p); }
     }
   }
   
@@ -14394,8 +14394,8 @@ export class Billard {
   }
 
   
-  filme(cam, dt) {
-    const P = this.P, C = this.C, R = this.R, p = this.vp ??= new THREE.Vector3(), l = this.vl ??= new THREE.Vector3(), O = this.orbite, asp = cam.aspect; let fov = 40, up = HAUT; const o = P?.M.bille(0), bx = o ? C.x + o.x * ECH : C.x, bz = o ? C.z + o.z * ECH : C.z, c = Math.cos(this.angle), s = Math.sin(this.angle), vue = !P || this.phase === 'fin' ? 'menu' : this.phase === 'pose' || (this.phase === 'pause' && this.avantPause === 'pose') || this.phase === 'regarde' && this.duel.pose && !this.vueChoisie ? 'dessus' : this.vueLa, court = this.phase === 'roule' || this.phase === 'bilan' || this.phase === 'finit' || this.phase === 'pause' && this.avantPause === 'roule';
+  filme(cam, dt) { 
+    const P = this.P, C = this.C, R = this.R, p = this.vp ??= new THREE.Vector3(), l = this.vl ??= new THREE.Vector3(), O = this.orbite, asp = cam.aspect; let fov = 40, up = HAUT; const o = P?.M.bille(0), bx = o ? C.x + o.x * ECH : C.x, bz = o ? C.z + o.z * ECH : C.z, oeil = this.angle - (this.hesite ?? 0), c = Math.cos(oeil), s = Math.sin(oeil), vue = !P || this.phase === 'fin' ? 'menu' : this.phase === 'pose' || (this.phase === 'pause' && this.avantPause === 'pose') || this.phase === 'regarde' && this.duel.pose && !this.vueChoisie ? 'dessus' : this.vueLa, court = this.phase === 'roule' || this.phase === 'bilan' || this.phase === 'finit' || this.phase === 'pause' && this.avantPause === 'roule';
     const tourneAutour = (x, z, yaw, pitch, d) => { l.set(x, H, z); p.set(x + Math.cos(yaw) * Math.cos(pitch) * d, H + Math.sin(pitch) * d, z + Math.sin(yaw) * Math.cos(pitch) * d); };
     if (vue === 'menu') { this.yawM = (this.yawM ?? 0.9) + dt * 0.05; tourneAutour(C.x, C.z, PI / 2 + 0.55 * Math.sin(this.yawM), 0.36, this.phase === 'menu' ? 4.9 : 4.3); if (this.phase === 'menu') { V.set(p.z - l.z, 0, -(p.x - l.x)).normalize(); const k = innerWidth > 1000 ? 1.5 : 0; l.addScaledVector(V, -k); p.addScaledVector(V, -k); } fov = 38; }
     else if (vue === 'dessus') { fov = 30; up = NORD; const px = Math.min(innerHeight / 3.45, (innerWidth - 390) / (BOIS.x * 2 + 0.1)), h = innerHeight / px / 2 / Math.tan(15 * PI / 180); l.set(C.x, H, C.z - 0.02); p.set(C.x, H + h, C.z - 0.02); }
@@ -14407,7 +14407,7 @@ export class Billard {
     
     if (vue !== 'dessus') { if (p.y > 2.86 && p.y < 3.5) p.y = p.y > 3.18 ? 3.5 : 2.86; if (p.y < 3) { p.x = borne(p.x, R.cx + X0 + 0.45, R.cx + X1 - 0.35); p.z = borne(p.z, R.cz - R.D / 2 + 0.45, R.cz + R.D / 2 - 0.3); } p.y = Math.max(p.y, H + 0.2); }
     M4.lookAt(p, l, up); Q.setFromRotationMatrix(M4); if (this.neuve) { this.neuve = false; this.reste = this.lent; } this.reste = Math.max(0, (this.reste ?? 0) - dt); const k = !this.lancee ? 1 : 1 - Math.exp(-dt * (this.reste > 0 ? 7.5 : court || vue === 'menu' ? 6 : 26));
-    const P0 = this.cp ??= new THREE.Vector3(), Q0 = this.cq ??= new THREE.Quaternion(); if (!this.lancee) { P0.copy(cam.position); Q0.copy(cam.quaternion); this.lancee = true; this.cf = cam.fov; } { const kk = dt > 0 ? (this.reste > 0 ? 1 - Math.exp(-dt * 7.5) : k) : 0; P0.lerp(p, kk); Q0.slerp(Q, kk); this.cf += (fov - this.cf) * kk; } cam.position.copy(P0); cam.quaternion.copy(Q0); if (Math.abs(cam.fov - this.cf) > 0.001 || cam.aspect !== asp) { cam.fov = this.cf; cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
+    const P0 = this.cp ??= new THREE.Vector3(), Q0 = this.cq ??= new THREE.Quaternion(); if (!this.lancee) { P0.copy(cam.position); Q0.copy(cam.quaternion); this.lancee = true; this.cf = cam.fov; } { const kk = dt > 0 ? (this.reste > 0 ? 1 - Math.exp(-dt * 7.5) : k) : 0; P0.lerp(p, kk); Q0.slerp(Q, kk); this.cf += (fov - this.cf) * kk; } cam.position.copy(P0); cam.quaternion.copy(Q0); if (Math.abs(cam.fov - this.cf) > 0.001 || cam.aspect !== asp) { cam.fov = this.cf; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); this.g.camTarget.copy(P0); 
     const B = R.billard, bas = P0.y < 2.98, d = Math.hypot(P0.x - C.x, P0.z - C.z); B.murs.visible = B.plafond.visible = bas; B.lampe.visible = bas && !(d < 2.1 && P0.y > 1.75);
   }
 
@@ -16026,7 +16026,7 @@ export function fallow(core, plot, id = 'champs') {
 
 const CSS = `#bizpanel .ch-grille { display: grid; grid-template-columns: auto repeat(var(--cols, 7), minmax(0, 1fr)); gap: 4px; }
 #bizpanel .ch-tete { display: flex; align-items: center; gap: 8px; padding: 0 14px 0 4px; font: 20px/1 'KenHigh', monospace; color: var(--gold); text-shadow: var(--edge); cursor: help; } #bizpanel .ch-tete img { width: 32px; height: 32px; object-fit: contain; }
-#bizpanel .ch-c { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 40px; padding: 4px 0; background: #0005; } #bizpanel .ch-c .bz-step { gap: 0; } #bizpanel .ch-c .bz-step b { min-width: 34px; } #bizpanel .ch-c .bz-step button:disabled { filter: brightness(.5); cursor: default; }
+#bizpanel .ch-c { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 40px; padding: 4px 0; background: #0005; } #bizpanel .ch-c .bz-step { gap: 0; } #bizpanel .ch-c .bz-step b { min-width: 34px; } #bizpanel .ch-c .bz-step button:disabled { filter: brightness(.5); cursor: default; } #bizpanel .ch-grille.plein .bz-step { display: grid; grid-template-columns: auto auto; gap: 4px; } #bizpanel .ch-grille.plein .bz-step b { order: -1; grid-column: 1 / 3; }
 #bizpanel .ch-cult { flex-direction: column; gap: 4px; padding: 6px 0; } #bizpanel .ch-cult img { width: 48px; height: 48px; filter: drop-shadow(2px 2px 0 #000c); } #bizpanel .ch-cult b { font: 20px/1 'KenHigh', monospace; text-shadow: var(--edge); } #bizpanel .ch-cult .bz-t { min-height: 0; } #bizpanel .ch-cult.non > :is(img, b) { filter: grayscale(.85) brightness(.55); }
 #bizpanel .ch-clos { width: 40px; height: 32px; padding: 0; cursor: pointer; background: none; border: 0; } #bizpanel .ch-clos img { width: 32px; height: 32px; filter: grayscale(1) brightness(.5); } #bizpanel .ch-clos:hover img { filter: grayscale(.5); } #bizpanel .ch-clos.sel img { filter: drop-shadow(2px 2px 0 #000c); }
 #bizpanel .ch-bas { display: grid; grid-template-columns: minmax(0, 1.05fr) 364px minmax(0, 1fr); gap: 14px; margin-top: 10px; } #bizpanel .ch-bas h4 { display: flex; align-items: center; gap: 10px; } #bizpanel .ch-bas h4 .bz-bar { flex: 1; } #bizpanel .ch-bas .bz-tile > img { width: 48px; height: 48px; } #bizpanel .ch-bas .bz-tile > .bz-t { min-height: 20px; }
@@ -78784,9 +78784,9 @@ function pose(kids, l, W, h, g, grand) {
     const w = Math.floor((W - g * (n - 1)) / n); for (let k = 0; k < n; k++) { const e = kids[i++]; taille(e, k === n - 1 ? W - (w + g) * (n - 1) : w, h, grand, petite); } }
 }
 
-function pave(zone, kids, { g = 9, rh = 1, minL = PETIT, minH = PETIT, grand = 190 } = {}) {
+function pave(zone, kids, { g = 9, rh = 1, minL = PETIT, minH = PETIT, grand = 190, haut = Infinity } = {}) {
   const n = kids.length, [W, H] = dedans(zone); if (!n || W < 40) return; let mieux = null;
-  for (let r = 1; r <= n; r++) { const c = Math.ceil(n / r), h = Math.floor((H - g * (r - 1)) / r), w = (W - g * (c - 1)) / c; if (h < minH) break; if (w < minL) continue; const note = Math.min(w, h / rh) * juste(n, r); if (!mieux || note > mieux.note) mieux = { note, h, r }; }
+  for (let r = 1; r <= n; r++) { const c = Math.ceil(n / r), w = (W - g * (c - 1)) / c, h = Math.floor(Math.min((H - g * (r - 1)) / r, Math.max(minH, w * haut))); if (h < minH) break; if (w < minL) continue; const note = Math.min(w, h / rh) * juste(n, r); if (!mieux || note > mieux.note) mieux = { note, h, r }; }
   zone.classList.toggle('defile', !mieux); if (mieux) return pose(kids, partage(n, mieux.r), W, mieux.h, g, grand);
   const c = Math.max(1, Math.floor((W - 12 + g) / (minL + g))), w = Math.floor((W - 12 - g * (c - 1)) / c); for (const e of kids) taille(e, w, minH, grand);
 }
@@ -78810,7 +78810,7 @@ export function comble(corps) {
   const $ = (s) => corps.querySelector(s), un = (s, f) => { const e = $(s); if (e) f(e); };
   un('.fg-liste', colonne);
   un('.cr-objets', (e) => { const L = [...e.children]; pave(e, L, { rh: 1.2, minL: 102, minH: 124, grand: 240 }); const a = L[0], lit = a && a.offsetWidth > a.offsetHeight * (a.dataset.t === 'g' ? 1.3 : 1); for (const o of L) o.classList.toggle('couche', lit); });
-  un('.fg-rayon.pave', (e) => { const L = [...e.children]; pave(e, L, { g: 10, rh: 1.3, minL: 150, minH: 170, grand: 230 }); for (const o of L) o.classList.toggle('couche', o.offsetWidth > o.offsetHeight * 1.6); });
+  un('.fg-rayon.pave', (e) => { const L = [...e.children]; pave(e, L, { g: 10, rh: 1.3, minL: 150, minH: 170, grand: 230, haut: 1.7 }); for (const o of L) o.classList.toggle('couche', o.offsetWidth > o.offsetHeight * 1.6); });
   un('.dm-lot:not(.rr-lot)', (e) => carres(e, [...e.children], { max: 176 }));
   un('.rr-lot', (e) => { const n = e.querySelectorAll('.rr-cell').length, f = !!e.querySelector('.rr-forme'); const [W, H] = dedans(e); e.style.setProperty('--c', `${Math.max(72, Math.min(200, Math.floor((W - 48 - 16 * (n + 1)) / n), H - (f ? 48 : 0)))}px`); });
   corps.querySelectorAll(corps.dataset.comble !== undefined ? '.cell > img, .sd-sac' : '.fg-liste .cell > img').forEach((i) => { const c = i.parentElement, [W, H] = c.classList.contains('cell') ? [c.clientWidth, c.clientHeight] : [c.clientWidth - 40, c.clientHeight * 0.68]; net(i, (c.classList.contains('couche') ? H * 1.1 : W) - 12, H - 14); });
@@ -89946,6 +89946,7 @@ export class InventoryUI {
       if (!this.isOpen) return;
       if (this.listening) return;
       if (!e.repeat && this.tab === 'equip' && this.binds.map.jeter.includes(e.code)) return this.jette(); if (!e.repeat && this.tab === 'equip' && this.binds.map.coffre.includes(e.code) && this.game.sac?.tele.a) return this.auCoffre();
+      if (this.seul) return; 
       if (e.code === 'Digit1') this.setTab('equip'); else if (e.code === 'Digit2') { if (!e.repeat) this.setTab(HEROS.includes(this.tab) ? HEROS[(HEROS.indexOf(this.tab) + 1) % HEROS.length] : this.heros ?? 'perso'); } else if (e.code === 'Digit3') this.setTab('besace'); else if (e.code === 'Digit4' && this.staff) this.setTab('gens'); else if (e.code === 'Digit5') this.setTab('settings'); else if (this.tab === 'bestiaire' && toucheBestiaire(e.code)) e.preventDefault(); else if (this.tab === 'quetes' && this.game.journal.touche(e.code)) e.preventDefault();
     });
     
@@ -90131,7 +90132,9 @@ export class InventoryUI {
     ouvreCommandes(document.querySelector('#keysheet .cm-page'), this.game); 
   }
 
-  open(tab = null) { 
+  
+  open(tab = null, seul = null) {
+    this.seul = seul; this.root.classList.toggle('seul', !!seul); this.root.classList.toggle('accueil', seul === 'start'); if (seul) { this.avantSeul = this.tab; this.tab = 'settings'; }
     this.isOpen = true; this.root.classList.remove('hidden');
     this.selected = null; this.pinned = false; this.hideTip();
     this.staff = this.game.gens?.count ?? 0; 
@@ -90142,7 +90145,7 @@ export class InventoryUI {
   }
   
   back() { if (this.pinned) { this.selected = null; this.pinned = false; this.hideTip(); this.render(); return true; } if (this.tab !== 'gens' || !this.game.gens.back()) return false; this.render(); return true; }
-  close() { this.listening = null; this.isOpen = false; this.root.classList.add('hidden'); this.hideTip(); }
+  close() { if (this.seul) { this.seul = null; this.tab = this.avantSeul; } this.listening = null; this.isOpen = false; this.root.classList.add('hidden'); this.hideTip(); }
 
   setTab(tab) { if (this.isOpen && tab !== this.tab) this.game.bruits.joue('interface/onglet', null, { echo: 0 });
     if (tab === 'quetes' && this.tab !== tab) this.avant = this.tab; this.tab = tab;
@@ -101326,6 +101329,7 @@ export default {
   "Tout effacer": "Erase everything",
   "Tout repart de zéro": "Everything starts from scratch",
   "Héros, équipement, niveaux terminés, quêtes et ville.": "Hero, equipment, completed levels, quests and town.",
+  "Patch ne laisse pas enregistrer de fichier. Avec un compte Patch, ta partie te suit d’un PC à l’autre.": "Patch doesn't allow saving files. With a Patch account, your game follows you from PC to PC.",
   "Remplacer la sauvegarde {0} ?": "Replace save {0}?",
   "Charger": "Load",
   "Dessins, décors, personnages, effets, musiques et bruitages : créés pour le jeu.": "Art, sets, characters, effects, music and sounds: made for the game.",
@@ -102216,8 +102220,10 @@ export default {
   "Suivre": "Track",
   "Quelqu'un te cherche": "Someone is looking for you",
   
-  "Sors du plein écran (F11 ou Échap), puis clique sur « Sevenfall », tout en haut : tu retrouves patch.": "Leave full screen (F11 or Esc), then click “Sevenfall” at the very top to go back to patch.",
-  "Clique sur « Sevenfall », tout en haut de la page : tu retrouves patch.": "Click “Sevenfall” at the very top of the page to go back to patch.",
+  "Sors du plein écran": "Leave full screen",
+  "Maintiens": "Hold",
+  "ou appuie sur": "or press",
+  "Clique sur « Sevenfall », tout en haut": "Click “Sevenfall” at the very top",
   "Tu peux fermer cet onglet.": "You can close this tab.",
   
   "Trempée : {0}": "Dipped: {0}",
@@ -105899,6 +105905,17 @@ export default {
   "ne répond plus. Échap : annuler la partie.": "is not answering. Esc: cancel the game.",
   "Blindes {0} et {1}": "Blinds {0} and {1}",
   "{0} te propose la nulle.": "{0} offers you a draw.",
+  "Gunnar. Parle fort, j'ai le marteau dans l'oreille.": "Gunnar. Speak up, I've got the hammer in my ear.",
+  "J'emballe. Dis au gamin de pas courir avec.": "I'm wrapping it. Tell the kid not to run with it.",
+  "Iris. J'ai entendu sonner avant que tu décroches.": "Iris. I heard it ring before you picked up.",
+  "C'est emballé. Il part, je le vois déjà.": "All wrapped. He's off, I can see him already.",
+  "Je lisais. Enfin, je ronflais dessus.": "I was reading. Well, snoring on it.",
+  "L'apothicaire. Tousse, pour voir ? Hmm. Je note.": "The apothecary. Cough for me? Hmm. Noted.",
+  "À boire debout, et pas toutes d'un coup.": "Drink standing up, and not all at once.",
+  "Cinq sur cinq ! Tu entends la qualité ? C'est de moi.": "Loud and clear! Hear that quality? I made it.",
+  "Garde le papier, il peut resservir.": "Keep the paper, it may come in handy.",
+  "Aucune adresse, aucune sonnette…": "No address, no doorbell…",
+  "{0} j · ×{1}": "{0}d · ×{1}",
 };
 
 
@@ -117715,7 +117732,7 @@ class Game {
   openSettings(from) { 
     this.invReturn = from; this.state = 'inventory';
     document.getElementById(from === 'start' ? 'start' : 'pause').classList.add('hidden');
-    this.inventory.open(); this.inventory.setTab('settings');
+    this.inventory.open('settings', from);
   }
   openPause() {
     this.state = 'pause'; this.player.cancelDraw(); this.input.releaseAll(); this.hud.setPrompt(false);
@@ -117835,7 +117852,7 @@ class Game {
     } else if (this.state === 'levelselect') {
       this.portailFen.keys();
     } else if (this.state === 'inventory') {
-      if (this.input.pressedOnce('Quetes') && !this.inventory.listening) { if (this.inventory.tab === 'quetes') this.closeInventory(); else this.inventory.setTab('quetes'); }
+      if (this.input.pressedOnce('Quetes') && !this.inventory.listening && !this.inventory.seul) { if (this.inventory.tab === 'quetes') this.closeInventory(); else this.inventory.setTab('quetes'); }
       else if (this.input.pressedOnce('KeyI') || (this.input.pressedOnce('Escape') && !this.inventory.back())) this.closeInventory();
     }
 
@@ -120846,7 +120863,7 @@ export const meal = new Meal();
 
 import { saveStatus, exportSave, importSave, restoreBackup, eraseSave, signIn, slotInfo, currentSlot, chooseSlot, reopen, restartRun, SLOTS } from './save.js';
 import { drawSlots, slotKeys, when } from './saveCards.js';
-import { motDeSortie, quitte, revient } from './quitte.js';
+import { ditSortie, quitte, revient, sortDuPlein } from './quitte.js';
 import { ironKit } from './ironKit.js';
 import { pico } from './data/icones.js';
 import { CREDITS } from './data/credits.js';
@@ -120951,11 +120968,13 @@ export class GameMenus {
     }
     if (this.panel) {
       if (page === 'coop' && toucheCoop(e, dir, pris)) return;
+      if (page === 'parti') { 
+        if (!e.repeat) { if (e.code === 'Escape') sortDuPlein(); else if (e.code === 'Enter') this.recule(); } if (!/^F\d/.test(e.code)) return pris(); e.stopImmediatePropagation(); return;
+      }
       if (e.code === 'Escape') { if (!e.repeat) { g.bruits?.joue('interface/ferme', null, { echo: 0 }); this.recule(); } return pris(); }
       if (page === 'credits') { const d = { haut: -90, bas: 90 }[dir] ?? { PageUp: -500, PageDown: 500, Space: 500 }[e.code]; if (d) this.panel.querySelector('.mm-body').scrollBy({ top: d }); return pris(); }
       if (e.repeat) { if (page !== 'test' || e.code === 'Enter') pris(); return; } 
       if (page === 'save') { if (e.code === 'Enter') { (document.activeElement?.closest('#saves button') ?? document.getElementById('savego')).click(); pris(); } else if (slotKeys(document.getElementById('saveslots'), dir, e.code)) pris(); }
-      else if (page === 'parti') { if (e.code === 'Enter') this.recule(); pris(); }
       else if (page === 'fonds') { if (toucheFonds(dir, e.code)) pris(); }
       else if (page === 'succes') { if (toucheSucces(dir)) pris(); }
       else if (page === 'test' && this.champs(e, dir)) pris();
@@ -120980,7 +120999,7 @@ export class GameMenus {
   open(name, o = {}) {
     this.back(); this.game.bruits?.joue('interface/page', null, { echo: 0 }); const host = this.host(), p = document.querySelector(`.mm-page[data-panel="${name}"]`);
     host.append(p); host.classList.add('page'); p.classList.remove('hidden'); this.panel = p;
-    if (name === 'parti') { p.querySelector('.mm-porte').innerHTML = pico('partir'); p.querySelector('.mm-mot').textContent = motDeSortie(); p.querySelector('.mm-garde').classList.toggle('hidden', !SLOTS.some((n) => slotInfo(n).has)); }
+    if (name === 'parti') { p.querySelector('.mm-porte').innerHTML = pico('partir'); ditSortie(p.querySelector('.mm-mot')); p.querySelector('.mm-garde').classList.toggle('hidden', !SLOTS.some((n) => slotInfo(n).has)); }
     if (name === 'coop') pageCoop(p.querySelector('.mm-body'), this, o);
     if (name === 'credits') this.loadCredits(p.querySelector('.mm-credits'));
     if (name === 'succes') pageSucces(p.querySelector('.mm-body'), this.game);
@@ -121017,7 +121036,7 @@ export class GameMenus {
       play: (V) => (this.fresh && V.has ? this.startOver(V) : V.on ? (this.back(), this.game.begin()) : this.enter(V.n)),
       save: (V) => this.downloadSave(V.n),
       load: (V) => { this.fileSlot = V.n; $('savefile').click(); },
-      restore: (V) => this.confirm('Reprendre la copie ?', `Celle du ${when(V.backupAt)}.${V.has ? ' La partie actuelle prend sa place.' : ''}`, ['Reprendre', () => { restoreBackup(V.n); this.saveChanged(V.n); }]),
+      restore: (V) => this.confirm('Reprendre la copie ?', `Celle du ${when(V.backupAt)}.${V.has ? ' La partie actuelle prend sa place.' : ''}`, ['Reprendre', () => { restoreBackup(V.n); this.saveChanged(V.n, true); }]),
       erase: (V) => this.confirm(`Effacer la sauvegarde ${V.n} ?`, 'Tout repart de zéro. Une copie de secours est gardée.', ['Effacer', () => { eraseSave(V.n); this.saveChanged(V.n); }, { danger: true }]),
     }, at);
     const b = $('savelogin'); b.classList.toggle('hidden', s.cloud !== 'guest'); b.onclick = async () => { if (await signIn()) this.game.reload(); };
@@ -121030,16 +121049,18 @@ export class GameMenus {
       ['Tout effacer', () => { eraseSave(V.n); this.enter(V.n); }, { sous: 'Tout repart de zéro', danger: true, dit: 'Héros, équipement, niveaux terminés, quêtes et ville.' }]);
   }
   
-  saveChanged(n) { if (n === currentSlot()) { reopen('saves'); this.game.reload(); } else this.showSave(); }
+  
+  saveChanged(n, pleine = false) { if (pleine) chooseSlot(n, 'saves'); else if (n === currentSlot()) reopen('saves'); else return this.showSave(); this.game.reload(); }
   downloadSave(n) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([exportSave(n)], { type: 'application/json' }));
     a.download = `crypte-des-sept-${n}-${new Date().toLocaleDateString('sv')}.json`; 
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    if (saveStatus().cloud !== 'off') document.getElementById('savemsg').textContent = 'Patch ne laisse pas enregistrer de fichier. Avec un compte Patch, ta partie te suit d’un PC à l’autre.'; 
   }
   loadSave(text, n = currentSlot()) {
     const load = () => {
-      try { importSave(text, n); this.saveChanged(n); } catch (e) { document.getElementById('savemsg').textContent = e.message; }
+      try { importSave(text, n); this.saveChanged(n, true); } catch (e) { document.getElementById('savemsg').textContent = e.message; }
     };
     if (slotInfo(n).has) this.confirm(`Remplacer la sauvegarde ${n} ?`, 'Une copie de secours est gardée.', ['Charger', load]); else load();
   }
@@ -150922,17 +150943,24 @@ export class Journal {
 
 
 
+
+
 const cadre = () => { try { return window.top !== window; } catch { return true; } };
 
 export async function quitte(g) {
   if (g.state !== 'start') g.enregistre(); g.settings.tait = true; g.settings.apply(g); 
-  if (document.fullscreenElement) await document.exitFullscreen?.().catch(() => {});
+  await sortDuPlein();
   if (!cadre()) window.close();
 }
+export async function sortDuPlein() { try { if (document.fullscreenElement) await document.exitFullscreen(); } catch {   } }
 
-export function motDeSortie() {
-  const plein = innerHeight >= screen.height - 2;
-  return cadre() && window.patch ? (plein ? 'Sors du plein écran (F11 ou Échap), puis clique sur « Sevenfall », tout en haut : tu retrouves patch.' : 'Clique sur « Sevenfall », tout en haut de la page : tu retrouves patch.') : 'Tu peux fermer cet onglet.';
+const plein = () => !!document.fullscreenElement || Math.abs(innerWidth / innerHeight - screen.width / screen.height) < 0.02 && (innerHeight >= screen.height - 2 || matchMedia('(display-mode: fullscreen)').matches);
+
+const mot = () => plein() ? '<b>Sors du plein écran</b><span><i>Maintiens</i><kbd>Échap</kbd><i>ou appuie sur</i><kbd>F11</kbd></span>' : cadre() && window.patch ? '<b>Clique sur « Sevenfall », tout en haut</b>' : '<b>Tu peux fermer cet onglet.</b>';
+export function ditSortie(el) {
+  let vu = ''; const ecrit = () => { const m = mot(); if (m !== vu) el.innerHTML = vu = m; }, E = ['resize', 'fullscreenchange'];
+  const suit = () => { if (el.getClientRects().length) return ecrit(); clearInterval(t); for (const e of E) removeEventListener(e, suit, true); }, t = setInterval(suit, 400); 
+  for (const e of E) addEventListener(e, suit, true); ecrit();
 }
 export function revient(g) { if (!g.settings.tait) return; g.settings.tait = false; g.settings.apply(g); }
 
@@ -158703,7 +158731,7 @@ import { RARITY } from './data/rarities.js';
 import { make, pen } from './gameBar.js';
 import { heroPic } from './heroCard.js';
 import { tenueDe, teinteDe } from './tenues/index.js';
-import { tr } from './langue/index.js';
+import { tr, langue } from './langue/index.js';
 
 const PAL = { k: '#0a0709', w: '#e8dcc4', g: '#ffd36b', o: '#e08a2c', r: '#e0583c', d: '#8a3324', c: '#d8cbb0', s: '#9a8e78', S: '#5a5264', f: '#fff0b8' };
 const ART = {
@@ -158733,7 +158761,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const info = (e, texte, titre = '') => { if (texte) e.dataset.bulle = texte; if (titre) e.dataset.bulleTitre = titre; return e; };
 const img = (src, cls) => { const i = el('img', cls); i.alt = ''; i.draggable = false; i.src = src; return i; };
 const plain = (t) => tr(String(t)).replace(/œ/g, 'oe').replace(/Œ/g, 'OE'); 
-export const when = (t) => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+export const when = (t) => { const d = new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); return langue() === 'en' ? d.replace(/,? à /, ' ') : d; }; 
 
 
 export function slotView(n) {
@@ -158772,7 +158800,8 @@ export function drawSlots(host, act, at) {
       ['secours', V.backupAt ? `Reprendre la copie de secours (${when(V.backupAt)})` : '', act.restore, !!V.backupAt],
     ]) if (ok) {
       const b = el('button', `ms-tool${id === 'effacer' ? ' wide' : ''}`); b.type = 'button'; b.append(img(saveIcon(id))); b.addEventListener('click', () => run(V)); tools.append(b);
-      if (id === 'effacer') b.append(el('span', '', label), el('kbd', '', 'Suppr')); else info(b, label);
+      if (id === 'effacer') b.append(el('span', '', label), el('kbd', '', 'Suppr')); else if (id === 'charger' && !V.has) { b.append(el('span', '', label)); b.style.cssText = 'grid-column: 1 / -1; height: auto; min-height: 38px; padding: 6px 10px; line-height: 1.15; text-align: left;'; } 
+      else info(b, label);
       b.setAttribute('aria-label', `${label}, sauvegarde ${n}`);
     }
     row.mark = () => { if (row.classList.contains('cur')) return; for (const x of host.children) x.classList.toggle('cur', x === row); act.pick(V); };
@@ -188524,7 +188553,7 @@ const q0 = (i) => Math.round(i * 7);
 .bst-pages { flex: none; display: flex; gap: 4px; } .bst-p { --sty: 24px; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; padding: 8px 8px 6px; font: 16px/1 'KenHigh', monospace; color: var(--dim); text-shadow: var(--edge); background: #0f0d14; border: 0; box-shadow: inset 0 0 0 2px #4a4356; cursor: pointer; white-space: nowrap; }
 .bst-p:hover, .bst-p:focus-visible { color: var(--ink); box-shadow: inset 0 0 0 2px #8a7e9a; } .bst-p.on { color: var(--gold); background: #2a2016; box-shadow: inset 0 0 0 2px #b98a3e; } .bst-p:not(.on) .sty { opacity: .7; }
 .bst-murs { flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 16px 26px; padding: 16px 18px; scrollbar-color: #8a5f22 #14111a; background: #17131d; box-shadow: inset 0 0 0 2px #08070b, inset 0 0 0 4px #4a4356, inset 0 0 0 6px #100d15; }
-.bst-murs.tient { align-content: space-evenly; } .bst-lieu { zoom: var(--bz, 1); } .bst-fiche > :first-child { margin-top: auto !important; } .bst-fiche > :last-child { margin-bottom: auto !important; }
+.bst-murs.tient { row-gap: 26px; } .bst-lieu { zoom: var(--bz, 1); } .bst-fiche > :first-child { margin-top: auto !important; } .bst-fiche > :last-child { margin-bottom: auto !important; }
 .bst-lieu h4 { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; font: 24px/1 'KenHigh', monospace; color: #cfc4b0; text-shadow: var(--edge); } .bst-lieu h4 small { font: 16px/1 'KenHigh', monospace; color: var(--dim); } .bst-rang { display: flex; flex-wrap: wrap; gap: 6px; }
 .bst-case { position: relative; flex: none; box-sizing: border-box; width: 80px; height: 80px; padding: 0 0 7px; display: grid; place-items: end center; cursor: pointer; border: 0; background: linear-gradient(#0f0d14 66px, #2a2433 66px 68px, #1c1824 68px); box-shadow: inset 0 0 0 2px #3a3446; }
 .bst-case.n3 { box-shadow: inset 0 0 0 2px #6a5a3a; background: linear-gradient(#14110f 66px, #3a2f22 66px 68px, #241c14 68px); } .bst-case.boss { box-shadow: inset 0 0 0 2px #7a2c30; } .bst-case:hover { filter: brightness(1.25); } .bst-case.on { box-shadow: inset 0 0 0 3px var(--gold); }
@@ -189190,7 +189219,7 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
   color: var(--ink); font: 18px/1.3 'KenMini', monospace; -webkit-font-smoothing: none; image-rendering: pixelated; background: var(--mur);
   box-shadow: 0 0 0 4px var(--k), 0 0 0 8px var(--fer), 0 0 0 10px var(--filet), 0 0 0 14px var(--k), 0 0 80px var(--halo); }
 :is(#forgepanel, #bizpanel, #novacadre).hidden { display: none; }
-#novacadre { --l: min(1580px, calc(100vw - 48px)); --h: min(830px, calc(100vh - 36px)); }  
+#novacadre { --l: min(1580px, calc(100vw - 48px)); --h: min(830px, calc(100vh - 36px)); }   @media (max-height: 859px) { #novacadre { --l: min(1400px, calc(100vw - 48px)); --h: min(700px, calc(100vh - 36px)); } }
 #bizpanel.petite { --l: min(720px, calc(100vw - 48px)); --h: min(520px, calc(100vh - 36px)); }  
 :is(#forgepanel, #bizpanel, #novacadre) * { box-sizing: border-box; } :is(#forgepanel, #bizpanel, #novacadre) img { image-rendering: pixelated; }
 :is(#forgepanel, #bizpanel, #novacadre) button:focus-visible { outline: 3px solid #fff0c8; outline-offset: 2px; }
@@ -189240,8 +189269,8 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
 #forgepanel .fg-body.fg-body .rv-lui:has(.fg-rien) { display: flex; flex-direction: column; } #forgepanel .fg-body.fg-body .rv-lui > .fg-rien, #forgepanel .rq-sans > .fg-rien { margin: auto; padding: 10px; font-size: 32px; } #forgepanel .fg-body.fg-body .rv-lui > .fg-rien .sty, #forgepanel .rq-sans > .fg-rien .sty { --sty: 256px; display: block; margin: 0 auto 28px; } #forgepanel .fg-body.fg-body > .fg-rayon:is(.paliers, .outils, .reliques) { flex: 1 0 auto; grid-auto-rows: 1fr; }
 #forgepanel .fg-body.fg-body .fg-puits { justify-content: space-evenly; } #forgepanel .fg-body.fg-body[data-tab="book"] .fg-sorts3 { flex: 1 0 auto; } #forgepanel .fg-body.fg-body[data-tab="book"] .fg-sort { justify-content: space-evenly; }
 #forgepanel .fg-body.fg-body .rq-cases { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; align-content: stretch; padding: 0 8px; } #forgepanel .fg-body.fg-body .rq-cases .cell { width: auto; height: auto; min-height: 48px; } #forgepanel .fg-body.fg-body .rq-cases > .cell:last-child:nth-child(odd) { grid-column: 1 / -1; }
-#forgepanel .fg-body.fg-body[data-tab="reserve"] { align-items: stretch; grid-template-columns: max-content minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); justify-content: stretch; } #forgepanel .fg-body.fg-body .rv-moi { display: flex; flex-direction: column; justify-content: space-evenly; } #forgepanel .fg-body.fg-body .rv-lui { max-height: none; min-height: 0; padding-bottom: 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--btn-hi) #0008; } #forgepanel .fg-body.fg-body .rv-cases { justify-content: space-between; }
-#forgepanel .rq-sans { display: flex; flex-direction: column; gap: 14px; min-height: 100%; } #forgepanel .fg-body.fg-body[data-tab="affinage"] .rq-crans { flex: 1 0 auto; } #forgepanel .fg-body.fg-body .rq-sans > .rq-crans { flex: none; opacity: .6; }
+#forgepanel .fg-body.fg-body[data-tab="reserve"] { align-items: stretch; grid-template-columns: max-content minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); justify-content: stretch; } #forgepanel .fg-body.fg-body .rv-moi { display: flex; flex-direction: column; justify-content: center; gap: 40px; } #forgepanel .fg-body.fg-body .rv-lui { max-height: none; min-height: 0; padding-bottom: 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--btn-hi) #0008; } #forgepanel .fg-body.fg-body .rv-cases { gap: 12px; }
+#forgepanel .rq-sans { display: flex; flex-direction: column; gap: 14px; min-height: 100%; } #forgepanel .fg-body.fg-body[data-tab="affinage"] .rq-crans { flex: none; } #forgepanel .fg-body.fg-body .rq-sans > .rq-crans { flex: none; opacity: .6; }
 #forgepanel .fg-body.fg-body[data-tab="book"]:has(> .fg-atelier) { grid-template-columns: minmax(0, .55fr) minmax(0, 1fr); } #forgepanel .fg-body.fg-body[data-tab="fusion"]:has(> .fg-liste) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); } #forgepanel .fg-body.fg-body > .reliques { display: flex; flex-wrap: wrap; } #forgepanel .fg-body.fg-body > .reliques > .fg-card { flex: 1 1 calc((100% - 12px * (var(--n) - 1)) / var(--n) - 1px); } #forgepanel .fg-body.fg-body[data-tab="trios"] .rq-trio { align-content: space-evenly; } #forgepanel .fg-body.fg-body[data-tab="trios"] .rq-trois .cell { flex: 1 1 0; }
 @media (min-height: 690px) and (min-width: 1200px) {
   #forgepanel .fg-body.fg-body[data-tab="ammo"] .fg-res { grid-template-columns: 64px minmax(0, 1fr); } #forgepanel .fg-body.fg-body[data-tab="ammo"] .fg-res .cell { width: 64px; height: 64px; } #forgepanel .fg-body.fg-body[data-tab="ammo"] .fg-res .cell img { height: 48px; max-width: 48px; } #forgepanel .fg-body.fg-body:is([data-tab="ammo"], [data-tab="craft"]) .fg-have { font-size: 24px; } #forgepanel .fg-body.fg-body:is([data-tab="ammo"], [data-tab="craft"]) .fg-gauge { height: 12px; }
@@ -189249,7 +189278,7 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
   #forgepanel .fg-body.fg-body[data-tab="quiver"] .fg-sac { grid-template-columns: 72px minmax(0, 1fr) auto; } #forgepanel .fg-body.fg-body[data-tab="quiver"] .fg-sac .cell { width: 72px; height: 68px; } #forgepanel .fg-body.fg-body[data-tab="quiver"] .fg-sac .cell img { height: 63px; max-width: none; } #forgepanel .fg-body.fg-body[data-tab="quiver"] .fg-sac .fg-nom { font-size: 22px; }
   #forgepanel .fg-body.fg-body[data-tab="quiver"] .fg-col:not(:has(> :nth-child(5))) .fg-sac { grid-template-columns: 116px minmax(0, 1fr) auto; padding-left: 12px; } #forgepanel .fg-body.fg-body[data-tab="quiver"] .fg-col:not(:has(> :nth-child(5))) .fg-sac .cell { width: 116px; height: 124px; } #forgepanel .fg-body.fg-body[data-tab="quiver"] .fg-col:not(:has(> :nth-child(5))) .fg-sac .cell img { height: 105px; } #forgepanel .fg-body.fg-body[data-tab="quiver"] .fg-col:not(:has(> :nth-child(5))) .fg-rangs i { width: 16px; height: 12px; }
   #forgepanel .fg-body.fg-body .paliers .fg-card { justify-content: space-evenly; } #forgepanel .fg-body.fg-body .paliers .fg-card > .cell { width: 200px; height: 200px; } #forgepanel .fg-body.fg-body .paliers .cell .sty { --sty: 192px; } #forgepanel .fg-body.fg-body .paliers .fg-nom { font-size: 32px; } #forgepanel .fg-body.fg-body .paliers .fg-nb { font-size: 56px; } #forgepanel .fg-body.fg-body .paliers .fg-lots { font-size: 28px; } #forgepanel .fg-body.fg-body .paliers + .fg-pied .fg-or { min-height: 56px; padding: 0 30px; font-size: 28px; }
-  #forgepanel .fg-body.fg-body .outils .fg-card > .cell { width: 200px; height: 220px; max-width: 100%; } #forgepanel .fg-body.fg-body .outils .fg-card > .cell > img { width: 176px; height: 176px; max-width: none; } #forgepanel .fg-body.fg-body .outils .fg-card > .fg-nom { font-size: 30px; } #forgepanel .fg-body.fg-body .outils .fg-card { justify-content: space-evenly; } #forgepanel .fg-body.fg-body .outils .fg-bas { margin-top: 0; } #forgepanel .fg-body.fg-body .outils .fg-bas > .fg-or { min-height: 56px; font-size: 28px; }
+  #forgepanel .fg-body.fg-body .outils .fg-card > .cell { flex: 1 1 0; width: 100%; height: auto; min-height: 180px; } #forgepanel .fg-body.fg-body .outils .fg-card > .cell > img { width: 176px; height: 176px; max-width: none; } #forgepanel .fg-body.fg-body .outils .fg-card > .fg-nom { font-size: 30px; } #forgepanel .fg-body.fg-body .outils .fg-card { justify-content: flex-end; } #forgepanel .fg-body.fg-body .outils .fg-bas { margin-top: 0; } #forgepanel .fg-body.fg-body .outils .fg-bas > .fg-or { min-height: 56px; font-size: 28px; }
   #forgepanel .fg-body.fg-body .fg-crystals { zoom: 1.75; } #forgepanel .fg-body.fg-body .fg-puits h4 { font-size: 34px; } #forgepanel .fg-body.fg-body .fg-puits .fg-grand { font-size: 80px; } #forgepanel .fg-body.fg-body .fg-puits .fg-grand small { font-size: 30px; } #forgepanel .fg-body.fg-body .fg-puits .fg-or { min-height: 60px; padding: 0 34px; font-size: 30px; }
   #forgepanel .fg-body.fg-body[data-tab="book"] .fg-piece .cell { width: 108px; height: 106px; } #forgepanel .fg-body.fg-body[data-tab="book"] .fg-piece .cell img { height: 96px; max-width: 96px; } #forgepanel .fg-body.fg-body[data-tab="book"] .fg-piece .fg-nom { font-size: 34px; } #forgepanel .fg-body.fg-body .fg-simg { width: 136px; height: 136px; padding: 4px; } #forgepanel .fg-body.fg-body .fg-sort .fg-nom { font-size: 26px; } #forgepanel .fg-body.fg-body .fg-sort .fg-geste { width: 62px; height: 50px; } #forgepanel .fg-body.fg-body .fg-sort .fg-ligne { font-size: 26px; }
   #forgepanel .fg-body.fg-body .fg-ring { zoom: 1.5; } #forgepanel .fg-body.fg-body .fg-sock .cell img { height: 42.67px; max-width: 54px; } #forgepanel .fg-body.fg-body .fg-sock.out .cell img { height: 64px; max-width: 76px; } #forgepanel .fg-body.fg-body[data-tab="fusion"] .fg-pied .fg-or { min-height: 52px; padding: 0 26px; font-size: 26px; }
@@ -189261,32 +189290,35 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
 }
  
 #novawin #novacadre .nv-corps > .nv-ligne:not(.nv-piles) { flex: 1 0 auto; grid-template-rows: auto 1fr; } #novawin #novacadre .nv-ligne .nv-case { height: 100%; }
+#novawin #novacadre .nv-carte.nv-carte { justify-content: flex-end; gap: 14px; } #novawin #novacadre .nv-carte > img:first-child { margin-block: auto; } #novawin #novacadre .nv-cartes.neuf .nv-carte { gap: 8px; } #novawin #novacadre .nv-cartes.deux .nv-b { width: min(320px, 100%); } #novawin #novacadre .vl-carte { justify-content: center; gap: 20px; } #novawin #novacadre .vl-carte .nv-b { align-self: center; width: min(360px, 100%); }  
 @media (min-height: 690px) and (max-height: 820px) and (min-width: 1200px) {
   #novawin #novacadre .nv-moi canvas { width: 256px; height: 320px; } #novawin #novacadre .nv-jauge { width: 256px; }
-  #novawin #novacadre .nv-ligne .nv-case > img { width: 96px; height: 96px; } #novawin #novacadre .nv-cartes.armes .nv-carte { justify-content: space-evenly; } #novawin #novacadre .nv-cartes[class='nv-cartes'] .nv-carte > img { width: 192px; height: 192px; } #novawin #novacadre .nv-cartes.six .nv-carte > img { width: 80px; height: 80px; } #novawin #novacadre .nv-cartes.deux .nv-carte > img { height: 280px; }
-  #novawin #novacadre .nv-cartes.sac .nv-carte { justify-content: space-evenly; } #novawin #novacadre .nv-cartes.sac .nv-carte > img { width: 176px; height: 176px; } #novawin #novacadre .nv-cartes.sac .nv-carte > img.grand { width: 280px; height: 280px; } #novawin #novacadre .nv-cartes.sac .nv-carte:only-child > img { width: 360px; height: 360px; } #novawin #novacadre .nv-cartes.sac .nv-carte:only-child > h4 { font-size: 34px; }
+  #novawin #novacadre .nv-ligne .nv-case > img { width: 96px; height: 96px; } #novawin #novacadre .nv-cartes[class='nv-cartes'] .nv-carte > img { width: 192px; height: 192px; } #novawin #novacadre .nv-cartes.six .nv-carte > img { width: 80px; height: 80px; } #novawin #novacadre .nv-cartes.deux .nv-carte > img { height: 280px; }
+  #novawin #novacadre .nv-cartes.sac .nv-carte > img { width: 176px; height: 176px; } #novawin #novacadre .nv-cartes.sac .nv-carte > img.grand { width: 280px; height: 280px; } #novawin #novacadre .nv-cartes.sac .nv-carte:only-child > img { width: 360px; height: 360px; } #novawin #novacadre .nv-cartes.sac .nv-carte:only-child > h4 { font-size: 34px; }
 }
 @media (min-height: 860px) and (min-width: 1500px) {
   #novawin #novacadre .nv-ligne .nv-case > img { width: 128px; height: 128px; } #novawin #novacadre .nv-cartes[class='nv-cartes'] .nv-carte > img { width: 256px; height: 256px; } #novawin #novacadre .nv-cartes.six .nv-carte > img { width: 128px; height: 128px; } #novawin #novacadre .nv-cartes.six h4 { font-size: 24px; } #novawin #novacadre .nv-cartes.deux .nv-carte > img { height: 392px; }
-  #novawin #novacadre .nv-carte { justify-content: space-evenly; } #novawin #novacadre .nv-cartes.sac .nv-carte > img { width: 256px; height: 256px; } #novawin #novacadre .nv-cartes.sac .nv-carte > img.grand { width: 320px; height: 320px; } #novawin #novacadre .nv-cartes.sac .nv-carte:only-child > img { width: 400px; height: 400px; } #novawin #novacadre .nv-moi canvas { width: 320px; height: 400px; }
+  #novawin #novacadre .nv-cartes.sac .nv-carte > img { width: 256px; height: 256px; } #novawin #novacadre .nv-cartes.sac .nv-carte > img.grand { width: 320px; height: 320px; } #novawin #novacadre .nv-cartes.sac .nv-carte:only-child > img { width: 400px; height: 400px; } #novawin #novacadre .nv-moi canvas { width: 320px; height: 400px; }
 }
  
-#telwin .tl-page .tl-corps { align-content: stretch; } #telwin .tl-page .tl-cartes:not(.mun) { display: flex; flex-wrap: wrap; } #telwin .tl-page .tl-cartes:not(.mun) > .tl-carte { flex: 1 1 calc((100% - 12px * (var(--n) - 1)) / var(--n) - 1px); justify-content: space-evenly; } #telwin .tl-page .tl-cartes.mun { grid-template-rows: repeat(3, auto minmax(min-content, 1fr)); } #telwin .tl-page .mun .tl-carte { align-content: center; }
-#telwin .tl-page .tl-fioles { align-items: stretch; } #telwin .tl-page .tl-fiole { flex: 1 1 0; width: auto; justify-content: space-evenly; } #telwin .tl-page .tl-rien { align-self: center; }
+#telwin > .tl-page { box-sizing: border-box; width: min(1400px, 100%); margin: 0 auto; } @media (max-height: 760px) { #telwin .tl-page .tl-cartes:not(.mun) > .tl-carte.tl-carte { gap: 6px; } #telwin .tl-page .tl-carte:not(.gros) > b { min-height: 22px; } }
+#telwin .tl-page .tl-corps { align-content: center; } #telwin .tl-page .tl-cartes:not(.mun) { display: flex; flex-wrap: wrap; justify-content: center; } #telwin .tl-page .tl-cartes:not(.mun) > .tl-carte { flex: 0 1 calc((100% - 12px * (max(var(--n), 3) - 1)) / max(var(--n), 3) - 1px); justify-content: flex-start; gap: 12px; } #telwin .tl-page .tl-cartes:has(> .gros:nth-child(4):last-child) { --n: 4 !important; } #telwin .tl-page .tl-cartes.mun { grid-template-rows: repeat(3, auto minmax(min-content, 1fr)); } #telwin .tl-page .mun .tl-carte { align-content: center; }
+#telwin .tl-page .tl-fioles { flex-wrap: wrap; gap: 12px; } #telwin .tl-page .tl-fiole { flex: 0 1 calc((100% - 48px) / 5); min-width: 0; max-width: 200px; width: auto; } #telwin .tl-page .tl-rien { align-self: center; }
 @media (min-height: 690px) and (min-width: 1200px) {
   #telwin .tl-page .gros .tl-case { width: 160px; height: 160px; } #telwin .tl-page .gros .tl-case > img { height: 128px; max-width: 144px; } #telwin .tl-page .gros .tl-case .sty { --sty: 128px; } #telwin .tl-page .tl-carte.gros > b { font-size: 26px; } #telwin .tl-page .tl-carte.gros .tl-prix { font-size: 28px; }
   #telwin .tl-page .tl-cartes:not(.mun):not(:has(.f-nb)) .tl-carte:not(.gros) .tl-case { width: 104px; height: 104px; } #telwin .tl-page .tl-cartes:not(.mun):not(:has(.f-nb)) .tl-carte:not(.gros) .tl-case > img { height: 80px; max-width: 90px; } #telwin .tl-page .tl-fiole img.f { height: 160px; } #telwin .tl-page .mun .tl-carte { grid-template-columns: 64px minmax(0, 1fr); } #telwin .tl-page .mun .tl-case { width: 64px; height: 64px; } #telwin .tl-page .mun .tl-case > img { height: 48px; max-width: 54px; }
 }
 @media (min-height: 860px) and (min-width: 1500px) {
-  #telwin .tl-page .gros .tl-case { width: 184px; height: 184px; } #telwin .tl-page .gros .tl-case > img { height: 160px; max-width: 172px; } #telwin .tl-page .gros .tl-case .sty { --sty: 160px; } #telwin .tl-page .tl-fiole img.f { height: 192px; } #telwin .tl-page .mun .tl-carte { grid-template-columns: 76px minmax(0, 1fr); } #telwin .tl-page .mun .tl-carte .tl-case { width: 76px; height: 76px; } #telwin .tl-page .mun .tl-carte .tl-case > img { height: 64px; max-width: 68px; }
+  #telwin .tl-page .gros .tl-case { width: 184px; height: 184px; } #telwin .tl-page .gros .tl-case > img { height: 160px; max-width: 172px; } #telwin .tl-page .gros .tl-case .sty { --sty: 160px; } #telwin .tl-page .tl-fiole img.f { height: 160px; } #telwin .tl-page .mun .tl-carte { grid-template-columns: 76px minmax(0, 1fr); } #telwin .tl-page .mun .tl-carte .tl-case { width: 76px; height: 76px; } #telwin .tl-page .mun .tl-carte .tl-case > img { height: 64px; max-width: 68px; }
 }
 @media (min-height: 1040px) and (min-width: 1500px) { #telwin .tl-page .tl-carte:not(.gros) .tl-case { width: 128px; height: 128px; } #telwin .tl-page .tl-carte:not(.gros) .tl-case > img { height: 96px; max-width: 112px; } #telwin .tl-page .mun .tl-carte .tl-case { width: 96px; height: 96px; } #telwin .tl-page .mun .tl-carte .tl-case > img { height: 80px; max-width: 84px; } #telwin .tl-page .mun .tl-carte { grid-template-columns: 96px minmax(0, 1fr); } }
 @media (min-height: 841px) and (max-height: 1039px) { #telwin .tl-page .tl-cartes:has(.f-nb) .tl-carte:not(.gros) { gap: 6px; padding-block: 8px; } #telwin .tl-page .tl-cartes:has(.f-nb) .tl-carte:not(.gros) .tl-case { width: 74px; height: 74px; } #telwin .tl-page .tl-cartes:has(.f-nb) .tl-carte:not(.gros) .tl-case > img { height: 56px; max-width: 64px; } }
  
-#levelpanel .epreuve .lcol > :is(.df-vide, .df-liste) { flex: 1 1 auto; } #levelpanel .epreuve .lcol > .df-vide { display: grid; place-content: center; text-align: center; font: 24px/1.3 'KenHigh', monospace; } #levelpanel .epreuve .df-onglet > .lloot { flex: 1; display: flex; flex-direction: column; } #levelpanel .epreuve .df-onglet .df-regles { flex: 1; display: grid; grid-auto-rows: 1fr; } #levelpanel .epreuve .df-onglet .df-regle { align-content: center; }
+#levelpanel .epreuve .lcol > :is(.df-vide, .df-liste) { flex: 1 1 auto; } #levelpanel .epreuve .lcol > .df-vide { display: grid; place-content: center; text-align: center; font: 24px/1.3 'KenHigh', monospace; } 
 
  
-#levelpanel .level-card.epreuve { display: flex; flex-direction: column; height: min(880px, 96vh); } #levelpanel .level-card.epreuve > * { flex: none; } #levelpanel .level-card.epreuve > #levelbody { flex: 1 0 auto; grid-template-rows: auto 1fr; }
+#levelpanel .level-card.epreuve { display: flex; flex-direction: column; width: min(1200px, 96vw); height: min(880px, 96vh); } #levelpanel .level-card.epreuve > * { flex: none; } #levelpanel .level-card.epreuve > #levelbody { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #5a4a6a #0008; grid-template-rows: auto 1fr; } @media (max-height: 859px) { #levelpanel .level-card.epreuve.salle > #levelbody { grid-template-columns: minmax(0, .74fr) minmax(0, 1.26fr); row-gap: 6px; } #levelpanel .epreuve .lstart { position: sticky; bottom: 0; z-index: 1; } #levelpanel .epreuve .lbanner.at-salle { height: 92px; } #levelpanel .epreuve .sf-fams { gap: 8px 7px; } #levelpanel .epreuve .at-temps { margin: 0 0 4px; } }
+@media (max-height: 760px) { #levelpanel .epreuve .lbanner.at-salle:has(.lmobs) { display: none; } #levelpanel .epreuve .lbanner.at-salle { height: 58px; } #levelpanel .epreuve .sf-onglet h3 { margin: 7px 0 5px; } #levelpanel .epreuve .sf-regles { gap: 5px; } #levelpanel .epreuve .sf-regle { padding-block: 1px; } #levelpanel .epreuve .sf-record { margin-bottom: 8px; padding-block: 3px; } }  
  
 .fd-neuf { flex: none; align-self: center; width: 9px; height: 9px; margin-left: 2px; background: #ffd36b; transform: rotate(45deg); box-shadow: 0 0 0 2px #2a1206, 0 0 12px 3px #ffb43a99; animation: fd-bat 1.1s steps(3) infinite alternate; }
 @keyframes fd-bat { to { background: #fff0b8; box-shadow: 0 0 0 2px #2a1206, 0 0 18px 6px #ffb43acc; } }
@@ -189804,7 +189836,7 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
   #inventory { --cell: 108px; } #bag { --cell: 118px; } #inventory .inv-screen { padding-bottom: 32px; }
   #inventory .inv-top { height: 100px; margin-bottom: 28px; } #inventory .inv-page { gap: 24px; } #inventory .inv-panel { padding: 14px 18px; }
   #inventory .doll { grid-template-columns: repeat(3, 124px); gap: 18px 76px; } #inventory .slot { width: 112px; height: 112px; } #inventory :is(.ds-melee, .ds-ranged) .slot { width: 128px; height: 128px; } #inventory .ds-ammo .slot { width: 108px; height: 108px; }
-  #inventory .doll-fig { width: 420px; height: 696px; max-height: 98%; } #inventory .doll { align-content: space-evenly; } #inventory #bagdrop { max-height: 150px; } #inventory .gslot { width: 68px; height: 68px; } #inventory .gslot img { width: 40px; height: 40px; }
+  #inventory .doll-fig { width: 420px; height: 696px; max-height: 98%; } #inventory .doll { align-content: space-evenly; } #inventory #bagdrop { max-height: 84px; } #inventory .gslot { width: 68px; height: 68px; } #inventory .gslot img { width: 40px; height: 40px; }
   #inventory .hero-orb { width: 135px; height: 135px; } #inventory .hero-orb b { top: 52px; } #inventory .hero-portrait { width: 138px; height: 168px; } #inventory .hero-knight { width: 80px; height: 140px; }
   #skillsheet { gap: 14px; } #inventory .skill { padding: 8px 14px 8px 10px; } #inventory .skill .sicon { --sty: 48px; width: 56px; } #inventory .inv-hero .pasts { gap: 10px; } #inventory .inv-hero .past { gap: 6px; padding: 0 6px 0 4px; } #inventory .fiche { width: 460px; } #inventory .fiche.f-porte { width: 240px; }
 }
@@ -189830,7 +189862,7 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
 #inventory .quiver .qtype img { width: 34px; height: 34px; object-fit: contain; image-rendering: pixelated; } #inventory .quiver .qbag img { height: 42px; } #inventory .quiver .qtype .count { right: 3px; bottom: 2px; font-size: 16px; }
  
 #inventory .inv-page[data-page="besace"] { grid-template-columns: minmax(0, 1fr); }
-#inventory .inv-besace { min-width: 560px; display: flex; flex-direction: column; } #inventory .inv-besace > h3 { flex: none; } #besacesheet { --cell: 68px; flex: 1 0 auto; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; } #besacesheet > * { flex: none; } #besacesheet .bs-outils .bs-tas { flex: 1; justify-content: space-evenly; }
+#inventory .inv-besace { min-width: 560px; display: flex; flex-direction: column; } #inventory .inv-besace > h3 { flex: none; } #besacesheet { --cell: 68px; flex: 1 0 auto; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding-top: 6px; box-sizing: border-box; } #besacesheet > * { flex: none; } #besacesheet .bs-outils .bs-tas { flex: 1; justify-content: space-evenly; }
 #besacesheet section { display: flex; gap: 6px; } #besacesheet .bs-tas { display: flex; flex-wrap: wrap; gap: 6px; } #besacesheet .bs-list { display: flex; flex-wrap: wrap; gap: 14px 22px; }
 #besacesheet .bs-cell { cursor: help; } #inventory #besacesheet .bs-cell.manque img { filter: grayscale(1) brightness(.34) contrast(1.15); opacity: .8; }
 #besacesheet .bs-cell[data-met] { cursor: pointer; } #besacesheet .bs-cell.mis { box-shadow: inset 0 0 0 2px var(--gold); } #besacesheet .bs-cell.mis::after { content: ''; position: absolute; right: 5px; top: 5px; width: 8px; height: 8px; background: #8fe07a; box-shadow: 0 0 0 2px #14100c; } #inventory #besacesheet .bs-cell.ote img { filter: brightness(.55) saturate(.6); }
@@ -189856,8 +189888,26 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
 
  
 #inventory :is(.inv-hero, .inv-arts, .inv-setnav, .inv-setbody) { display: flex; flex-direction: column; } #inventory :is(.inv-hero, .inv-arts, .inv-setnav, .inv-setbody) > h3 { flex: none; }
-:is(#herosheet, #artisheet, #keysheet, #setnav) { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: space-evenly; } :is(#herosheet, #artisheet, #keysheet, #setnav) > * { flex: none; }
-#keysheet, #setnav { justify-content: space-between; }
+:is(#herosheet, #artisheet) { display: flex; flex-direction: column; gap: 6px; } #artisheet { gap: 18px; } :is(#herosheet, #artisheet) > * { flex: none; }
+ 
+#setnav { gap: 10px; } #inventory .snav { flex: none; min-height: 48px; }
+#inventory .inv-setbody { scrollbar-gutter: stable; } #keysheet { flex: 1 0 auto; display: flex; flex-direction: column; box-sizing: border-box; width: min(760px, 100%); margin: 0 auto; } #keysheet > * { flex: none; } #inventory .orow { box-sizing: border-box; min-height: 52px; padding: 4px; } #keysheet > .obtns { margin-top: auto; padding-top: 14px; }
+ 
+#inventory.seul { --larg: min(1084px, 100%); } #inventory.accueil { background: radial-gradient(ellipse at 50% 50%, #14111c, #060509 75%); } #inventory.seul .inv-screen { justify-content: center; padding: 18px 24px; } #inventory.seul :is(.inv-tabs, #invstats, #invaide) { display: none; }
+#inventory.seul .inv-page { flex: 0 1 648px; width: var(--larg); } #inventory.seul .inv-page[data-page="settings"] { grid-template-columns: 260px minmax(0, 1fr); }
+#inventory.seul .inv-top { position: relative; z-index: 2; align-self: center; width: var(--larg); height: 0; margin: 0; padding: 0; background: none; filter: none; } #inventory.seul #invclose { position: absolute; right: 40px; top: 26px; margin: 0; }
+@media (min-width: 1400px) and (min-height: 880px) { #herosheet { gap: 16px; } #artisheet { gap: 30px; } #besacesheet { gap: 24px; } }
+@media (min-width: 1400px) and (min-height: 880px) { #inventory.seul { --larg: min(1150px, 100%); } #inventory.seul .inv-page { flex-basis: 708px; gap: 16px; } #inventory.seul .inv-page[data-page="settings"] { grid-template-columns: 290px minmax(0, 1fr); } #inventory.seul #invclose { right: 52px; top: 40px; } }
+@media (min-width: 1800px) and (min-height: 1040px) {  
+  #inventory .inv-page[data-page="settings"] { --p: 2px; zoom: 1.5; width: min(1040px, 100%); gap: 16px; grid-template-columns: 230px minmax(0, 1fr); } #inventory .inv-page[data-page="settings"] .inv-panel { padding: 10px 14px 12px; }
+  #inventory.seul { --larg: min(1084px, 100%); } #inventory.seul .inv-page { flex-basis: 648px; } #inventory.seul .inv-page[data-page="settings"] { width: var(--larg); grid-template-columns: 260px minmax(0, 1fr); } #inventory.seul .inv-top { zoom: 1.5; --p: 2px; } #inventory.seul #invclose { right: 40px; top: 26px; }
+}
+ 
+@container (min-width: 718px) and (max-width: 1020px) {
+  #inventory .cm-page > * { --u: 30px; } #inventory .cm-page .cm-scene { flex-direction: row; gap: 10px; } #inventory .cm-page .cm-souris { width: 92px; height: 160px; margin: 0; } #inventory .cm-page .cm-souris .sty { --sty: 16px; }
+  #inventory .cm-page .cm-clavier { grid-template-rows: repeat(5, 46px); } #inventory .cm-clavier .ky { margin: 2px; } #inventory .cm-clavier .ky b { left: -6px; right: -6px; top: 5px; text-align: center; font-size: 16px; }
+  #inventory .cm-clavier .ky .sty { --sty: 16px; right: 50%; bottom: 7px; transform: translateX(50%); } #inventory .cm-clavier .ky b:empty + .sty { bottom: 50%; transform: translate(50%, 50%); }
+}
  
 #levelpanel { --gold-d: #b98a3e; --ink: #f4ead2; --dim: #a89cb4; --gold: #ffd66a; --k: #08070b;
   --edge: 1px 0 0 var(--k), -1px 0 0 var(--k), 0 1px 0 var(--k), 0 -1px 0 var(--k), 0 2px 0 var(--k);
@@ -190117,7 +190167,9 @@ body:has(#dialogpanel:not(.hidden)) :is(#gamebar, #spellbar, #spellbar2) { visib
 .krow.vu { animation: cm-vu 1.2s steps(6) both; } @keyframes cm-vu { from { background: #ffd36b66; } to { background: #ffd36b00; } }
  
 [data-panel="parti"] .mm-body { display: grid; align-content: center; justify-items: center; gap: 18px; text-align: center; } [data-panel="parti"] p { margin: 0; max-width: 900px; text-wrap: balance; }
-.mm-porte { --sty: 128px; display: block; height: 128px; margin-bottom: 14px; } .mm-garde { font: 22px/1.3 'KenMini', monospace; color: #d8c08a; } .mm-mot { font: 26px/1.35 'KenMini', monospace; color: #ffe9b0; }
+.mm-porte { --sty: 128px; display: block; height: 128px; margin-bottom: 14px; } .mm-garde { font: 22px/1.3 'KenMini', monospace; color: #d8c08a; } .mm-mot { display: grid; justify-items: center; gap: 20px; font: 26px/1.35 'KenMini', monospace; color: #ffe9b0; }
+.mm-mot :is(b, i) { font-weight: normal; font-style: normal; } .mm-mot b { font: 40px/1.2 'KenHigh', monospace; color: #ffd36b; text-shadow: 2px 2px 0 #2a1206; } .mm-mot span { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 16px; }
+#start .mm-mot kbd, #pause .mm-mot kbd { padding: 7px 14px 4px; font: 26px/1 'KenHigh', monospace; border-bottom-width: 5px; }
 .cm-scene { display: flex; align-items: center; gap: calc(var(--u) * .7); }
 .cm-clavier { display: grid; grid-template: repeat(5, var(--u)) / repeat(74, calc(var(--u) / 4)); padding: 8px; border: calc(var(--p, 3px) * 11) solid transparent; border-image: var(--k-panel) calc(var(--pn, 3) * 13) fill / calc(var(--p, 3px) * 13) / 0 repeat; }
 .ky { --kf: #211c29; --kl: #322a3c; --kd: #14101a; position: relative; display: block; box-sizing: border-box; min-width: 0; margin: 3px; padding: 0; border: 0; background: var(--kf); box-shadow: inset 0 3px 0 var(--kl), inset 0 -5px 0 var(--kd), 0 0 0 2px #08070b; }
@@ -190488,7 +190540,7 @@ body.sansfin :is(#purse, #counters, #rank, #suivi) { display: none !important; }
 .st-cols { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-color: #8a5f22 #14111a; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; } .st-cols section { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 #inventory .st h4, .st h4 { --sty: 24px; display: flex; align-items: center; gap: 10px; margin: 0 0 2px; font: 24px/1 'KenHigh', monospace; color: var(--gold); text-shadow: var(--edge); } .st section h4:not(:first-child) { margin-top: 10px !important; }
 .st .st-l { --sty: 24px; position: relative; display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 3px 12px; background: #0f0d14; box-shadow: inset 0 0 0 2px #2a2432; } .st-l span { position: relative; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .st-l b { position: relative; font: 24px/1 'KenHigh', monospace; text-shadow: var(--edge); white-space: nowrap; }
-.st-cols section > .st-l { flex: 1 1 36px; max-height: 76px; } .st-cols section > .st-deux { flex: 3 1 auto; max-height: 236px; } .st-cols section > .st-arme { flex: 1 1 52px; max-height: 110px; } .st-cols section > .st-arme.une { flex: 1.6 1 84px; max-height: 170px; }  
+.st-cols section > .st-l { flex: 1 1 36px; max-height: 60px; } .st-cols section > .st-deux { flex: 3 1 auto; max-height: 188px; } .st-cols section > .st-arme { flex: 1 1 52px; max-height: 88px; } .st-cols section > .st-arme.une { flex: 1.6 1 84px; max-height: 130px; }  
 .st-barre i { position: absolute; left: 2px; top: 2px; bottom: 2px; max-width: calc(100% - 4px); background: linear-gradient(#6e2a24 50%, #54201e 50%); }
 .st-deux { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; } .st-deux .st-l:first-child { grid-column: 1 / 3; }
 .st .st-arme { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 4px 12px; background: #0f0d14; box-shadow: inset 0 0 0 2px #2a2432; } .st-arme img { flex: none; width: 40px; height: 40px; object-fit: contain; } .st-arme span { min-width: 0; } .st-arme b { display: block; font: 24px/1 'KenHigh', monospace; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .st-arme small { font: 16px/1.2 'KenMini', monospace; color: var(--dim); }
@@ -190989,7 +191041,8 @@ body.tuto #prompt { bottom: calc(var(--s) * 52 + var(--tuto-h, 82px) + 30px); }
 #friperie .fr-touches { grid-column: 1 / -1; display: flex; justify-content: center; gap: 28px; color: var(--dim); } #friperie .fr-touches span { display: flex; align-items: center; gap: 9px; } #friperie kbd { padding: 4px 8px 3px; font: 16px/1 'KenHigh', monospace; color: #1a1420; background: #e8d9b0; border-bottom: 3px solid #8a7a50; box-shadow: 0 0 0 2px var(--k); text-shadow: none; }
 
 @media (min-height: 1300px) and (min-width: 2200px) { #friperie { grid-template-columns: minmax(0, 1540px) minmax(0, 820px); gap: 20px 24px; padding: 28px 34px 20px; } #friperie .fr-carte { --sty: 28px; padding: 14px 8px; } #friperie .fr-carte canvas { --z: 8; } #friperie .fr-carte b { font-size: 28px; } #friperie .fr-bas { font-size: 20px; } #friperie .e-vente .fr-bas em { font-size: 28px; } #friperie .fr-voix { font-size: 24px; } #friperie .fr-dit p { font-size: 22px; } #friperie h3 { font-size: 44px; } #friperie .fr-allure, #friperie .fr-touches { font-size: 20px; } #friperie .fr-bouton { min-height: 76px; font-size: 34px; } }
-@media (max-height: 940px) { #friperie .fr-carte canvas { --z: 4; } #friperie .fr-buste { width: 72px; height: 72px; } #friperie .fr-buste img { bottom: -78px; } #friperie .fr-cabine { gap: 9px; } #friperie .fr-teinte { height: 28px; } }
+#friperie .fr-carte > :is(b, .fr-bas) { flex: none; } #friperie .e-gagner .fr-bas > .sty { position: absolute; left: 6px; top: 6px; }  
+@media (max-height: 940px) { #friperie .fr-carte canvas { --z: 4; } #friperie .e-gagner b { font-size: 16px; } #friperie .fr-buste { width: 72px; height: 72px; } #friperie .fr-buste img { bottom: -78px; } #friperie .fr-cabine { gap: 9px; } #friperie .fr-teinte { height: 28px; } }
 @media (max-height: 800px), (max-width: 1340px) { #friperie { gap: 8px 10px; padding: 8px 12px 8px; grid-template-columns: minmax(0, 1fr) 370px; } #friperie .fr-pan { padding: 0 2px; } #friperie .fr-haut { gap: 16px; } #friperie .fr-buste { width: 64px; height: 64px; } #friperie .fr-buste img { width: 64px; height: 112px; margin-left: -34px; bottom: -42px; } #friperie .fr-voix { min-height: 52px; padding: 7px 14px 5px; font-size: 18px; } #friperie .fr-voix::before { top: 16px; }
   #friperie .fr-cartes { gap: 6px; } #friperie .fr-carte { --sty: 18px; padding: 4px 2px 5px; gap: 2px; } #friperie .fr-carte canvas { --z: 3; } #friperie .fr-carte b { font-size: 18px; } #friperie .e-vente .fr-bas em { font-size: 18px; } #friperie .fr-bas { gap: 4px; } #friperie .fr-bas img { width: 18px; height: 18px; } #friperie :is(.fr-nb, .fr-or) { font-size: 22px; --sty: 26px; }
   #friperie .fr-teinte { width: 38px; height: 26px; } #friperie .fr-cabine { gap: 9px; } #friperie h3 { font-size: 26px; margin-bottom: 4px; } #friperie .fr-dit p { font-size: 16px; } #friperie .fr-bouton { min-height: 46px; min-width: 240px; font-size: 22px; padding: 2px 12px; } #friperie .fr-bouton.non { font-size: 20px; } }
