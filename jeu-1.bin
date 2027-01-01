@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-01-e9ed';</script>
+  <script>window.VERSION_JEU = '2027-01-01-0823';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -32970,7 +32970,7 @@ export class Cadeau {
     if (E.vu && !E.lot && !bac() && !perimee()) { this.calme = g.succes?.plaque.calme() && !g.eveil ? this.calme + dt : 0; if (this.calme > 1.2) this.donne(); }
   }
   
-  libre() { const g = this.g, M = g.menus; return !!M && !g.reloading && !M.panel && !M.confirmBox && !M.root.classList.contains('hidden') && !document.getElementById('signale'); }
+  libre() { const g = this.g, M = g.menus; return !!M && !g.reloading && !M.panel && !M.confirmBox && !M.root.classList.contains('hidden') && !document.getElementById('signale') && !document.getElementById('inscris'); }
   montre() { this.F = new Fenetre(this.g, (met) => { this.F = null; this.note({ vu: Date.now(), porte: met ? 1 : this.E.porte }); }); }
   donne() { const g = this.g; this.note({ lot: Date.now() }); g.purse.add(LOT); g.loot?.gold(LOT.gold); g.loot?.dice(LOT.dice); g.bruits?.joue('friperie/pieces', null, { v: 0.8, echo: 0 }); }
 }
@@ -40934,7 +40934,7 @@ export class Depart {
   retient() {
     const C = this.C, g = C.g; if (this.ok || C.fini) return false; if (this.D) { this.pret(); return true; } const run = readSave('run'), la = C.amis.tous().filter((a) => !a.absent); if (!run) return false; const meme = memeLieu(run, g.run) && !run.arrive;
     const Z = C.Z, L = C.lien.joueurs.filter((j) => j.connected !== false && Z.sieges[j.id] !== undefined), moyen = (moi, k) => { const M = [moi, ...L.filter((j) => j.id !== C.lien.moi).map((j) => +j.data?.[k] || 0)].filter((n) => n > 0); return Math.round(100 * M.reduce((s, n) => s + n, 0) / M.length) / 100; };
-    const v = { run: sansHeros(run), graine: graineNeuve(), tour: Z.tour + 1, n: Math.max(1, L.length), niv: moyen(niveauStuff(g.moi.equipment), 'niv'), arme: moyen(armeDe(g.moi), 'arme'), meme, dans: la.length ? (meme ? 1 : g.inLobby ? VILLE : (run.secret || undefined) !== (g.run.secret || undefined) && !run.lobby ? SECRET : ATTEND) : 0, qui: C.nom };
+    const v = { run: sansHeros(run), graine: graineNeuve(), tour: Z.tour + 1, n: Math.max(1, L.filter((j) => !j.data?.inv || !run.level && !run.floor && !run.lobby).length)  , niv: moyen(niveauStuff(g.moi.equipment), 'niv'), arme: moyen(armeDe(g.moi), 'arme'), meme, dans: la.length ? (meme ? 1 : g.inLobby ? VILLE : (run.secret || undefined) !== (g.run.secret || undefined) && !run.lobby ? SECRET : ATTEND) : 0, qui: C.nom };
     C.lien.dit('depart', v); this.D = { v, t: v.dans, prets: new Set(), moi: true, mien: true }; if (v.dans > 1) C.affiche.depart(this.D); if (!v.dans) this.va(); return true;
   }
   recommence() { if (!this.C.chef && this.C.amis.tous().some((a) => a.siege < this.C.Z.siege && a.la)) return; const g = this.C.g; saveRun({ ...g.run, auto: true }); g.reload(); } 
@@ -42049,7 +42049,7 @@ import { Regne } from './regne.js';
 import { decale } from '../trouDeVer/ensemble.js';
 import { accueilDe, quittePartie, MAX } from './seance.js';
 import { commence, libere, avec } from '../defi/hasard.js';
-import { seance, chezUnAmi, writeVrai } from '../save.js';
+import { seance, chezUnAmi, writeVrai, saveStatus } from '../save.js';
 import { Manette } from '../finA/miroir.js';
 import { niveauStuff, armeDe } from '../data/equilibre.js';
 
@@ -42103,7 +42103,7 @@ export class Coop {
     this.declare('fini', (muet) => { for (const e of g.enemies) if (e.def.boss && !e.dead && muet !== true) return void (this.attendFini = { muet, t: performance.now() }); g.completeLevel(!!muet); }); 
   }
   
-  begin() { if (this.proprio) writeVrai('partie', { code: this.lien.code, at: Date.now() }); this.lien.fiche({ s: this.Z.siege, p: this.proprio ? 1 : 0, niv: Math.round(niveauStuff(this.g.moi.equipment) * 10) / 10, arme: armeDe(this.g.moi) }); this.amis.change = true; this.lien.dit('bonjour', this.bonjour(true)); this.coteACote(); this.monde.begin(); }
+  begin() { if (this.proprio) writeVrai('partie', { code: this.lien.code, at: Date.now() }); this.lien.fiche({ s: this.Z.siege, p: this.proprio ? 1 : 0, niv: Math.round(niveauStuff(this.g.moi.equipment) * 10) / 10, arme: armeDe(this.g.moi), inv: saveStatus().cloud === 'guest' ? 1 : undefined   }); this.amis.change = true; this.lien.dit('bonjour', this.bonjour(true)); this.coteACote(); this.monde.begin(); }
   
   coteACote() { const g = this.g, p = g.moi, S = g.level.spawns?.player; if (!S || g.inLobby || g.eveil || g.run.secret || g.run.level > 5 || p.held || p.fall || Math.hypot(p.pos.x - S.x, p.pos.z - S.z) > 0.3) return; const x = decale(g, S.x, S.z); p.pos.x += x; if (x) g.camTarget?.copy(p.pos); }
   bonjour(neuf) { return { regne: this.regne.mot, tour: this.Z.tour, graine: this.Z.graine, neuf, siege: this.Z.siege, nom: this.nom, ...this.amis.tenue() }; }
@@ -43086,7 +43086,7 @@ export class Lien {
 
 
 import { possible, invitation } from './reseau.js';
-import { ouvrePartie, rejointPartie, quittePartie, motDeFin, motDe, derniere, maPartie, MAX } from './seance.js';
+import { INSCRIS, ouvrePartie, rejointPartie, quittePartie, motDeFin, motDe, derniere, maPartie, MAX } from './seance.js';
 import { COULEURS } from './allie.js';
 import { SLOTS, slotInfo, currentSlot } from '../save.js';
 import { slotView } from '../saveCards.js';
@@ -43181,7 +43181,7 @@ async function va(quoi) {
   try {
     if (g.state !== 'start') g.saveLobby(); await (quoi === 'ouvre' ? ouvrePartie(g, o) : rejointPartie(code, o)); P.fini = true; son(g, 'confirme'); g.allowUnload = true; g.reload();
   } catch (e) {
-    if (e?.code !== 'annule') console.warn('À plusieurs :', e?.code ?? e); if (E !== P) return; P.ctrl = null; P.mot = e?.code === 'annule' ? '' : motDe(e); son(g, e?.code === 'annule' ? 'ferme' : 'refus'); peins(); if (quoi === 'code') choisis('code', true, true);
+    if (e?.code !== 'annule') console.warn('À plusieurs :', e?.code ?? e); if (E !== P) return; P.ctrl = null; if (e?.code === INSCRIS) { peins(); return g.inscris.montre(quoi === 'code' ? 'ami' : 'suite'); } P.mot = e?.code === 'annule' ? '' : motDe(e); son(g, e?.code === 'annule' ? 'ferme' : 'refus'); peins(); if (quoi === 'code') choisis('code', true, true);
   }
 }
 const annule = () => { if (E?.ctrl && !E.fini) E.ctrl.abort(); };
@@ -43235,7 +43235,7 @@ export function accueille(M) {
     M.confirm('Un ami t’invite', 'Sa ville, ton héros : ce que tu gagnes reste à toi.', ['Rejoindre', () => { M.open('coop', { code: lien }); if (seul) va('code'); else choisis('heros', true, true); }]);
   };
   const t = setInterval(() => {
-    const libre = !M.confirmBox && !document.getElementById('cadeau') && (g.state === 'start' ? !M.panel && !document.getElementById('voile')?.classList.contains('la') : g.state === 'playing' && !g.voile?.on && !g.cine && !g.camFocus && !g.eveil);
+    const libre = !M.confirmBox && !document.getElementById('cadeau') && !document.getElementById('inscris') && (g.state === 'start' ? !M.panel && !document.getElementById('voile')?.classList.contains('la') : g.state === 'playing' && !g.voile?.on && !g.cine && !g.camFocus && !g.eveil);
     if (Date.now() - t0 > 90000) return clearInterval(t); if (!libre) return; clearInterval(t);
     if (!mot) return invites(); if (g.state === 'start') return previens(M, 'Partie à plusieurs', esc(mot), invites);
     if (D?.perdu && g.inLobby && possible()) return M.depuisJeu('coop', { mot }); g.hud.showMessage(esc(mot), 6500); 
@@ -43247,13 +43247,14 @@ export function accueille(M) {
 
 
 
-import { seance, entreBac, sortBac, chezUnAmi, readSave, writeSave, litMonde, avecPerso, readVrai, writeVrai, poseVille, reopen, relais, slotInfo, currentSlot, chooseSlot, SLOTS } from '../save.js';
+import { ferme, seance, entreBac, sortBac, chezUnAmi, readSave, writeSave, litMonde, avecPerso, readVrai, writeVrai, poseVille, reopen, relais, slotInfo, currentSlot, chooseSlot, SLOTS } from '../save.js';
 import { Lien } from './reseau.js';
 import { niveauStuff, armeDe } from '../data/equilibre.js';
 
 export const MAX = 4, VERSION = 1;
 export const graineNeuve = () => Math.random().toString(36).slice(2, 12);
 export const MOTS = { room_not_found: 'Cette partie n’existe plus', room_full: 'Cette partie est déjà pleine', room_needs_update: 'Ton ami joue une autre version : rechargez la page tous les deux', bad_code: 'Ce code n’existe pas', no_rooms: 'À plusieurs, c’est sur patch.gg', room_unreachable: 'Le salon ne répond pas', no_patch: 'À plusieurs, c’est sur patch.gg', seul: 'Personne ne répond' };
+export const INSCRIS = 'inscris', pasInscrit = () => Object.assign(new Error(INSCRIS), { code: INSCRIS }); 
 export const motDe = (e) => MOTS[e?.code] ?? 'Le salon ne répond pas';
 const delai = (p, ms, code) => Promise.race([p, new Promise((_, n) => { setTimeout(() => n(Object.assign(new Error(code), { code })), ms); })]);
 let lien = null; export const lienOuvert = () => lien;
@@ -43275,7 +43276,7 @@ export const sansHeros = (run) => Object.fromEntries(Object.entries(run ?? {}).f
 
 
 export async function ouvrePartie(g, { n = currentSlot(), signal } = {}) {
-  const L = await salonDe(Lien.cree(MAX), signal); lien = L;
+  if (ferme(slotInfo(n).read('run'))) throw pasInscrit(); const L = await salonDe(Lien.cree(MAX), signal); lien = L;
   if (n !== currentSlot()) { const p = slotInfo(n).read('run')?.player; chooseSlot(n, 'play'); seance.garde({ v: VERSION, code: L.code, siege: 0, sieges: { [L.moi]: 0 }, tient: 0, regne: 0, graine: graineNeuve(), tour: 1, n: 1, niv: niveauStuff(p?.equipment), arme: armeDe(p) }); return L; }
   if (g?.inLobby && g.state !== 'start') g.saveLobby(); const run = { level: 0, floor: 0, ...readSave('run'), auto: true }; writeSave('run', run); 
   seance.garde({ v: VERSION, code: L.code, siege: 0, sieges: { [L.moi]: 0 }, tient: 0, regne: 0, graine: graineNeuve(), tour: 1, n: 1, niv: niveauStuff(run?.player?.equipment), arme: armeDe(run?.player) }); return L;
@@ -43288,14 +43289,14 @@ export async function rejointPartie(code, { n = currentSlot(), signal } = {}) {
   const L = await salonDe(Lien.rejoint(code), signal).catch((e) => { if (mienne === currentSlot() && e?.code === 'room_not_found') writeVrai('partie', null); throw e; });
   try {
     const A = await delai(new Promise((oui, non) => { L.sur('accueil', (v) => oui(v)); const frappe = () => { if (!L.dehors) L.dit('entre', { v: VERSION }); }; frappe(); const t = setInterval(frappe, 2500); L.sur('accueil', () => clearInterval(t)); setTimeout(() => clearInterval(t), 30000); signal?.addEventListener('abort', () => non(Object.assign(new Error('annule'), { code: 'annule' }))); }), 30000, 'seul');
-    lien = L; const player = slotInfo(n).read('run')?.player ?? undefined; if (n !== currentSlot()) chooseSlot(n);
+    if (ferme(A.run)) throw pasInscrit(); lien = L; const player = slotInfo(n).read('run')?.player ?? undefined; if (n !== currentSlot()) chooseSlot(n);
     if (mienne) poseVille(n, A.monde, A.run); else entreBac('coop', { copie: false, donnees: { ...A.monde, casino: avecPerso('casino', A.monde.casino, { ...readVrai('casino'), table: 0 }), run: { ...A.run, player, auto: true } } });
     seance.garde({ v: VERSION, code: L.code, siege: A.siege, sieges: A.sieges, tient: A.tient, regne: A.regne, bourse: A.bourse, graine: A.graine, tour: A.tour, n: A.n, niv: A.niv, arme: A.arme, tresors: A.tresors }); return L;
   } catch (e) { L.dit('adieu'); L.quitte(); throw e; }
 }
 
 export function quittePartie(g, mot = '') {
-  const C = g?.coop, ami = chezUnAmi(), perdu = mot === 'Connexion perdue'; let part = null; if (C) { if (!C.fini) { if (ami) g.safe(() => { part = C.regne.maPart(); }); g.safe(() => C.monde.ferme()); } C.fini = true; } C?.lien.dit('adieu'); const adieu = lien?.quitte(); lien = null; seance.oublie();
+  const C = g?.coop, ami = chezUnAmi(), sans = mot === INSCRIS, perdu = mot === 'Connexion perdue' || sans; if (sans) mot = ''; let part = null; if (C) { if (!C.fini) { if (ami) g.safe(() => { part = C.regne.maPart(); }); g.safe(() => C.monde.ferme()); } C.fini = true; } C?.lien.dit('adieu'); const adieu = lien?.quitte(); lien = null; seance.oublie();
   if (C) derniere.garde({ code: C.lien.code, chef: !ami, perdu }); if (!ami && !perdu) writeVrai('partie', null); if (part) { const V = readVrai('purse', {}) ?? {}; writeVrai('purse', { ...V, gold: (+V.gold || 0) + part.gold, dice: (+V.dice || 0) + part.dice }); } if (mot || part) sessionMot(mot || `Ta part de la bourse : ${[part.gold && `${part.gold} pièces d’or`, part.dice && `${part.dice} dés d’âme`].filter(Boolean).join(', ')}`);
   if (ami) { if (g?.player && g.state !== 'start') g.safe(() => C?.gardeHeros()); sortBac(); reopen('play'); } if (g) g.allowUnload = true; const va = () => { if (g) g.reload(); else location.reload(); }; if (adieu) Promise.race([adieu, new Promise((r) => setTimeout(r, 400))]).then(() => setTimeout(va, 120)); else va();
 }
@@ -89539,6 +89540,73 @@ export class Input {
 }
 
 const GARDEES = new Set(['Space', 'ShiftLeft', 'ShiftRight', 'KeyR', 'KeyT', 'KeyF', 'KeyC', 'KeyX', 'KeyE']);
+
+
+
+
+
+
+
+
+import { ferme, readSave, writeSave, signIn, flushSave, reopen, takeNext, currentSlot, relais } from './save.js';
+import { maPartie, quittePartie, INSCRIS } from './coop/seance.js';
+import { invitation } from './coop/reseau.js';
+import { scene, VILLE } from './coop/salon.js';
+import { portee, teinte } from './tenues/index.js';
+import { ironKit } from './ironKit.js';
+import { pico } from './data/icones.js';
+
+const MOTS = {
+  suite: ['La suite t’attend', 'Le premier étage est ouvert à tous. Pour continuer, connecte-toi à patch : c’est gratuit, et ta partie est gardée.'],
+  ville: ['La ville t’attend', 'Pour y entrer, connecte-toi à patch : c’est gratuit.'],
+  ami: ['Ton ami est plus loin', 'Pour le rejoindre, connecte-toi à patch : c’est gratuit.'],
+};
+const GAGNE = [['coffre', 'Ta partie partout'], ['trophee', 'Tes succès'], ['amis', 'Toute l’aventure à plusieurs']];
+
+export function avant() { const r = readSave('run'); if (r?.auto && ferme(r)) { writeSave('run', { ...r, auto: undefined }); reopen('play'); } }
+
+export class Inscris {
+  constructor(g) { this.g = g; this.el = null; this.passe = false; addEventListener('keydown', (e) => this.touche(e), true); }
+
+  retient() {
+    const g = this.g, r = readSave('run'); if (this.passe || g.state === 'start' || g.coop?.fini || !ferme(r)) return false;
+    if (g.coop) { this.sort(); return true; }
+    this.montre('suite'); return true;
+  }
+  arrete(run) { if (!ferme(run)) return false; if (this.g.coop) this.sort(); else this.montre('suite'); return true; }
+  
+  sort() { reopen('play'); quittePartie(this.g, INSCRIS); }
+
+  montre(quoi) {
+    if (this.el) return; ironKit(); const g = this.g, [titre, mot] = MOTS[quoi], el = this.el = document.createElement('div'); this.quoi = quoi; el.id = 'inscris'; el.className = 'mm-confirm';
+    el.innerHTML = `<div class="mm-ccard"><canvas></canvas><h3>${titre}</h3><p>${mot}</p><ul>${GAGNE.map(([i, t]) => `<li>${pico(i)}<span>${t}</span></li>`).join('')}</ul>
+      <div class="mm-crow"><button type="button" tabindex="-1" class="mm-no">${quoi === 'suite' && g.state !== 'start' ? 'Menu principal' : 'Retour'} <kbd>Échap</kbd></button><button type="button" tabindex="-1" class="mm-yes sel"><span>Se connecter à Patch</span></button></div></div>`;
+    document.body.append(el); scene(el.querySelector('canvas'), quoi === 'suite' ? 0 : VILLE, [{ x: 96, tenue: portee(), teinte: teinte() }]); g.input.releaseAll?.(); g.bruits?.joue('interface/page', null, { echo: 0 });
+    const B = this.B = [...el.querySelectorAll('button')]; B[0].addEventListener('click', () => this.recule()); B[1].addEventListener('click', () => this.connecte());
+    B.forEach((b) => b.addEventListener('mousemove', () => this.choisis(b))); flushSave(); 
+  }
+  choisis(b) { for (const x of this.B) x.classList.toggle('sel', x === b); }
+
+  async connecte() {
+    if (this.attend) return; this.attend = true; const t = this.B[1].querySelector('span'), dit = t.textContent; this.B[1].disabled = true; t.textContent = 'Connexion…'; this.g.bruits?.joue('interface/clic', null, { echo: 0 });
+    this.g.allowUnload = true; const menu = this.g.state === 'start', droit = menu && this.quoi === 'suite' && ferme(readSave('run')) && !maPartie(currentSlot()) && !invitation(); if (droit) reopen('play'); 
+    const salon = invitation() ? relais.prend('salon') : null; let p = null; 
+    try { p = await signIn(); } catch (e) { console.warn('connexion :', e?.code ?? e); }
+    if (p) { this.passe = true; return this.g.reload(); }
+    if (droit) takeNext(); if (salon) relais.garde('salon', salon); this.attend = false; if (this.el) { this.B[1].disabled = false; t.textContent = dit; }
+  }
+
+  
+  recule() {
+    if (this.attend) return; const g = this.g; g.bruits?.joue('interface/ferme', null, { echo: 0 }); this.el.remove(); this.el = null; if (g.state === 'start' || g.state === 'pause') return;
+    const r = readSave('run'); writeSave('run', { ...(r?.secret ? g.run : r), auto: undefined }); this.passe = true; g.reload();
+  }
+  touche(e) {
+    if (!this.el || /^F\d/.test(e.code)) return; e.preventDefault(); e.stopImmediatePropagation(); this.g.input.pressed.clear(); if (e.repeat) return;
+    if (e.code === 'Escape') this.recule(); else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') this.B.find((b) => b.classList.contains('sel')).click();
+    else if (e.code === 'Tab' || /^Arrow/.test(e.code)) { this.choisis(this.B.find((b) => !b.classList.contains('sel'))); this.g.bruits?.joue('interface/survol', null, { echo: 0 }); }
+  }
+}
 import * as THREE from 'three';
 import { SpriteActor, makeBlob, stillSprite } from './sprites.js';
 import { makeAmmoMesh } from './projectile.js';
@@ -93482,8 +93550,8 @@ export default {
   "Acquis": "Owned",
   "Ce qui n'est pas labouré reste en herbe : les outils agrandissent le champ.": "What isn't plowed stays grass: tools make the field bigger.",
   "Planches": "Plots",
-  "Rentré par ton valet.": "Brought in by your farmhand.",
   "Ce que le valet récolte attend ici.": "What the farmhand harvests waits here.",
+  "Rentré par ton valet.": "Brought in by your farmhand.",
   "Tout prendre": "Take all",
   "Valet{0}": "Farmhand{0}",
   "Planches {0}/{1}": "Plots {0}/{1}",
@@ -93919,13 +93987,12 @@ export default {
   "Pose d'abord du poisson.": "Put out some fish first.",
   "Les clients arrivent. Sers-les de derrière l'étal :": "Customers are on their way. Serve them from behind the stall:",
   "en face d'eux.": "facing them.",
-  "Clique un poisson": "Click a fish",
-  "Plus de place : libère un bac.": "No room left: free up a tray.",
-  "Besace{0}{1}": "Satchel{0}{1}",
-  "Va d'abord pêcher": "Go fishing first",
-  "Plus un poisson": "Not a fish left",
   "À la canne, au bassin de la ville et dans les coins d'eau. Au filet, dans les profondeurs du niveau 4.": "With a rod, at the town pond and in patches of water. With a net, in the depths of level 4.",
   "Le poisson": "The fish",
+  "Va d'abord pêcher": "Go fishing first",
+  "Plus un poisson": "Not a fish left",
+  "Clique un poisson": "Click a fish",
+  "Plus de place : libère un bac.": "No room left: free up a tray.",
   "C'était du poisson de la veille.": "It was yesterday's fish.",
   "Il sert à ta place, et ouvre tout seul : {0}, même sans toi. Il sert {1} clients par jour, à tes prix.": "He serves for you, and opens on his own: {0}, even without you. He serves {1} customers a day, at your prices.",
   "Un poisson qui passe la nuit vaut moins : baisse son prix avant de partir.": "A fish left overnight is worth less: lower its price before you leave.",
@@ -94066,17 +94133,17 @@ export default {
   "Le garde-manger": "The pantry",
   "La cuisine ne puise que là. Clic sur une case : une unité passe d'un côté à l'autre ; en tenant Maj : dix.": "The kitchen only uses what's in here. Click a square: one item moves from one side to the other; holding Shift: ten.",
   "Les poissons se pêchent (Iris l'archère vend une canne), les légumes et les fruits viennent de tes champs.": "Fish are caught (Iris the archer sells a rod), vegetables and fruit come from your fields.",
-  "Clic : un au garde-manger. Maj : dix.": "Click: one into the pantry. Shift: ten.",
   "Rien qui se mange dans ta besace.": "Nothing edible in your satchel.",
+  "Clic : un au garde-manger. Maj : dix.": "Click: one into the pantry. Shift: ten.",
   "Tout ranger": "Put it all away",
+  "Sans rien ici, pas de plat.": "Nothing in here, no dishes.",
   "{0} promis à des commandes": "{0} promised to orders",
   "Clic : en reprendre un. Maj : dix.{0}": "Click: take one back. Shift: ten.{0}",
-  "Sans rien ici, pas de plat.": "Nothing in here, no dishes.",
+  "Aucun plat pour l'instant. La carte, au pupitre, montre ce qu'il faut pour chacun : trois gardons font une friture, une carpe se fait au four.": "No dishes yet. The menu, at the host stand, shows what each one needs: three roach make a fry-up, one carp goes in the oven.",
   "À la carte, {0} pièces.": "On the menu, {0} coins.",
   "Retiré de la carte": "Off the menu",
   "(au pupitre).": "(at the host stand).",
   "Faisable {0} fois. {1}": "Can be made {0} {0#time|times}. {1}",
-  "Aucun plat pour l'instant. La carte, au pupitre, montre ce qu'il faut pour chacun : trois gardons font une friture, une carpe se fait au four.": "No dishes yet. The menu, at the host stand, shows what each one needs: three roach make a fry-up, one carp goes in the oven.",
   "Faisable": "Can be made",
   "Tu n'en as plus.": "You have none left.",
   "Ce qui reste est promis à des commandes en cours.": "What's left is promised to orders in progress.",
@@ -99492,6 +99559,7 @@ export default {
   "Dans {0}.": "In {0}.",
   "Pousse dans {0}.": "Grows in {0}.",
   "Ressorts": "Springs",
+  "À toi pour toujours.": "Yours forever.",
   "Acheter : {0}": "Buy: {0}",
   "Elle casse les filons de cristal des étages. Je sertis ces cristaux dans tes armes et tes armures.": "It breaks the crystal veins on the floors. I set those crystals into your weapons and armor.",
   "Devant un filon, garde": "In front of a vein, hold",
@@ -99533,10 +99601,10 @@ export default {
   "Il disparaît": "It's gone",
   "{0} pour toujours.": "{0} forever.",
   "et {0} autres": "and {0} more",
-  "Je ne casse que ce qui est dans ton sac. Ce que tu portes, enlève-le d'abord.": "I only break what's in your bag. If you're wearing it, take it off first.",
-  "Ton sac est vide": "Your bag is empty",
   "Clique un ou plusieurs objets de ton sac.": "Click one or more items in your bag.",
   "L'enclume": "The anvil",
+  "Je ne casse que ce qui est dans ton sac. Ce que tu portes, enlève-le d'abord.": "I only break what's in your bag. If you're wearing it, take it off first.",
+  "Ton sac est vide": "Your bag is empty",
   "{0}Sûr ?": "{0}Sure?",
   "Démonter{0}": "Dismantle{0}",
   "Clique encore": "Click again",
@@ -100591,6 +100659,18 @@ export default {
   "Une ombre": "A shadow",
   "Au voleur !": "Stop, thief!",
   
+  "La suite t’attend": "The rest awaits",
+  "Le premier étage est ouvert à tous. Pour continuer, connecte-toi à patch : c’est gratuit, et ta partie est gardée.": "The first floor is open to everyone. To go further, sign in to patch: it's free, and your progress is kept.",
+  "La ville t’attend": "The town awaits",
+  "Pour y entrer, connecte-toi à patch : c’est gratuit.": "To enter it, sign in to patch: it's free.",
+  "Ton ami est plus loin": "Your friend is further in",
+  "Pour le rejoindre, connecte-toi à patch : c’est gratuit.": "To join them, sign in to patch: it's free.",
+  "Ta partie partout": "Your save, everywhere",
+  "Tes succès": "Your achievements",
+  "Toute l’aventure à plusieurs": "The whole adventure, together",
+  "Menu principal": "Main menu",
+  "Connexion…": "Signing in…",
+  
   "{0} {1} bonus au repos": "{0} {1} {1#bonus|bonuses} inactive",
   "Clic droit maintenu : tirer": "Hold right click: shoot",
   "Clic droit$1": "Right click$1",
@@ -101216,7 +101296,6 @@ export default {
   "Canne": "Rod",
   "Filet": "Net",
   "Caoutchouc": "Rubber boots",
-  "À toi pour toujours.": "Yours forever.",
   "Rend {0} % de ta vie.": "Restores {0}% of your health.",
   "Pleins": "Full",
   "Au maximum": "Maxed out",
@@ -101571,7 +101650,6 @@ export default {
   "Tu reprendras ici, en ville.": "You'll pick up here, in town.",
   "Cet étage sera à refaire.": "You'll have to do this floor over.",
   "Retour au menu ?": "Back to the menu?",
-  "Menu principal": "Main menu",
   "Navigateur plein : la partie ne s’enregistre plus. Mets-la dans un fichier.": "Browser storage full: the game is no longer being saved. Put it in a file.",
   "Ce navigateur bloque les sauvegardes : tout sera perdu en fermant la page.": "This browser blocks saves: everything will be lost when you close the page.",
   "Compte Patch plein : la partie reste dans ce navigateur. Mets-la dans un fichier.": "Patch account full: the game stays in this browser. Save it to a file.",
@@ -101660,7 +101738,6 @@ export default {
   "Tu ne l'as pas sur toi : chiffres du niveau 1.": "You don't have it on you: numbers for level 1.",
   "Le cercle est plein : retire un objet": "The circle is full: remove an item",
   "Il faut la même rareté": "It must be the same rarity",
-  "Le cercle ne prend que ce qui est dans ton sac, pas ce que tu portes.": "The circle only takes what's in your bag, not what you have equipped.",
   "Clique pour le retirer.": "Click to remove it.",
   "Un objet": "One item:",
   ", du genre de l'un des trois.": ", of the same kind as one of the three.",
@@ -102654,8 +102731,6 @@ export default {
   "Rapporte-moi d'abord la braise du Dragon des Cendres.": "First bring me the ember of the Dragon of Ashes.",
   "Clic : le laisser ici.": "Click: leave it here.",
   "Dans la réserve": "In storage",
-  "Tu as tout sur toi.": "You have everything on you.",
-  "Rapporte-moi un premier artéfact.": "Bring me a first artifact.",
   "Je te les garde": "I'm keeping these for you",
   "{0} Apporte-moi un premier artéfact.": "{0} Bring me a first artifact.",
   "{0} Il ne peut pas aller plus loin.": "{0} It can't go any further.",
@@ -104234,8 +104309,6 @@ export default {
   "Joli. Ma femme va encore demander d'où ça vient.": "Pretty. My wife will ask where it came from again.",
   "De l'or mouillé, ça reste de l'or.": "Wet gold is still gold.",
   "Elle est encore salée, ta trouvaille.": "It's still salty, this find of yours.",
-  "Il en dort au fond de la mer.": "Some lie sleeping at the bottom of the sea.",
-  "Aucun bijou": "No jewels",
   "ta boutique en tirerait le double": "your shop would get twice that",
   "une boutique à toi en tirerait le double": "a shop of your own would get twice that",
   "Il vaut": "It's worth",
@@ -104245,6 +104318,7 @@ export default {
   "{0} Tout vendre {1}": "{0} Sell all {1}",
   "Moitié prix. Ta boutique les vend à leur valeur.": "Half price. Your shop sells them for their full value.",
   "Moitié prix.": "Half price.",
+  "Il en dort au fond de la mer.": "Some lie sleeping at the bottom of the sea.",
   "Tu n'as rien à me vendre.": "You have nothing to sell me.",
   
   "Coffre de marin": "Sailor's chest",
@@ -116305,6 +116379,7 @@ import './sansFin.js';
 import './defi.js';
 import './bossSuite.js'; 
 import { Onglet } from './onglet.js';
+import { Inscris, avant as avantInscris } from './inscris.js'; 
 import { Guide } from './guide.js';
 import { FinEtage } from './finEtage.js';
 import { Rite } from './rite.js';
@@ -116533,6 +116608,7 @@ class Game {
       if (!this.auMenu && !this.allowUnload) { e.preventDefault(); e.returnValue = ''; }
     });
     this.onglet = new Onglet(this); 
+    this.inscris = new Inscris(this); 
     this.guide = new Guide(this); 
     this.testMenu = new TestMenu(document.getElementById('testmenu')); this.portailFen = new PortailFenetre(this); this.finEtage = new FinEtage(this);
     this.testMenu.bindSkills(this.skills, () => this.player.onEquipmentChanged());
@@ -116556,7 +116632,7 @@ class Game {
 
   
   begin() {
-    if (this.state !== 'start' || !this.onglet.entre()) return;
+    if (this.state !== 'start' || this.inscris.arrete(this.run) || !this.onglet.entre()) return;
     this.testMenu.apply(this.player, !!this.run.player); 
     if (!this.run.player) this.player.autoAmmoSlot();
     this.safe(() => rendPrets(this)); 
@@ -118026,7 +118102,7 @@ class Game {
   
   reload() {
     this.allowUnload = true;
-    if (this.reloading || this.coop?.depart.retient()) return; 
+    if (this.reloading || this.coop?.depart.retient() || this.inscris.retient()) return; 
     this.reloading = true; this.safe(() => clocheQuitte(this)); this.voile.pose(); 
     const va = () => setTimeout(() => location.reload(), 40); 
     if (needsFlush()) flushSave().finally(va); else va();
@@ -118177,6 +118253,7 @@ class Game {
 
 await initSave(); 
 const coop = await prepareCoop(); 
+if (!coop) avantInscris();
 if (loadRun()?.lobby) await chargeSol(); 
 try {
   window.game = new Game(loadRun() ?? { level: 0, floor: 0 }, coop?.salle ? null : coop); if (coop?.salle) game.safe(() => new SalleVagues(game, coop)); 
@@ -121141,7 +121218,7 @@ export const meal = new Meal();
 
 
 
-import { saveStatus, exportSave, importSave, restoreBackup, eraseSave, signIn, slotInfo, currentSlot, chooseSlot, reopen, restartRun, SLOTS } from './save.js';
+import { ferme, saveStatus, exportSave, importSave, restoreBackup, eraseSave, signIn, slotInfo, currentSlot, chooseSlot, reopen, restartRun, SLOTS } from './save.js';
 import { drawSlots, slotKeys, when } from './saveCards.js';
 import { ditSortie, quitte, revient, sortDuPlein } from './quitte.js';
 import { ironKit } from './ironKit.js';
@@ -121225,7 +121302,7 @@ export class GameMenus {
       ...A.haut,
       { label: 'Paramètres', icone: 'mecanisme', demi: true, run: () => g.openSettings('pause') },
       ...(ville || g.epreuve ? [] : [{ label: 'Refaire l’étage', icone: 'boucle', demi: true, dit: 'Depuis le début, avec l’équipement que tu avais en entrant.', run: () => this.confirm('Recommencer l’étage ?', tous ? 'Pour tout le monde, avec l’équipement que chacun avait en entrant.' : 'Avec l’équipement que tu avais en entrant.', ['Recommencer', () => g.restartFloor()]) },
-      { label: 'En ville', icone: 'maison', demi: true, dit: `Avec tout ce que tu portes.${fini ? '' : ' Le portail te ramènera à cet étage, à refaire.'}`, run: () => this.confirm('Retour en ville ?', `${tous ? 'Tout le monde rentre, avec tout ce qu’il porte.' : 'Tu gardes tout ce que tu portes.'}${fini ? '' : '<br>Le portail te ramènera à cet étage, à refaire.'}`, ['En ville', () => g.versVille()]) }]),
+      { label: 'En ville', icone: 'maison', demi: true, dit: `Avec tout ce que tu portes.${fini ? '' : ' Le portail te ramènera à cet étage, à refaire.'}`, run: () => (ferme({ lobby: true }) ? g.inscris.montre('ville') : this.confirm('Retour en ville ?', `${tous ? 'Tout le monde rentre, avec tout ce qu’il porte.' : 'Tu gardes tout ce que tu portes.'}${fini ? '' : '<br>Le portail te ramènera à cet étage, à refaire.'}`, ['En ville', () => g.versVille()])) }]),
       { label: 'Signaler', icone: 'alerte', demi: true, dit: `Un problème dans le jeu ? Touche ${g.input.binds.labelOf('signaler')}, à tout moment.`, run: signaleProbleme },
       g.epreuve ? { label: 'Abandonner', icone: 'maison', danger: true, demi: true, dit: 'Tu retrouves la ville comme tu l’as laissée.', run: () => this.confirm('Abandonner ?', 'L’épreuve s’arrête là, avec ce que tu as déjà gagné.', ['Abandonner', () => { g.closePause(); g.epreuve.part(true); }]) }
         : A.quitte ?? { label: 'Quitter', icone: 'partir', danger: true, demi: true, dit: ville ? 'Tu reprendras ici, en ville.' : 'Cet étage sera à refaire.', run: () => this.confirm('Retour au menu ?', ville ? 'Tu reprendras ici, en ville.' : 'Cet étage sera à refaire.', ['Menu principal', () => g.toMainMenu()], ['Quitter le jeu', () => this.sortie()]) },
@@ -121313,7 +121390,7 @@ export class GameMenus {
           : ''; 
     drawSlots($('saveslots'), {
       pick: (V) => { go.textContent = !V.has ? 'Commencer' : this.fresh ? 'Recommencer' : 'Continuer'; },
-      play: (V) => (this.fresh && V.has ? this.startOver(V) : V.on ? (this.back(), this.game.begin()) : this.enter(V.n)),
+      play: (V) => (this.fresh && V.has ? this.startOver(V) : V.has && this.game.inscris.arrete(V.read('run')) ? 0 : V.on ? (this.back(), this.game.begin()) : this.enter(V.n)),
       save: (V) => this.downloadSave(V.n),
       load: (V) => { this.fileSlot = V.n; $('savefile').click(); },
       restore: (V) => this.confirm('Reprendre la copie ?', `Celle du ${when(V.backupAt)}.${V.has ? ' La partie actuelle prend sa place.' : ''}`, ['Reprendre', () => { restoreBackup(V.n); this.saveChanged(V.n, true); }]),
@@ -159073,6 +159150,8 @@ let cloud = 'off', timer = null, sending = null;
 let compte = null, invite = false; 
 const trop = new Map();            
 
+
+export const ferme = (run) => cloud === 'guest' && !!run && !!(run.level || run.floor || run.lobby || run.secret || run.epreuve);
 export const saveStatus = () => ({ cloud: trop.size ? 'plein' : cloud, full: refus.size > 0, lasting: local.lasting || !!compte });
 
 const within = (promise, ms) => Promise.race([promise, new Promise((_, no) => { setTimeout(() => no(new Error('délai dépassé')), ms); })]);
@@ -190617,7 +190696,7 @@ body:has(#dialogpanel:not(.hidden)) :is(#gamebar, #spellbar, #spellbar2) { visib
 #pause .mm-item.danger:not(.on) { color: #ffa07e; }
 #ailleurs { z-index: 60; } #ailleurs p { margin: 0 0 18px; text-align: center; font-size: 20px; color: #d8c8a4; }
 
-#start kbd, #pause kbd { display: inline-block; padding: 2px 7px 0; font: 16px/1.25 'KenMini', monospace; text-shadow: none; text-transform: none; color: #1a1420; background: #e8d9b0; border-bottom: 3px solid #8a7a50; }
+#start kbd, #inscris kbd, #pause kbd { display: inline-block; padding: 2px 7px 0; font: 16px/1.25 'KenMini', monospace; text-shadow: none; text-transform: none; color: #1a1420; background: #e8d9b0; border-bottom: 3px solid #8a7a50; }
 .mm-hint { display: flex; gap: 6px; margin: 24px 0 0 14px; opacity: .75; }
 
  
@@ -190739,6 +190818,10 @@ html[lang="en"] #floorpick::before { content: 'Where to go'; }
  
 body:has(#start:not(.hidden)) #hud, body:has(#start:not(.hidden)) #loot, body:has(#start:not(.hidden)) #gamebar, body:has(#start:not(.hidden)) :is(#spellbar, #spellbar2), body:has(#start:not(.hidden)) #rank, body:has(#start:not(.hidden)) #prompt { visibility: hidden; }
 body:has(#pause:not(.hidden)) #cineskip { visibility: hidden; }  
+ 
+#inscris { z-index: 90; background: #08070bf0; } #inscris .mm-ccard { width: min(672px, 94vw); min-width: 0; max-width: none; } #inscris canvas { display: block; width: 100%; height: auto; margin-bottom: 18px; image-rendering: pixelated; } #inscris p { text-wrap: balance; }
+#inscris ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 22px; padding: 0; list-style: none; } #inscris li { --sty: 36px; display: grid; justify-items: center; align-content: start; gap: 8px; text-align: center; font: 16px/1.25 'KenMini', monospace; color: #d8c08a; }
+#inscris .mm-yes { min-width: 300px; } @media (max-height: 700px) { #inscris canvas { height: 190px; object-fit: cover; object-position: 50% 100%; } } @media (max-height: 560px) { #inscris canvas { height: 110px; } #inscris ul { display: none; } }
  
 .ph-cache { visibility: hidden !important; } .ph-cache * { visibility: hidden !important; }
 #photo { position: fixed; inset: 0; z-index: 46; cursor: grab; touch-action: none; user-select: none; color: #ecdcb8; font: 16px/1.2 'KenMini', monospace; -webkit-font-smoothing: none; } #photo:active { cursor: grabbing; }
