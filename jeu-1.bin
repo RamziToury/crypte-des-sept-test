@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-01-0823';</script>
+  <script>window.VERSION_JEU = '2027-01-01-0865';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -40920,7 +40920,7 @@ export class Combi {
 }
 
 
-import { readSave } from '../save.js';
+import { readSave, libre } from '../save.js';
 import { sansHeros, graineNeuve } from './seance.js';
 import { snapshotPlayer, saveRun } from '../run.js';
 import { niveauStuff, armeDe } from '../data/equilibre.js';
@@ -40934,7 +40934,7 @@ export class Depart {
   retient() {
     const C = this.C, g = C.g; if (this.ok || C.fini) return false; if (this.D) { this.pret(); return true; } const run = readSave('run'), la = C.amis.tous().filter((a) => !a.absent); if (!run) return false; const meme = memeLieu(run, g.run) && !run.arrive;
     const Z = C.Z, L = C.lien.joueurs.filter((j) => j.connected !== false && Z.sieges[j.id] !== undefined), moyen = (moi, k) => { const M = [moi, ...L.filter((j) => j.id !== C.lien.moi).map((j) => +j.data?.[k] || 0)].filter((n) => n > 0); return Math.round(100 * M.reduce((s, n) => s + n, 0) / M.length) / 100; };
-    const v = { run: sansHeros(run), graine: graineNeuve(), tour: Z.tour + 1, n: Math.max(1, L.filter((j) => !j.data?.inv || !run.level && !run.floor && !run.lobby).length)  , niv: moyen(niveauStuff(g.moi.equipment), 'niv'), arme: moyen(armeDe(g.moi), 'arme'), meme, dans: la.length ? (meme ? 1 : g.inLobby ? VILLE : (run.secret || undefined) !== (g.run.secret || undefined) && !run.lobby ? SECRET : ATTEND) : 0, qui: C.nom };
+    const v = { run: sansHeros(run), graine: graineNeuve(), tour: Z.tour + 1, n: Math.max(1, L.filter((j) => !j.data?.inv || libre(run)).length)  , niv: moyen(niveauStuff(g.moi.equipment), 'niv'), arme: moyen(armeDe(g.moi), 'arme'), meme, dans: la.length ? (meme ? 1 : g.inLobby ? VILLE : (run.secret || undefined) !== (g.run.secret || undefined) && !run.lobby ? SECRET : ATTEND) : 0, qui: C.nom };
     C.lien.dit('depart', v); this.D = { v, t: v.dans, prets: new Set(), moi: true, mien: true }; if (v.dans > 1) C.affiche.depart(this.D); if (!v.dans) this.va(); return true;
   }
   recommence() { if (!this.C.chef && this.C.amis.tous().some((a) => a.siege < this.C.Z.siege && a.la)) return; const g = this.C.g; saveRun({ ...g.run, auto: true }); g.reload(); } 
@@ -89557,8 +89557,8 @@ import { ironKit } from './ironKit.js';
 import { pico } from './data/icones.js';
 
 const MOTS = {
-  suite: ['La suite t’attend', 'Le premier étage est ouvert à tous. Pour continuer, connecte-toi à patch : c’est gratuit, et ta partie est gardée.'],
-  ville: ['La ville t’attend', 'Pour y entrer, connecte-toi à patch : c’est gratuit.'],
+  suite: ['Garde ta progression', 'Connecte-toi à patch pour ne pas perdre ta progression et continuer l’aventure : c’est gratuit.'],
+  ville: ['La ville t’attend', 'Connecte-toi à patch pour y entrer et ne pas perdre ta progression : c’est gratuit.'],
   ami: ['Ton ami est plus loin', 'Pour le rejoindre, connecte-toi à patch : c’est gratuit.'],
 };
 const GAGNE = [['coffre', 'Ta partie partout'], ['trophee', 'Tes succès'], ['amis', 'Toute l’aventure à plusieurs']];
@@ -100659,10 +100659,10 @@ export default {
   "Une ombre": "A shadow",
   "Au voleur !": "Stop, thief!",
   
-  "La suite t’attend": "The rest awaits",
-  "Le premier étage est ouvert à tous. Pour continuer, connecte-toi à patch : c’est gratuit, et ta partie est gardée.": "The first floor is open to everyone. To go further, sign in to patch: it's free, and your progress is kept.",
+  "Garde ta progression": "Keep your progress",
+  "Connecte-toi à patch pour ne pas perdre ta progression et continuer l’aventure : c’est gratuit.": "Sign in to patch so you don't lose your progress, and carry on with the adventure. It's free.",
   "La ville t’attend": "The town awaits",
-  "Pour y entrer, connecte-toi à patch : c’est gratuit.": "To enter it, sign in to patch: it's free.",
+  "Connecte-toi à patch pour y entrer et ne pas perdre ta progression : c’est gratuit.": "Sign in to patch to enter it, and so you don't lose your progress. It's free.",
   "Ton ami est plus loin": "Your friend is further in",
   "Pour le rejoindre, connecte-toi à patch : c’est gratuit.": "To join them, sign in to patch: it's free.",
   "Ta partie partout": "Your save, everywhere",
@@ -159151,7 +159151,8 @@ let compte = null, invite = false;
 const trop = new Map();            
 
 
-export const ferme = (run) => cloud === 'guest' && !!run && !!(run.level || run.floor || run.lobby || run.secret || run.epreuve);
+export const libre = (run) => !run || !run.level && (run.floor || 0) < 2 && !run.lobby && !run.epreuve && (!run.secret || run.secret === 'mine');
+export const ferme = (run) => cloud === 'guest' && !libre(run);
 export const saveStatus = () => ({ cloud: trop.size ? 'plein' : cloud, full: refus.size > 0, lasting: local.lasting || !!compte });
 
 const within = (promise, ms) => Promise.race([promise, new Promise((_, no) => { setTimeout(() => no(new Error('délai dépassé')), ms); })]);
