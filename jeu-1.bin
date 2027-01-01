@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-01-b0e1';</script>
+  <script>window.VERSION_JEU = '2027-01-01-f260';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -33373,7 +33373,7 @@ export class Pried {
 
 import { QUIVERS, bagSay, quiverSprite } from './data/services.js';
 import { AMMO } from './data/items.js';
-import { wornBag, bagRank, ammoMax } from './outfit.js';
+import { wornBags, wearBag, retireBag, bagRank, ammoMax } from './outfit.js';
 import { spriteURL } from './sprites.js';
 
 const DEPART = { arc: 'chasseur', arbalete: 'ressort', armes: 'pillard' }; 
@@ -33385,9 +33385,10 @@ export function carquois(inv) {
   const el = document.getElementById('carquois'), p = inv.player, Q = p.quiverTypes(); if (!el) return; el.innerHTML = '';
   if (!inv.tiroirSuit) { inv.tiroirSuit = true; inv.root.addEventListener('mousemove', (e) => { if (inv.tiroir && !e.target.closest?.('.cq')) ouvre(inv, null); }); } 
   for (const [k, q] of Object.entries(QUIVERS)) {
-    const t = wornBag(k), r = t ? bagRank(t) : 0, c = document.createElement('div'); c.dataset.cq = k; c.className = `cq${q.ammo.some((id) => Q.includes(id)) ? ' main' : ''}${inv.tiroir === k ? ' ouvert' : ''}`;
-    c.innerHTML = `<div class="cell cq-sac" tabindex="0" aria-label="${t ? q.types[t].name : q.base}"><img src="${spriteURL(quiverSprite(t ?? DEPART[k], r))}" alt="" draggable="false"></div>
-      <div class="cq-tiroir"><div class="cq-boite"><b>${t ? q.types[t].name : q.base}</b><p>${t ? bagSay(t, r) : 'Rien de spécial. Iris en vend de bien meilleurs.'}</p><div class="cq-rang"></div></div></div>`;
+    const L = wornBags(k), img = (t) => spriteURL(quiverSprite(t ?? DEPART[k], t ? bagRank(t) : 0)), c = document.createElement('div'); c.dataset.cq = k; c.className = `cq${q.ammo.some((id) => Q.includes(id)) ? ' main' : ''}${inv.tiroir === k ? ' ouvert' : ''}`;
+    const dit = (t) => `<b>${t ? q.types[t].name : q.base}</b><p>${t ? bagSay(t, bagRank(t)) : 'Rien de spécial. Iris en vend de bien meilleurs.'}</p>`;
+    c.innerHTML = `<div class="cell cq-sac${L[1] ? ' deux' : ''}" tabindex="0" aria-label="${L[0] ? q.types[L[0]].name : q.base}">${(L.length ? L : [null]).map((t) => `<img src="${img(t)}" alt="" draggable="false">`).join('')}</div>
+      <div class="cq-tiroir"><div class="cq-boite">${(L.length ? L : [null]).map(dit).join('')}<div class="cq-rang"></div>${Object.keys(q.types).filter((t) => bagRank(t) >= 0).length > 1 ? inv.choixCarquois(k) : ''}</div></div>`;
     const rang = c.querySelector('.cq-rang'), boite = c.querySelector('.cq-boite');
     for (const id of q.ammo) {
       const a = AMMO[id], cell = document.createElement('div'); cell.className = `cell${p.ammoSlot === id && Q.includes(id) ? ' charge' : ''}`;
@@ -33396,6 +33397,7 @@ export function carquois(inv) {
     }
     c.addEventListener('mouseenter', () => ouvre(inv, k)); c.addEventListener('mouseleave', () => ouvre(inv, null));
     c.firstElementChild.addEventListener('focus', () => ouvre(inv, k));
+    c.addEventListener('click', (e) => { const b = e.target.closest('[data-action="bag"]'); if (!b) return; if (!retireBag(b.dataset.id)) wearBag(b.dataset.id); inv.game.bruits?.joue('interface/range_', null, { echo: 0 }); inv.render(); });
     el.appendChild(c);
   }
 }
@@ -51466,8 +51468,8 @@ export const besoinNiveau = (lv) => Math.round(10 + lv * 1.2);
 
 
 export const AMELIORATIONS = {
-  carquois: { chez: 'elfe', nom: 'Grands carquois', prix: [1500, 3000], pieces: ['carquois1', 'carquois2'],
-    dit: ['Tous tes carquois tiennent moitié plus : flèches, carreaux, kunaïs et balles.', 'Ils tiennent deux fois plus.'] },
+  carquois: { chez: 'elfe', nom: 'Double carquois', prix: [1500, 3000], pieces: ['carquois1', 'carquois2'],
+    dit: ['Deux carquois à la fois à l\'arc et à l\'arbalète : leurs deux effets comptent. Ils tiennent moitié plus.', 'Deux aussi pour les armes à feu et les kunaïs. Ils tiennent deux fois plus.'] },
   place: { chez: 'elfe', nom: 'Plus de poches', prix: [1200, 2600, 5200], pieces: ['place1', 'place2', 'place3'],
     dit: ['Quatre cases de plus.', 'Encore quatre cases.', 'Et quatre dernières.'] },
   broyeur: { chez: 'forge', nom: 'Broyeur', prix: [2200], pieces: ['broyeur'],
@@ -90384,7 +90386,7 @@ import { ouvreCommandes } from './commandes.js';
 import { aVoir, debloques } from './fonds/index.js';
 import { ARMOR_SLOTS, MATERIAL, ARMOR_CLASSES, armorReduction, armorClassCount, armorMaterialCount } from './data/armors.js';
 import { barIcon, paintOrb } from './gameBar.js';
-import { ammoMax, bagRank, wornBag, wearBag } from './outfit.js';
+import { ammoMax, bagRank, wornBags, wearBag, retireBag } from './outfit.js';
 import { QUIVERS, QUIVER_OF, bagSay, quiverSprite } from './data/services.js';
 import { carquois, tiroirDe } from './carquoisCases.js';
 import { ironKit } from './ironKit.js';
@@ -90551,7 +90553,7 @@ export class InventoryUI {
       const btn = e.target.closest('button');
       if (!btn || !this.selected) return;
       if (btn.dataset.action === 'ammo-equip') return this.equipAmmo(btn.dataset.id ?? this.selected.ammoId);
-      if (btn.dataset.action === 'bag') { wearBag(btn.dataset.id); return this.render(); } 
+      if (btn.dataset.action === 'bag') { if (!retireBag(btn.dataset.id)) wearBag(btn.dataset.id); return this.render(); } 
       if (btn.dataset.action === 'drop') return this.dropItem(this.selected); if (btn.dataset.action === 'coffre') return this.envoie(this.selected);
       if (this.selected.gear) { 
         const S = this.game.suit, A = this.game.ailes; if (btn.dataset.action === 'ailes-on') A.porte(true); else if (btn.dataset.action === 'ailes-off') A.porte(false); else if (btn.dataset.tool === 'fenetre') S.bascule(); else if (btn.dataset.tool) S.prend(btn.dataset.tool); else S.wear(this.selected.gear, btn.dataset.action === 'gear-on');
@@ -90807,7 +90809,7 @@ export class InventoryUI {
     const p = this.player, a = AMMO[id], n = p.ammo[id] ?? 0, dans = p.quiverTypes().includes(id), gun = p.equipment.ranged, ok = gun && p.ammoTypesOf(gun).includes(id);
     const armes = Object.values(WEAPONS).filter((w) => w.ammo === id || w.ammoTypes?.includes(id)).map((w) => w.name).join(', '), tete = { icone: ammoIconHTML(id, '').replace(/<span.*/, ''), rar: a.color ?? '', nom: a.name, sous: dans ? p.quiverName() : '' };
     const L = [['Quantité', `${n} / ${ammoMax(id)}`], ['Armes', armes || '—'], ...(a.desc ? [['Effet', a.desc]] : []), ['Récupérable', a.noRecover || a.tracer ? 'Non' : 'Oui']];
-    if (dans && wornBag(QUIVER_OF[id])) { const t = wornBag(QUIVER_OF[id]); L.push([QUIVERS[QUIVER_OF[id]].types[t].name, bagSay(t, bagRank(t))]); }
+    if (dans) for (const t of wornBags(QUIVER_OF[id])) L.push([QUIVERS[QUIVER_OF[id]].types[t].name, bagSay(t, bagRank(t))]);
     const nb = [{ i: `<img class="f-ico" src="${spriteURL(a.sprite ?? 'weapon_arrow')}" alt="">`, t: n, u: `/${ammoMax(id)}`, d: `Pour : ${armes || 'aucune arme'}.`, titre: a.name, etat: n >= ammoMax(id) ? 'bien' : '' },
       { i: pico(a.noRecover || a.tracer ? 'non' : 'boucle'), t: '', u: a.noRecover || a.tracer ? 'usage unique' : 'se ramasse', d: a.noRecover || a.tracer ? 'Un tir, une munition de moins.' : 'Ramasse-la par terre après le tir.', titre: '', etat: '' }];
     if (this.longue(pinned)) return carteLongue(tete, L, nb.map((o) => nbHTML(o)).join(''), pinned ? '' : pied);
@@ -90820,8 +90822,11 @@ export class InventoryUI {
   }
   
   sacsHTML(ammoId) {
-    const k = QUIVER_OF[ammoId], own = k ? Object.entries(QUIVERS[k].types).filter(([t]) => bagRank(t) >= 0) : [], on = k && wornBag(k);
-    return own.length ? `<div class="quiver">${own.map(([t, T]) => `<button class="qtype qbag${t === on ? ' on' : ''}" data-action="bag" data-id="${t}" ${bulle(`${bagSay(t, bagRank(t))}<small>${t === on ? '<span class="oui">Porté</span>' : 'Clic : le porter'}</small>`, T.name)}><img src="${spriteURL(quiverSprite(t, bagRank(t)))}" alt="${T.name}"></button>`).join('')}</div>` : '';
+    const k = QUIVER_OF[ammoId]; return k ? this.choixCarquois(k) : '';
+  }
+  choixCarquois(k) { 
+    const own = k ? Object.entries(QUIVERS[k].types).filter(([t]) => bagRank(t) >= 0) : [], on = wornBags(k);
+    return own.length ? `<div class="quiver">${own.map(([t, T]) => `<button class="qtype qbag${on.includes(t) ? ' on' : ''}" data-action="bag" data-id="${t}" ${bulle(`${bagSay(t, bagRank(t))}<small>${on.includes(t) ? `<span class="oui">Porté</span>${on.length > 1 ? '<br>Clic : le retirer' : ''}` : 'Clic : le porter'}</small>`, T.name)}><img src="${spriteURL(quiverSprite(t, bagRank(t)))}" alt="${T.name}"></button>`).join('')}</div>` : '';
   }
 
   
@@ -97867,9 +97872,9 @@ export default {
   "La foudre passe à côté : ses coups ne te font plus rien. Pour les jours d'orage en armure de cuivre.": "Lightning misses you: its strikes no longer do anything to you. For stormy days in copper armor.",
   ": tout se fige, tu tournes autour, tu choisis la lumière et le cadre, et tu gardes l'image.": ": everything freezes. Move around, pick the light and the frame, and keep the picture.",
   
-  "Grands carquois": "Large quivers",
-  "Tous tes carquois tiennent moitié plus : flèches, carreaux, kunaïs et balles.": "All your quivers hold half as much again: arrows, bolts, kunai and bullets.",
-  "Ils tiennent deux fois plus.": "They hold twice as much.",
+  "Double carquois": "Double quiver",
+  "Deux carquois à la fois à l'arc et à l'arbalète : leurs deux effets comptent. Ils tiennent moitié plus.": "Two quivers at once for bows and crossbows: both effects count. They hold half as much again.",
+  "Deux aussi pour les armes à feu et les kunaïs. Ils tiennent deux fois plus.": "Two for guns and kunai as well. They hold twice as much.",
   "Plus de poches": "More pockets",
   "Quatre cases de plus.": "Four extra slots.",
   "Encore quatre cases.": "Another four slots.",
@@ -100962,6 +100967,7 @@ export default {
   "Pas pour ton arme": "Not for your weapon",
   "Aucune arme à distance": "No ranged weapon",
   "Pose la pile au sol, à tes pieds.": "Drops the stack on the ground, at your feet.",
+  "Clic : le retirer": "Click: take it off",
   "Clic : le porter": "Click: wear it",
   "État": "Status",
   "Retiré": "Not worn",
@@ -101874,6 +101880,7 @@ export default {
   "Fils": "Wires",
   ", {0} de tirs gratuits": ", {0} of shots free",
   "Clique l'image pour le porter.": "Click the picture to wear it.",
+  "Ton sac à dos en tient deux : leurs deux effets comptent.": "Your backpack holds two: both effects count.",
   "Porter : {0}": "Wear: {0}",
   "Améliorer": "Upgrade",
   "Il te va mieux que le précédent.": "It suits you better than the last one.",
@@ -103368,41 +103375,37 @@ export default {
   
   "{0} cases de plus.": "{0} more slots.",
   "Pas encore de sac. Basile, le lézard du bassin, en a un vieux… mais il a la tête ailleurs, en ce moment.": "No backpack yet. Basile, the lizard by the pond, has an old one… but his mind is elsewhere right now.",
-  "Pas encore cousu.": "Not sewn on yet.",
-  "{0} sait le faire.": "{0} can do it.",
-  "{0} cases de plus, celles qui sont dans le cuir.": "{0} more slots, the ones built into the leather.",
-  "Clic : ses réglages.": "Click: its settings.",
-  "Clic : la part de ton expérience qui va à ce que tu portes.": "Click: the share of your experience that goes to your equipped gear.",
-  "Clic : l'arrêter.": "Click: turn it off.",
-  "Clic : le remettre.": "Click: turn it back on.",
-  "Ton coffre est plein.": "Your chest is full.",
-  "Tu peux aussi glisser l'objet ici.{0}": "You can also drag the item here.{0}",
   "Prêt.": "Ready.",
-  "Clic : l'éteindre, pour garder tes batteries.": "Click: switch it off, to save your batteries.",
   "Éteint.": "Off.",
   "Déjà utilisé dans cet étage.": "Already used on this floor.",
   "Pas de batterie chargée.": "No charged battery.",
   "La foudre les charge : dehors à la Cité de l'Orage, en armure de cuivre, ou à la Bobine de Nova.": "Lightning charges them: outside in the Storm City, in copper armor, or at Nova's Coil.",
+  "{0} cases de plus, celles qui sont dans le cuir.": "{0} more slots, the ones built into the leather.",
+  "Ton coffre est plein.": "Your chest is full.",
+  "Tu peux aussi glisser l'objet ici.{0}": "You can also drag the item here.{0}",
+  "Pas encore cousu.": "Not sewn on yet.",
+  "{0} sait le faire.": "{0} can do it.",
+  "Casse d'un coup ce qui, dans ton sac, suit ces réglages : c'est entouré de rouge.": "Breaks everything in your bag that matches these settings, all at once: it's outlined in red.",
   "Il casse ce que tu ramasses par terre. Jamais ce qui a un bonus choisi, un cristal, ou que tu as jeté toi-même.": "It breaks what you pick up off the ground. Never anything with a chosen bonus or a crystal, or that you dropped yourself.",
+  "Broyer {0} objet{1} du sac": "Crush {0} item{1?s} from the bag",
+  "En marche": "Running",
+  "L'éteindre garde tes batteries.": "Turning it off saves your batteries.",
+  "Il te faut d'abord : {0}, chez Gunnar": "You need this first: {0}, at Gunnar's",
   "Broyé": "Crushed",
   "Gardé": "Kept",
   "Broyés": "Crushed",
   "Gardés": "Kept",
   "Ce qui vaut mieux que ce que tu portes n'est pas broyé.": "Anything better than your equipped gear is not crushed.",
-  "Casse d'un coup ce qui, dans ton sac, suit ces réglages : c'est entouré de rouge.": "Breaks everything in your bag that matches these settings, all at once: it's outlined in red.",
-  "En marche": "Running",
-  "Sous le niveau": "Below level",
   "Raretés": "Rarities",
+  "Sous le niveau": "Below level",
   "Genres": "Types",
   "Garder les meilleurs": "Keep the best",
-  "Broyer {0} objet{1} du sac": "Crush {0} item{1?s} from the bag",
   "Part pour ton matériel": "Share for your gear",
   "Pour toi": "For you",
   
   "{0} cases": "{0} slots",
   "Niv. {0} {1}": "Lv. {0} {1}",
   "Il te faut d'abord un sac à dos.": "You need a backpack first.",
-  "Il te faut d'abord : {0}, chez Gunnar": "You need this first: {0}, at Gunnar's",
   "Cases": "Slots",
   "Basile, le lézard du bassin, en a un vieux. Il a surtout la tête ailleurs, en ce moment.": "Basile, the lizard by the pond, has an old one. Trouble is, his mind is elsewhere right now.",
   "Il manque une pièce. Va voir Gunnar.": "A part is missing. Go see Gunnar.",
@@ -121837,7 +121840,7 @@ import { WEAPONS } from './data/weapons.js';
 import { RARITIES, rarityOf } from './data/rarities.js';
 import { ELEMENTS, MANA, ZONES, estJet, manaCost, manaJet } from './data/magic.js';
 import { QUIVERS, QUIVER_RANKS, BAGS, quiverStep, quiverSprite, bagSay, bagVal, CRAFT, CHALLENGE, SOURCE, sourcePrice, FUSION } from './data/services.js';
-import { bagRank, wornBag, oldRank, wearBag, raiseBag, ammoMax, ammoMaxWith, sourceLevel, sourceBonus, deepenSource, challengeBest, challengePaid } from './outfit.js';
+import { bagRank, wornBag, wornBags, aDeux, oldRank, wearBag, raiseBag, ammoMax, ammoMaxWith, sourceLevel, sourceBonus, deepenSource, challengeBest, challengePaid } from './outfit.js';
 import { ammoIconHTML, iconHTML, traits } from './fiche.js';
 import { spellInfo } from './magic.js';
 import { spellIcon, gestureIcon } from './spellIcons.js';
@@ -121872,9 +121875,9 @@ const quiver = {
     return Object.entries(QUIVERS).map(([k, q]) => {
       const on = wornBag(k), old = oldRank(k), tout = (r, t) => q.ammo.map((id) => `${AMMO[id].short ?? AMMO[id].name} ${r === null ? ammoMax(id) : ammoMaxWith(id, r, t)}`).join(', ');
       const un = ([t, T]) => {
-        const r = bagRank(t), has = r >= 0, gift = !has && old >= 0, see = has ? r : Math.max(0, old), up = has && r < top, price = has ? (up ? quiverStep(r + 1) : 0) : gift ? 0 : quiverStep(0), non = W.manque({ gold: price }), porte = t === on;
+        const r = bagRank(t), has = r >= 0, gift = !has && old >= 0, see = has ? r : Math.max(0, old), up = has && r < top, price = has ? (up ? quiverStep(r + 1) : 0) : gift ? 0 : quiverStep(0), non = W.manque({ gold: price }), porte = wornBags(k).includes(t);
         const cran = (i) => `${ammoMaxWith(T.main ?? q.ammo[0], i, t)} ${T.unit ?? q.unit}${QUIVER_RANKS[i].spare ? `, ${pc(QUIVER_RANKS[i].spare)} de tirs gratuits` : ''}`;
-        const dit = `<p>${bagSay(t, see)}</p><p><span style="color:${RARITIES[see].color}">${RARITIES[see].name}</span> : ${cran(see)}</p>${up ? `<p><span style="color:${RARITIES[r + 1].color}">${RARITIES[r + 1].name}</span> : ${cran(r + 1)}${bagVal(t, r + 1) === bagVal(t, r) ? '' : `, ${bagVal(t, r)} ${pico('droite')} ${bagVal(t, r + 1)}`}</p>` : ''}<small>${tout(see, t)}</small>${has && !porte ? '<p class="oui">Clique l\'image pour le porter.</p>' : ''}`;
+        const dit = `<p>${bagSay(t, see)}</p><p><span style="color:${RARITIES[see].color}">${RARITIES[see].name}</span> : ${cran(see)}</p>${up ? `<p><span style="color:${RARITIES[r + 1].color}">${RARITIES[r + 1].name}</span> : ${cran(r + 1)}${bagVal(t, r + 1) === bagVal(t, r) ? '' : `, ${bagVal(t, r)} ${pico('droite')} ${bagVal(t, r + 1)}`}</p>` : ''}<small>${tout(see, t)}</small>${has && !porte ? '<p class="oui">Clique l\'image pour le porter.</p>' : ''}${aDeux(k) ? '<small>Ton sac à dos en tient deux : leurs deux effets comptent.</small>' : ''}`;
         const img = `<img src="${spriteURL(quiverSprite(t, see))}" alt="">`;
         return `<article class="fg-sac${porte ? ' on' : ''}${has ? '' : ' neuf'}" data-sac="${t}" style="--rar:${RARITIES[see].color}" ${bulle(dit, T.name)}>
           ${has && !porte ? `<button type="button" class="cell filled" data-do="${t}" data-mode="wear" aria-label="Porter : ${T.name}">${img}</button>` : `<div class="cell">${img}${porte ? `<span class="fg-signe">${pico('oui')}</span>` : ''}</div>`}
@@ -136610,6 +136613,7 @@ const get = () => {
   return (S = {
     bags: Object.fromEntries(Object.keys(BAGS).map((t) => [t, whole((r.bags?.[t] ?? -1) + 1, QUIVER_RANKS.length) - 1])), 
     worn: Object.fromEntries(Object.keys(QUIVERS).map((k) => [k, BAGS[r.worn?.[k]]?.fam === k && r.bags?.[r.worn[k]] >= 0 ? r.worn[k] : null])),
+    second: Object.fromEntries(Object.keys(QUIVERS).map((k) => [k, BAGS[r.second?.[k]]?.fam === k && r.bags?.[r.second[k]] >= 0 && r.second[k] !== r.worn?.[k] ? r.second[k] : null])), 
     old: Object.fromEntries(Object.keys(QUIVERS).map((k) => [k, whole(((r.old ?? r.quivers)?.[k] ?? -1) + 1, QUIVER_RANKS.length) - 1])), 
     source: Object.fromEntries(Object.keys(SOURCE).map((k) => [k, whole(r.source?.[k], SOURCE[k].steps)])),
     best: whole(r.best, 1e6), paid: whole(r.paid, 99), 
@@ -136618,30 +136622,36 @@ const get = () => {
 const save = () => writeSave(KEY, S);
 
 
+let GRAND = 1, DEUX = 0; export const agrandit = (k, deux = 0) => { GRAND = k ?? 1; DEUX = deux; }; 
+export const aDeux = (k) => DEUX >= (k === 'armes' ? 2 : 1);
+export const wornBags = (k) => { const s = get(); return [s.worn[k], aDeux(k) ? s.second[k] : null].filter(Boolean); }; 
 export const bagRank = (t) => get().bags[t];
 export const wornBag = (k) => get().worn[k];
 export const oldRank = (k) => get().old[k];
-export const quiverRank = (k) => (wornBag(k) ? bagRank(wornBag(k)) : oldRank(k));
-export const wearBag = (t) => { if (bagRank(t) < 0) return false; get().worn[BAGS[t].fam] = t; save(); return true; };
+export const quiverRank = (k) => (wornBag(k) ? Math.max(...wornBags(k).map(bagRank)) : oldRank(k));
+function porte(t) { 
+  const s = get(), k = BAGS[t].fam; if (wornBags(k).includes(t)) return; if (!aDeux(k) || !s.worn[k]) { s.worn[k] = t; if (s.second[k] === t) s.second[k] = null; } else { if (s.second[k]) s.worn[k] = s.second[k]; s.second[k] = t; }
+}
+export const wearBag = (t) => { if (bagRank(t) < 0) return false; porte(t); save(); return true; };
+export function retireBag(t) { const s = get(), k = BAGS[t].fam, L = wornBags(k); if (L.length < 2 || !L.includes(t)) return false; s.worn[k] = L.find((x) => x !== t); s.second[k] = null; save(); return true; } 
 export function raiseBag(t) { 
   const s = get(), k = BAGS[t].fam;
   if (s.bags[t] < 0) { s.bags[t] = Math.max(0, s.old[k]); s.old[k] = -1; } else s.bags[t] = Math.min(QUIVER_RANKS.length - 1, s.bags[t] + 1);
-  s.worn[k] = t; save();
+  porte(t); save();
 }
 
-export function bagFx(id) {
-  const t = QUIVER_OF[id] && wornBag(QUIVER_OF[id]); if (!t) return null;
+export function bagFx(id, t) {
+  if (!QUIVER_OF[id] || BAGS[t]?.fam !== QUIVER_OF[id] || !wornBags(QUIVER_OF[id]).includes(t)) return null;
   const T = BAGS[t], i = bagRank(t); return { type: t, rank: i, v: T.v[i], r: T.r?.[i] ?? 0, n: T.n ?? 0 };
 }
-let GRAND = 1; export const agrandit = (k) => { GRAND = k ?? 1; }; 
 export const ammoMaxWith = (id, r, t = null) => Math.ceil(AMMO[id].max * GRAND * (r < 0 ? 1 : QUIVER_RANKS[r].mult * (BAGS[t]?.cap ?? 1)));
 
-export const ammoMax = (id) => { const k = QUIVER_OF[id]; return !AMMO[id] ? Infinity : k ? ammoMaxWith(id, quiverRank(k), wornBag(k)) : AMMO[id].max; };
+export const ammoMax = (id) => { const k = QUIVER_OF[id]; return !AMMO[id] ? Infinity : k ? ammoMaxWith(id, quiverRank(k), wornBags(k).find((t) => BAGS[t].cap)) : AMMO[id].max; }; 
 
 export const sparedShot = (id) => { const r = QUIVER_OF[id] ? quiverRank(QUIVER_OF[id]) : -1; return r >= 0 && Math.random() < QUIVER_RANKS[r].spare; };
 
-export function magOf(gun) { const B = bagFx(gun.ammo); return (gun.magSize ?? 0) + (B?.type !== 'tambour' || !gun.magSize ? 0 : gun.burst ? gun.burst * Math.min(2, B.v) : B.v); }
-export const reloadMult = (gun) => { const B = bagFx(gun.ammo); return B?.type === 'ressort' ? B.v : 1; };
+export function magOf(gun) { const B = bagFx(gun.ammo, 'tambour'); return (gun.magSize ?? 0) + (!B || !gun.magSize ? 0 : gun.burst ? gun.burst * Math.min(2, B.v) : B.v); }
+export const reloadMult = (gun) => bagFx(gun.ammo, 'ressort')?.v ?? 1;
 
 export const sourceLevel = (k) => get().source[k];
 export const sourceBonus = (k) => get().source[k] * SOURCE[k].step;
@@ -150333,7 +150343,7 @@ export class Projectile {
 
   recoverable() {
     if (this.twin || this.rope || this.thread || AMMO[this.ammoId]?.noRecover) return false; 
-    const B = bagFx(this.ammoId); return Math.random() < Math.max(this.w.recoverChance ?? 0, B?.type === 'chasseur' ? B.v : 0);
+    return Math.random() < Math.max(this.w.recoverChance ?? 0, bagFx(this.ammoId, 'chasseur')?.v ?? 0);
   }
 
   
@@ -151561,6 +151571,7 @@ export function revient(g) { if (!g.settings.tait) return; g.settings.tait = fal
 
 
 
+
 import * as THREE from 'three';
 import { AMMO } from './data/items.js';
 import { PILLAGE, REACT } from './data/services.js';
@@ -151598,16 +151609,19 @@ export class QuiverFx {
   
   
   fire(p, w) {
-    const out = { w, mult: 1 }, B = bagFx(w.ammo), g = this.g; if (!B || p !== g.player) return out;
-    if (B.type === 'trempe' && w.ammo === 'fleche' && ++this.shots >= B.v) {
+    const out = { w, mult: 1 }, g = this.g, F = (t) => bagFx(w.ammo, t); if (p !== g.player) return out; let B;
+    if ((B = F('trempe')) && w.ammo === 'fleche' && ++this.shots >= B.v) {
       this.shots = 0; const id = any(SOAKED); out.w = { ...w, ammo: id };
       g.effects.floater(`Trempée : ${AMMO[id].short.toLowerCase()}`, p.pos, AMMO[id].color);
-    } else if (B.type === 'dernier' && p.quiverTypes().reduce((s, id) => s + (p.ammo[id] ?? 0), 0) < B.n) { 
+    }
+    if ((B = F('dernier')) && p.quiverTypes().reduce((s, id) => s + (p.ammo[id] ?? 0), 0) < B.n) { 
       out.mult = 1 + B.v; out.gold = true;
-    } else if (B.type === 'derniere' && w.magSize && w.mag === 0) { 
+    }
+    if ((B = F('derniere')) && w.magSize && w.mag === 0) { 
       out.boom = { r: B.r, dmg: w.damage * (w.pellets ? w.pellets * 0.4 : 1) * B.v * Math.sqrt(w.magSize) };
-    } else if (B.type === 'corde') out.rope = B.v;
-    else if (B.type === 'fils' && w.thrown) out.thread = B.v;
+    }
+    if ((B = F('corde'))) out.rope = B.v;
+    if ((B = F('fils')) && w.thrown) out.thread = B.v;
     return out;
   }
   arm(pr, out, first) {
@@ -151634,7 +151648,7 @@ export class QuiverFx {
   
   
   react(e, fx, pr) {
-    const B = bagFx(pr.ammoId), g = this.g; if (B?.type !== 'alchimiste') return false;
+    const B = bagFx(pr.ammoId, 'alchimiste'), g = this.g; if (!B) return false;
     const web = () => g.webs.find((w) => !w.done && w.t > 0 && w.members.includes(e)), dmg = pr.w.damage * B.v, at = e.pos.clone();
     const pair = (a, b) => (fx.type === a && e[b]) || (fx.type === b && e[a]), clear = (...l) => l.forEach((k) => { e[k] = null; });
     const say = (t, c) => g.effects.floater(t, at.clone().setY(at.y + 0.8), c, true);
@@ -151689,20 +151703,21 @@ export class QuiverFx {
   }
 
   
-  magnet(id) { const B = bagFx(id), p = this.g.player; return B?.type === 'chasseur' && id === 'fleche' && !this.g.range.on && p.alive && (p.ammo[id] ?? 0) < ammoMax(id) ? B.r : 0; }
+  magnet(id) { const B = bagFx(id, 'chasseur'), p = this.g.player; return B && id === 'fleche' && !this.g.range.on && p.alive && (p.ammo[id] ?? 0) < ammoMax(id) ? B.r : 0; }
 
   
-  onRoll() { const bow = this.g.player.equipment.ranged, B = bow && bagFx(bow.ammo); if (B?.type === 'hanche') this.quick = B.v; }
-  drawStart(bow) { return this.quick > 0 && bagFx(bow.ammo)?.type === 'hanche' ? bow.chargeTime ?? 0 : 0; }
+  onRoll() { const bow = this.g.player.equipment.ranged, B = bow && bagFx(bow.ammo, 'hanche'); if (B) this.quick = B.v; }
+  drawStart(bow) { return this.quick > 0 && bagFx(bow.ammo, 'hanche') ? bow.chargeTime ?? 0 : 0; }
   drawn() { if (this.quick > 0) { this.quick--; this.g.effects.sparks(this.g.player.pos.clone().setY(this.g.player.pos.y + 0.8), 0xfff0b0, 6); } }
 
   
   onKill(e) {
-    const g = this.g, p = g.player, gun = p.equipment.ranged, B = gun && bagFx(gun.ammo), C = g.hitCtx; if (!B || e.leurre) return;
-    if (B.type === 'ressort' && C?.weapon === gun.id && C.method !== 'effet' && p.loadedAmmo(gun)) {
+    const g = this.g, p = g.player, gun = p.equipment.ranged, C = g.hitCtx; if (!gun || e.leurre) return;
+    if (bagFx(gun.ammo, 'ressort') && C?.weapon === gun.id && C.method !== 'effet' && p.loadedAmmo(gun)) {
       const n = Math.min(magOf(gun) - (gun.mag ?? 0), p.ammo[gun.ammo] ?? 0); if (n <= 0) return;
       gun.mag += n; p.ammo[gun.ammo] -= n; p.reloadT = -1; g.effects.floater('Clac ! Rechargée', p.pos, '#d8e4ee', true); g.bruits?.joue('armes/arbalete_arme', null, { v: 0.8, r: 1.15 });
-    } else if (B.type === 'pillard' && PILLAGE[gun.ammo] && Math.random() < B.v) {
+    }
+    const B = bagFx(gun.ammo, 'pillard'); if (B && PILLAGE[gun.ammo] && Math.random() < B.v) {
       const [a, b] = PILLAGE[gun.ammo];
       g.pickups.push(new AmmoPickup(g, g.findLootSpot(e.pos, Math.random() * Math.PI * 2), gun.ammo, a + Math.floor(Math.random() * (b - a + 1)), { from: e.pos.clone().setY(e.pos.y + 0.5) }));
     }
@@ -156409,7 +156424,7 @@ export class Sac {
   plus() { return this.s.eu ? SAC.cases + SAC.rangCases * this.s.r.place : 0; }
   
   fourreau(id) { return !!QUIVER_OF[id]; }
-  carquois() { agrandit(SAC.carquois[this.rang('carquois')]); } 
+  carquois() { agrandit(SAC.carquois[this.rang('carquois')], this.rang('carquois')); } 
   compte() { return this.s.eu ? 1 + Object.values(this.s.r).reduce((a, b) => a + b, 0) : 0; }
 
   recoit() {
@@ -156467,35 +156482,47 @@ export function surLeDos(inv) {
   el.onclick = () => { const b = S?.eu && document.querySelector('#sacbande .sb-tete'); if (b) { b.classList.remove('struck'); void b.offsetWidth; b.classList.add('struck'); } };
 }
 
+
+
+
+const ORDRE = ['place', 'carquois', 'broyeur', 'partage', 'aimant', 'mana', 'pochette', 'trios', 'telecoffre', 'defib'];
+const valeur = (id, S, g) => { const r = S.rang(id), A = AMELIORATIONS[id], non = pico('non'); 
+  if (!r) return pico('cadenas'); if (['broyeur', 'aimant'].includes(id) && !S.actif(id)) return non;
+  return { place: () => `+${SAC.rangCases * r}`, carquois: () => '2 ×', broyeur: () => `&lt; ${S.s.broie.niveau}`, partage: () => `${Math.round(S.s.part * 100)} %`, aimant: () => `${SAC.portee[r]} m`, mana: () => `+${SAC.mana[r]}`, pochette: () => `+${SAC.poche}`, trios: () => 'I II III',
+    telecoffre: () => `${g.town?.chest.length ?? 0}/${S.tele.place}`, defib: () => (S.defib.etat === 'coupe' ? non : `<img src="${resIcon('batterie_pleine')}" alt="">${S.defib.batteries}`) }[id]?.() ?? losanges(r, A.prix.length); };
+const DEFIB_DIT = { pret: '<span class="oui">Prêt.</span>', coupe: '<span class="non">Éteint.</span>', servi: '<span class="non">Déjà utilisé dans cet étage.</span>', vide: '<span class="non">Pas de batterie chargée.</span> La foudre les charge : dehors à la Cité de l\'Orage, en armure de cuivre, ou à la Bobine de Nova.' };
+const faits = (id, S, g, court = false) => { const r = S.rang(id), A = AMELIORATIONS[id]; if (!r) return dire(g, A.dit[0]); 
+  if (id === 'place') return `${S.plus()} cases de plus, celles qui sont dans le cuir.`; if (id === 'aimant') return dire(g, A.dit[r - 1]); let t = A.dit.slice(0, r).map((x) => dire(g, x)).join('<br>');
+  if (id === 'telecoffre') t += `<br>Tu peux aussi glisser l'objet ici.${!S.tele.place ? '<br><span class="non">Il te faut une maison, avec son coffre.</span>' : S.tele.plein ? '<br><span class="non">Ton coffre est plein.</span>' : ''}`; if (id === 'defib') t += `<br>${court ? DEFIB_DIT[S.defib.etat].split('</span>')[0] + '</span>' : DEFIB_DIT[S.defib.etat]}`; return t; };
+
 export function bande(inv) {
-  const g = inv.game, S = g.sac, el = document.getElementById('sacbande'); if (!el) return; el.classList.toggle('hidden', !S?.eu); if (!S?.eu) return;
-  const on = (id) => S.actif(id), x = inv.sacOuvert;
-  const bouton = (id, titre, val, dit) => (S.rang(id) ? `<button type="button" class="sb-un${on(id) ? ' on' : ''}${x === id ? ' ouvert' : ''}" data-sb="${id}" ${bulle(dit, titre)}><img src="${icone(id)}" alt=""><b>${on(id) ? val : pico('non')}</b></button>` : passif(id));
-  const passif = (id) => { const A = AMELIORATIONS[id], r = S.rang(id), n = A.prix.length; return `<span class="sb-un muet${r ? ' on' : ' pas'}" ${bulle(r ? dire(g, A.dit[r - 1]) : `<span class="non">Pas encore cousu.</span> ${CHEZ[A.chez]} sait le faire.`, A.nom)}><img src="${icone(id)}" alt="">${r && n > 1 ? losanges(r, n) : ''}</span>`; };
-  const R = S.s.broie, max = SAC.part[S.rang('partage')] * 100;
-  el.innerHTML = `<div class="sb-tete"><img class="sb-sac" src="${imageSac(S)}" alt="" ${bulle(`${S.plus()} cases de plus, celles qui sont dans le cuir.`, 'Sac à dos')}><div class="sb-boutons">${['place', 'carquois'].map(passif).join('')}${bouton('broyeur', 'Broyeur', `&lt; ${R.niveau}`, 'Clic : ses réglages.')}${bouton('partage', 'Matériel qui apprend', `${Math.round(S.s.part * 100)} %`, 'Clic : la part de ton expérience qui va à ce que tu portes.')}${bouton('aimant', 'Aimant', `${SAC.portee[S.rang('aimant')]} m`, on('aimant') ? 'Clic : l\'arrêter.' : 'Clic : le remettre.')}${['mana', 'pochette', 'trios'].map(passif).join('')}${S.tele.a ? tele(S.tele, g) : connu(g, 'telecoffre') ? passif('telecoffre') : ''}${S.defib.a ? defib(S.defib, g) : connu(g, 'defib') ? passif('defib') : ''}</div></div>`
-    + (x === 'broyeur' && S.rang('broyeur') ? reglesBroyeur(S, R) : x === 'partage' && S.rang('partage') ? reglesPart(S, max) : '');
-  el.onclick = (e) => { const b = e.target.closest('[data-sb],[data-sr]'); if (!b) return; if (b.dataset.sb) { const id = b.dataset.sb; if (id === 'aimant' || id === 'defib') { S.s.on[id] = !S.s.on[id]; S.save(); } else inv.sacOuvert = x === id ? null : id; } else regle(inv, S, b.dataset); inv.render(); if (b.dataset.sb) el.querySelector('.sb-regles')?.scrollIntoView({ block: 'nearest' }); };
+  const g = inv.game, S = g.sac, el = document.getElementById('sacbande'), P = el?.closest('.inv-bagp'); if (!el) return; el.classList.toggle('hidden', !S?.eu); if (!S?.eu) { el.innerHTML = ''; return; }
+  if (!inv.sacTaille) { inv.sacTaille = true; addEventListener('resize', () => { if (inv.isOpen && inv.tab === 'equip') inv.render(); }); }
+  const L = ORDRE.filter((id) => connu(g, id)), choix = inv.sacOuvert && L.includes(inv.sacOuvert) ? inv.sacOuvert : null, x = choix ?? ['broyeur', 'partage', 'aimant'].find((id) => S.rang(id)) ?? 'place';
+  const un = (id) => { const A = AMELIORATIONS[id], r = S.rang(id), e = id === 'defib' && r ? ` defib ${S.defib.etat}` : id === 'telecoffre' && r ? ` tele${S.tele.plein ? ' plein' : ''}` : '', on = r && (!['broyeur', 'aimant'].includes(id) || S.actif(id)) && !(id === 'defib' && S.defib.etat === 'coupe');
+    return `<button type="button" class="sb-un${r ? on ? ' on' : '' : ' pas'}${x === id ? ' ouvert' : ''}${e}" data-sb="${id}"${id === 'telecoffre' && r ? ' data-tele' : ''} ${bulle(r ? faits(id, S, g) : `<span class="non">Pas encore cousu.</span> ${CHEZ[A.chez]} sait le faire.`, A.nom)}><img src="${id === 'telecoffre' && r ? imageTele() : icone(id)}" alt=""><b>${valeur(id, S, g)}</b></button>`; };
+  el.innerHTML = `<div class="sb-tete"><img class="sb-sac" src="${imageSac(S)}" alt="" ${bulle(`${S.plus()} cases de plus, celles qui sont dans le cuir.`, 'Sac à dos')}><div class="sb-boutons" style="--n:${Math.ceil(L.length / 2)}">${L.map(un).join('')}</div></div>${fiche(x, S, g)}`;
+  if (!choix && P.clientHeight && P.scrollHeight > P.clientHeight + 1) { el.querySelector('.sb-fiche').remove(); el.querySelector('.ouvert')?.classList.remove('ouvert'); }
+  el.onclick = (e) => { const b = e.target.closest('[data-sb],[data-sr]'); if (!b) return; if (b.dataset.sb) inv.sacOuvert = choix === b.dataset.sb ? null : b.dataset.sb; else { inv.sacOuvert = x; regle(inv, S, b.dataset); } inv.render(); if (b.dataset.sb) el.querySelector('.sb-fiche')?.scrollIntoView({ block: 'nearest' }); };
   const T = el.querySelector('[data-tele]'); if (T) { 
     T.ondragover = (e) => { if (inv.drag?.from === 'bag' && inv.drag.item) { e.preventDefault(); T.classList.add('over'); } }; T.ondragleave = () => T.classList.remove('over'); T.ondrop = (e) => { e.preventDefault(); if (inv.drag?.item) inv.envoie(inv.drag.item); };
   }
 }
 
-const tele = (T, g) => `<span class="sb-un on tele${T.plein ? ' plein' : ''}" data-tele ${bulle(`${dire(g, AMELIORATIONS.telecoffre.dit[0])}<br>Tu peux aussi glisser l'objet ici.${!T.place ? '<br><span class="non">Il te faut une maison, avec son coffre.</span>' : T.plein ? '<br><span class="non">Ton coffre est plein.</span>' : ''}`, 'Télé-coffre')}><img src="${imageTele()}" alt=""><b>${g.town?.chest.length ?? 0}/${T.place}</b></span>`;
-
-const DEFIB_DIT = { pret: '<span class="oui">Prêt.</span> Clic : l\'éteindre, pour garder tes batteries.', coupe: '<span class="non">Éteint.</span> Clic : le remettre.', servi: '<span class="non">Déjà utilisé dans cet étage.</span>', vide: '<span class="non">Pas de batterie chargée.</span> La foudre les charge : dehors à la Cité de l\'Orage, en armure de cuivre, ou à la Bobine de Nova.' };
-const defib = (F, g) => { const e = F.etat; return `<button type="button" class="sb-un defib ${e}${e === 'coupe' ? '' : ' on'}" data-sb="defib" ${bulle(`${dire(g, AMELIORATIONS.defib.dit[0])}<br>${DEFIB_DIT[e]}`, 'Défibrillateur')}><img src="${icone('defib')}" alt=""><b>${e === 'coupe' ? pico('non') : `<img src="${resIcon('batterie_pleine')}" alt="">${F.batteries}`}</b></button>`; };
+function fiche(id, S, g) {
+  const A = AMELIORATIONS[id], r = S.rang(id), n = A.prix.length, prix = A.prix[r], reglee = r && (id === 'broyeur' || id === 'partage'), c = id === 'broyeur' && r ? S.broyeur.cibles().length : 0;
+  const droite = !r ? '' : id === 'broyeur' ? `<button type="button" class="act sb-tout" data-sr="tout:1"${c ? '' : ' disabled'} ${bulle('Casse d\'un coup ce qui, dans ton sac, suit ces réglages : c\'est entouré de rouge.')}>Broyer ${c} objet${c > 1 ? 's' : ''} du sac</button><small>En marche</small>${bascule('marche:broyeur', S.s.on.broyeur, 'Il casse ce que tu ramasses par terre. Jamais ce qui a un bonus choisi, un cristal, ou que tu as jeté toi-même.')}` : id === 'aimant' || id === 'defib' ? '<small>En marche</small>' + bascule(`marche:${id}`, S.s.on[id], id === 'defib' ? 'L\'éteindre garde tes batteries.' : '') : '';
+  const suite = r >= n ? '' : `<div class="sb-suite">${r ? `${pico('haut')}<span>${dire(g, A.dit[r])}</span>` : `<span>${A.avec && !S.rang(A.avec) ? `Il te faut d'abord : ${AMELIORATIONS[A.avec].nom.toLowerCase()}, chez Gunnar` : `${CHEZ[A.chez]} sait le faire.`}</span>`}<b ${bulle(`${CHEZ[A.chez]} sait le faire.`)}>${pico('piece')}${prix.toLocaleString(document.documentElement.lang || 'fr')}</b></div>`;
+  return `<div class="sb-fiche"><div class="sb-nom"><img src="${icone(id)}" alt=""><b>${A.nom}</b>${n > 1 ? losanges(r, n) : ''}<span class="sb-droite">${droite}</span></div>${reglee ? (id === 'broyeur' ? reglesBroyeur(S, S.s.broie) : reglesPart(S, SAC.part[r] * 100)) : `<p>${faits(id, S, g, true)}</p>`}${suite}</div>`;
+}
 const bascule = (sr, on, dit = '') => `<button type="button" class="otog${on ? ' on' : ''}" data-sr="${sr}" ${dit ? bulle(dit) : ''}>${on ? 'Oui' : 'Non'}</button>`;
 function reglesBroyeur(S, R) {
-  const n = S.broyeur.cibles().length;
-  return `<div class="sb-regles"><div class="sb-l"><b>En marche</b>${bascule('marche:broyeur', S.s.on.broyeur, 'Il casse ce que tu ramasses par terre. Jamais ce qui a un bonus choisi, un cristal, ou que tu as jeté toi-même.')}</div>
+  return `<div class="sb-regles"><div class="sb-l"><b>Raretés</b><span class="sb-raretes">${RARITIES.map((r) => `<button type="button" class="${R.raretes.includes(r.id) ? 'on' : ''}" style="--c:${r.color}" data-sr="rarete:${r.id}" ${bulle(R.raretes.includes(r.id) ? '<span class="non">Broyé</span>' : '<span class="oui">Gardé</span>', r.name)}>${R.raretes.includes(r.id) ? pico('non') : ''}</button>`).join('')}</span></div>
     <div class="sb-l"><b>Sous le niveau</b><span class="ochoice"><button type="button" class="oarr" data-sr="niveau:-1">−</button><span>${R.niveau}</span><button type="button" class="oarr" data-sr="niveau:1">+</button></span></div>
-    <div class="sb-l"><b>Raretés</b><span class="sb-raretes">${RARITIES.map((r) => `<button type="button" class="${R.raretes.includes(r.id) ? 'on' : ''}" style="--c:${r.color}" data-sr="rarete:${r.id}" ${bulle(R.raretes.includes(r.id) ? '<span class="non">Broyé</span>' : '<span class="oui">Gardé</span>', r.name)}>${R.raretes.includes(r.id) ? pico('non') : ''}</button>`).join('')}</span></div>
     <div class="sb-l"><b>Genres</b><span class="sb-genres">${Object.entries(GENRES).map(([k, [i, nom]]) => `<button type="button" class="${R.genres.includes(k) ? 'on' : ''}" data-sr="genre:${k}" ${bulle(R.genres.includes(k) ? '<span class="non">Broyés</span>' : '<span class="oui">Gardés</span>', nom)}>${pico(i)}</button>`).join('')}</span></div>
-    <div class="sb-l"><b>Garder les meilleurs</b>${bascule('mieux:1', R.mieux, 'Ce qui vaut mieux que ce que tu portes n\'est pas broyé.')}</div>
-    <button type="button" class="act sb-tout" data-sr="tout:1"${n ? '' : ' disabled'} ${bulle('Casse d\'un coup ce qui, dans ton sac, suit ces réglages : c\'est entouré de rouge.')}>Broyer ${n} objet${n > 1 ? 's' : ''} du sac</button></div>`;
+    <div class="sb-l"><b>Garder les meilleurs</b>${bascule('mieux:1', R.mieux, 'Ce qui vaut mieux que ce que tu portes n\'est pas broyé.')}</div></div>`;
 }
-const reglesPart = (S, max) => `<div class="sb-regles"><div class="sb-l"><b>Part pour ton matériel</b><span class="ochoice"><button type="button" class="oarr" data-sr="part:-5">−</button><span>${Math.round(S.s.part * 100)} %</span><button type="button" class="oarr" data-sr="part:5"${S.s.part * 100 >= max ? ' disabled' : ''}>+</button></span></div>
+const reglesPart = (S, max) => `<div class="sb-regles une"><div class="sb-l"><b>Part pour ton matériel</b><span class="ochoice"><button type="button" class="oarr" data-sr="part:-5">−</button><span>${Math.round(S.s.part * 100)} %</span><button type="button" class="oarr" data-sr="part:5"${S.s.part * 100 >= max ? ' disabled' : ''}>+</button></span></div>
   <div class="sb-l"><b>Pour toi</b><span class="sb-toi">${100 - Math.round(S.s.part * 100)} %</span></div></div>`;
 
 function regle(inv, S, d) {
@@ -156519,7 +156546,7 @@ const fl = pico('droite'), deux = (a, b) => (b === undefined ? `${a}` : `${a} ${
 
 const NOMBRE = {
   place: (r, m, g) => { const n = g.player.bagMax(); return deux(`${n} cases`, m ? n + SAC.rangCases : undefined); },
-  carquois: (r) => ['fleche', 'chargeur'].map((i, k) => `<span class="${k < r ? 'eu' : k === r ? 'la' : 'non'}">${pico(i)}</span>`).join(' '),
+  carquois: (r) => '2 × ' + ['fleche', 'chargeur'].map((i, k) => `<span class="${k < r ? 'eu' : k === r ? 'la' : 'non'}">${pico(i)}</span>`).join(' '),
   aimant: (r, m) => (r ? deux(`${SAC.portee[r]} m`, m ? `${SAC.portee[r + 1]} m` : undefined) : `${SAC.portee[1]} m`),
   mana: (r, m) => (r ? deux(`+${SAC.mana[r]}`, m ? `+${SAC.mana[r + 1]}` : undefined) : `+${SAC.mana[1]}`) + ` ${pico('sangmana')}`,
   partage: (r, m) => (r ? deux(`${SAC.part[r] * 100} %`, m ? `${SAC.part[r + 1] * 100} %` : undefined) : `${SAC.part[1] * 100} %`) + ` ${pico('etoile')}`,
@@ -190480,7 +190507,7 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
  
 #forgepanel .fg-body.fg-body[data-tab="ammo"] { align-items: stretch; } #forgepanel .fg-body.fg-body:is([data-tab="ammo"], [data-tab="craft"]) .fg-table.fg-table { align-self: stretch; grid-template-rows: auto; grid-auto-rows: 1fr; align-items: stretch; } #forgepanel .fg-body.fg-body .fg-table > .fg-sorte { align-self: center; }
 #forgepanel .fg-body.fg-body[data-tab="craft"] { display: flex; flex-direction: column; } #forgepanel .fg-body.fg-body[data-tab="craft"] .fg-table { flex: 1 0 auto; max-width: none; } #forgepanel .fg-body.fg-body[data-tab="craft"] .fg-mun { padding-block: 6px; }
-#forgepanel .fg-body.fg-body[data-tab="quiver"] { align-items: start; } #forgepanel .fg-body.fg-body[data-tab="quiver"] .fg-sac { box-sizing: border-box; height: max(66px, calc((100vh - 300px) / 5)); max-height: 96px; padding-block: 4px; } #forgepanel .fg-body.fg-body[data-tab="ammo"] .fg-table.fg-table { row-gap: 8px; } #forgepanel .fg-body.fg-body[data-tab="ammo"] .fg-mun { padding-block: 6px; }
+#forgepanel .fg-body.fg-body[data-tab="quiver"] { align-items: start; } #forgepanel .fg-body.fg-body[data-tab="quiver"] .fg-sac { box-sizing: border-box; height: max(66px, calc((100vh - 318px) / 5)); max-height: 90px; padding-block: 4px; } #forgepanel .fg-body.fg-body[data-tab="ammo"] .fg-table.fg-table { row-gap: 8px; } #forgepanel .fg-body.fg-body[data-tab="ammo"] .fg-mun { padding-block: 6px; }
 #forgepanel .fg-body.fg-body[data-tab="book"]:has(> .fg-rien) { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); } #forgepanel .fg-body.fg-body[data-tab="book"] > .fg-rien { order: -1; padding: 4px 0 0; } #forgepanel .fg-body.fg-body[data-tab="book"]:has(> .fg-rien) .cell.lost { font-size: 48px; }
 #forgepanel .fg-body.fg-body .rv-lui:has(.fg-rien) { display: flex; flex-direction: column; } #forgepanel .fg-body.fg-body .rv-lui > .fg-rien, #forgepanel .rq-sans > .fg-rien { margin: auto; padding: 10px; font-size: 32px; } #forgepanel .fg-body.fg-body .rv-lui > .fg-rien .sty, #forgepanel .rq-sans > .fg-rien .sty { --sty: 256px; display: block; margin: 0 auto 28px; } #forgepanel .fg-body.fg-body > .fg-rayon:is(.paliers, .outils, .reliques) { flex: 1 0 auto; grid-auto-rows: 1fr; }
 #forgepanel .fg-body.fg-body .paliers .fg-card { justify-content: space-evenly; } #forgepanel .fg-body.fg-body .outils .fg-card > .cell { flex: 1 1 0; width: 100%; height: auto; min-height: 150px; } #forgepanel .fg-body.fg-body .outils .fg-card > .cell > img { width: 128px; height: 128px; max-width: none; } #forgepanel .fg-body.fg-body .paliers .fg-card > .cell { width: 160px; height: 160px; } #forgepanel .fg-body.fg-body .paliers .cell .sty { --sty: 144px; }
@@ -190870,7 +190897,7 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
 
  
  
-#inventory .inv-page { flex: 1; align-self: center; width: min(1560px, 100%); min-height: 0; display: grid; gap: 16px; }
+#inventory .inv-page { flex: 1; align-self: center; width: min(1560px, 100%); min-height: 0; max-height: 1010px; margin-block: auto; display: grid; gap: 16px; }
 #inventory .inv-page[data-page="equip"] { grid-template: minmax(0, 1fr) / max-content minmax(480px, 1fr); }
 #inventory .inv-page[data-page="perso"] { grid-template: minmax(0, 1fr) / repeat(3, minmax(0, 1fr)); }
 #inventory .inv-page[data-page="perso"] .inv-panel { align-self: stretch; }
@@ -190920,10 +190947,10 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
 #inventory .inv-char { display: flex; flex-direction: column; }
  
 #inventory .perso { --cq: 88px; position: relative; z-index: 1; flex: 1; min-height: 402px; display: flex; align-items: center; margin: 0 0 10px; }
-#carquois { flex: none; display: grid; gap: 22px; padding-right: 10px; } #carquois .cq { position: relative; } #inventory #carquois .cq-sac { width: var(--cq); height: var(--cq); cursor: help; outline: none; } #inventory #carquois .cq-sac img { height: 88%; }
+#carquois { flex: none; display: grid; gap: 22px; padding-right: 10px; } #carquois .cq { position: relative; } #inventory #carquois .cq-sac { width: var(--cq); height: var(--cq); cursor: help; outline: none; } #inventory #carquois .cq-sac img { height: 88%; } #inventory #carquois .cq-sac.deux img { height: 66%; transform: translate(-22%, -12%); } #inventory #carquois .cq-sac.deux img + img { transform: translate(24%, 14%); }
 #carquois .cq:not(.main, .ouvert) .cq-sac img { filter: saturate(.55) brightness(.75); } #carquois .cq.ouvert .cq-sac { filter: brightness(1.25); } #carquois .cq.main .cq-sac::before, #carquois .cell.charge::before { content: ''; position: absolute; inset: calc(var(--p) * -1); background: linear-gradient(0deg, var(--gold) 0 var(--p), color-mix(in srgb, var(--gold) 45%, transparent) var(--p), transparent 75%) !important; }
 #carquois .cq-tiroir { display: none; position: absolute; right: 100%; top: 50%; transform: translateY(-50%); padding-right: 8px; z-index: 5; } #carquois .ouvert .cq-tiroir { display: block; }
-#carquois .cq-boite { --cell: 64px; padding: 4px 8px 8px; border: calc(var(--p) * 4) solid transparent; border-image: var(--k-tip) calc(var(--pn) * 4) fill / calc(var(--p) * 4) / 0 stretch; filter: drop-shadow(0 4px 0 #000a); } #carquois .cq-boite b { display: block; font: 24px/1.1 'KenHigh', monospace; color: #ffd66a; } #carquois .cq-boite p { margin: 2px 0 10px; font: 16px/1.25 'KenMini', monospace; color: #b8a78c; } #carquois .cq-rang { display: flex; gap: 4px; } #inventory #carquois .cq-rang .count { font-size: 16px; right: 1px; }
+#carquois .cq-boite { --cell: 64px; padding: 4px 8px 8px; border: calc(var(--p) * 4) solid transparent; border-image: var(--k-tip) calc(var(--pn) * 4) fill / calc(var(--p) * 4) / 0 stretch; filter: drop-shadow(0 4px 0 #000a); } #carquois .cq-boite b { display: block; font: 24px/1.1 'KenHigh', monospace; color: #ffd66a; } #carquois .cq-boite p { margin: 2px 0 10px; font: 16px/1.25 'KenMini', monospace; color: #b8a78c; } #carquois .cq-rang { display: flex; gap: 4px; } #inventory #carquois .cq-boite p + b { margin-top: -4px; } #inventory #carquois .quiver { margin-top: 12px; } #inventory #carquois .cq-rang .count { font-size: 16px; right: 1px; }
 #carquois .cell img.ghost { height: 62%; filter: grayscale(1) brightness(.34) contrast(1.15); opacity: .8; }
 #inventory .doll { position: relative; flex: 1; align-self: stretch; display: grid; justify-content: center; align-content: center; gap: 10px 62px; padding: 4px 0;
   grid-template-columns: repeat(3, 96px); grid-template-areas: ". casque ." "melee plastron ranged" "gants jambieres ammo" ". bottes ."; }
@@ -191122,7 +191149,7 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
 @media (min-width: 1400px) and (min-height: 880px) { #herosheet { gap: 16px; } #artisheet { gap: 30px; } }
 @media (min-width: 1400px) and (min-height: 880px) { #inventory.seul { --larg: min(1150px, 100%); } #inventory.seul .inv-page { flex-basis: 708px; gap: 16px; } #inventory.seul .inv-page[data-page="settings"] { grid-template-columns: 290px minmax(0, 1fr); } #inventory.seul #invclose { right: 52px; top: 40px; } }
 @media (min-width: 1800px) and (min-height: 1040px) {  
-  #inventory .inv-page[data-page="settings"] { --p: 2px; zoom: 1.5; width: min(1040px, 100%); gap: 16px; grid-template-columns: 230px minmax(0, 1fr); } #inventory .inv-page[data-page="settings"] .inv-panel { padding: 10px 14px 12px; }
+  #inventory .inv-page[data-page="settings"] { --p: 2px; zoom: 1.5; max-height: 673px; width: min(1040px, 100%); gap: 16px; grid-template-columns: 230px minmax(0, 1fr); } #inventory .inv-page[data-page="settings"] .inv-panel { padding: 10px 14px 12px; }
   #inventory.seul { --larg: min(1084px, 100%); } #inventory.seul .inv-page { flex-basis: 648px; } #inventory.seul .inv-page[data-page="settings"] { width: var(--larg); grid-template-columns: 260px minmax(0, 1fr); } #inventory.seul .inv-top { zoom: 1.5; --p: 2px; } #inventory.seul #invclose { right: 40px; top: 26px; }
 }
  
@@ -191574,34 +191601,41 @@ body:has(#pause:not(.hidden)) #cineskip { visibility: hidden; }
 
  
  
+@media (min-width: 761px) { #inventory:not(.sacados) #bag { --cell: min(136px, calc((100vw - var(--reste, 840px)) / 4), calc((100vh - 400px) / 4)); } #inventory:not(.sacados) #bagdrop { max-height: 150px; } } @media (min-width: 761px) and (max-width: 1150px) { #inventory:not(.sacados) #bag { --reste: 620px; } } @media (min-width: 1400px) and (min-height: 880px) { #inventory:not(.sacados) #bag { --reste: 970px; --cell: min(152px, calc((100vw - 970px) / 4), calc((100vh - 440px) / 4)); } }
+ 
 #inventory.sacados #bag { --cell: min(var(--cote, 84px), calc((min(100vw, 1584px) - var(--reste, 806px)) / (4 + var(--dos)) - 4px), calc((100vh - var(--haut, 490px)) / 4 - 4px)); grid-template-columns: repeat(4, var(--cell)) 20px repeat(var(--dos), var(--cell)); margin: 12px 14px 0 0; }
 #inventory .sb-cuir, #inventory .sb-tete, .pt-poche { border: 24px solid transparent; border-image: url(assets/sac/cuir.png) 8 fill / 24px / 0 round; image-rendering: pixelated; }
 #inventory .sb-cuir { grid-column: 6 / span var(--dos); grid-row: 1 / span 4; margin: -14px; pointer-events: none; box-shadow: 0 6px 0 #0006; } #inventory #bag .cell.dos { z-index: 1; }
-#sacbande { width: 0; min-width: 100%; margin-top: 24px; display: flex; flex-direction: column; gap: 8px; } #sacbande.hidden { display: none; }
-#inventory .sb-tete { box-sizing: border-box; display: flex; align-items: center; gap: 4px; } #inventory .sb-tete > * { margin: -10px 0; } #inventory .sb-sac { flex: none; width: 96px; height: 96px; margin-left: -10px; image-rendering: pixelated; cursor: help; filter: drop-shadow(0 4px 0 #0006); }
+#sacbande { flex: 1 1 auto; width: 0; min-width: 100%; margin-top: 20px; display: flex; flex-direction: column; gap: 8px; } #sacbande.hidden { display: none; } #inventory.sacados #bagdrop { flex: 0 1 60px; min-height: 48px; } #sacbande:not(:has(.sb-fiche)) .sb-tete { flex: 1 1 auto; max-height: 260px; }
+#inventory .sb-tete { flex: 1 1 auto; max-height: 200px; box-sizing: border-box; display: flex; align-items: stretch; gap: 8px; } #inventory .sb-tete > * { margin: -10px 0; } #inventory .sb-tete > .sb-boutons { margin-right: -10px; } #inventory .sb-sac { flex: none; align-self: center; width: 120px; height: 120px; margin-left: -10px; image-rendering: pixelated; cursor: help; filter: drop-shadow(0 4px 0 #0006); }
 #inventory .sb-tete.struck .sb-sac { animation: sacsaut .5s steps(6); } @keyframes sacsaut { 30% { transform: translateY(-10px) scale(1.12); filter: brightness(1.6); } }
-#inventory .sb-boutons { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
-#inventory .sb-un { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 4px 6px; font: 24px/1 'KenHigh', monospace; color: var(--dim); background: #15121c; border: 0; box-shadow: inset 0 0 0 2px #4a4356; cursor: pointer; }
-#inventory .sb-un img { width: 32px; height: 32px; image-rendering: pixelated; filter: grayscale(1) brightness(.6); } #inventory .sb-un.on { color: var(--gold); } #inventory .sb-un.on img { filter: none; } #inventory .sb-un.ouvert { box-shadow: inset 0 0 0 2px var(--gold); } #inventory .sb-un:hover { filter: brightness(1.25); }
-#inventory .sb-un.muet { cursor: help; padding: 4px 6px; } #inventory .sb-un.pas { background: #15121c80; box-shadow: inset 0 0 0 2px #2a1a12; } #inventory .sb-un.pas img { filter: brightness(0) opacity(.55); } #inventory .sb-un .rq-los { flex-direction: column-reverse; }
-#inventory .sb-un.defib b { display: flex; align-items: center; gap: 4px; } #inventory .sb-un.defib b img { width: 24px; height: 24px; } #inventory .sb-un.defib.servi img, #inventory .sb-un.defib.vide img { filter: grayscale(1) brightness(.7); } #inventory .sb-un.defib.servi, #inventory .sb-un.defib.vide b { color: var(--dim); }
-#inventory .sb-un.tele { cursor: help; } #inventory .sb-un.tele.plein b { color: var(--bad, #ff8a72); } #inventory .sb-un.tele.over { box-shadow: inset 0 0 0 2px #7af0ff; background: #10303c; } #inventory .sb-un.tele.recu { animation: sbrecu .5s steps(5); } @keyframes sbrecu { 0% { background: #2a9ab8; filter: brightness(1.8); } } .sb-vole { position: fixed; z-index: 60; object-fit: contain; pointer-events: none; image-rendering: pixelated; }
+#inventory .sb-boutons { flex: 1; display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); grid-auto-rows: minmax(60px, 1fr); gap: 6px; }  
+#inventory .sb-un { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 4px 2px; background: #15121c; border: 0; box-shadow: inset 0 0 0 2px #4a4356; cursor: pointer; }
+#inventory .sb-un > img { width: 32px; height: 32px; image-rendering: pixelated; filter: grayscale(1) brightness(.6); } #inventory .sb-un b { display: flex; align-items: center; gap: 4px; height: 24px; font: normal 24px/1 'KenHigh', monospace; white-space: nowrap; color: var(--dim); } #inventory .sb-un b img { width: 24px; height: 24px; image-rendering: pixelated; } #inventory .sb-un b .sty { --sty: 20px; margin: 0; }
+#inventory .sb-un.on > img { filter: none; } #inventory .sb-un.on b { color: var(--gold); } #inventory .sb-un.ouvert { background: #2a2130; box-shadow: inset 0 0 0 2px var(--gold); } #inventory .sb-un:hover { filter: brightness(1.25); }
+#inventory .sb-un.pas { background: #15121ca0; box-shadow: inset 0 0 0 2px #2a1a12; } #inventory .sb-un.pas.ouvert { background: #2a2130; box-shadow: inset 0 0 0 2px var(--gold); } #inventory .sb-un.pas > img { filter: grayscale(1) brightness(.75); opacity: .55; } #inventory .sb-un.pas b { opacity: .7; }
+#inventory .sb-un.defib:is(.servi, .vide) img { filter: grayscale(1) brightness(.7); } #inventory .sb-un.defib:is(.servi, .vide) b { color: var(--dim); } #inventory .sb-un.tele.plein b { color: var(--bad, #ff8a72); } #inventory .sb-un.tele.over { box-shadow: inset 0 0 0 2px #7af0ff; background: #10303c; } #inventory .sb-un.tele.recu { animation: sbrecu .5s steps(5); } @keyframes sbrecu { 0% { background: #2a9ab8; filter: brightness(1.8); } } .sb-vole { position: fixed; z-index: 60; object-fit: contain; pointer-events: none; image-rendering: pixelated; }
+ 
+#inventory .sb-fiche { flex: 2 1 auto; display: flex; flex-direction: column; justify-content: space-evenly; gap: 6px; padding: 8px 14px 10px; background: #15121c; box-shadow: inset 0 0 0 2px #4a4356; } #inventory .sb-nom { display: flex; align-items: center; gap: 10px; min-height: 40px; } #inventory .sb-nom > img { width: 32px; height: 32px; image-rendering: pixelated; } #inventory .sb-nom > b { font: normal 24px/1 'KenHigh', monospace; color: var(--gold); } #inventory .sb-droite { margin-left: auto; display: flex; align-items: center; gap: 10px; } #inventory .sb-droite small { font: 16px/1 'KenMini', monospace; color: var(--dim); }
+#inventory .sb-fiche p { margin: 0; font: 16px/1.35 'KenMini', monospace; color: var(--ink); } #inventory .sb-fiche .oui { color: #a8e08a; } #inventory .sb-fiche .non { color: #ff9a7a; } #inventory .sb-suite { margin-top: auto; display: flex; align-items: center; gap: 10px; padding-top: 6px; font: 16px/1.25 'KenMini', monospace; color: var(--dim); border-top: 2px solid #2a2434; } #inventory .sb-suite b { margin-left: auto; display: flex; align-items: center; gap: 6px; font: normal 24px/1 'KenHigh', monospace; color: var(--gold); white-space: nowrap; } #inventory .sb-suite .sty { --sty: 22px; flex: none; margin: 0; }
 #inventory .rq-los { display: inline-flex; gap: 5px; } #inventory .rq-los i { width: 8px; height: 8px; transform: rotate(45deg); background: #0009; box-shadow: 0 0 0 2px #8a6a34; } #inventory .rq-los i.on { background: var(--gold); box-shadow: 0 0 0 2px #7a4a10; } #bulle .sb-pas { opacity: .6; }
 #inventory .ds-sac { grid-area: 1 / 1; } #inventory .sac-slot { cursor: help; } #inventory .slot.sac-slot.filled { cursor: pointer; } #inventory .slot.sac-slot.filled::before { background: linear-gradient(0deg, #c88c50 0 var(--p), #c88c5060 var(--p), transparent 70%); } #inventory .sac-slot img:not(.ghost) { height: 92%; max-width: 100%; }
-#inventory .sb-regles { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 4px 28px; padding: 8px 12px; background: #15121c; box-shadow: inset 0 0 0 2px #4a4356; }
-#inventory .sb-l { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; } #inventory .sb-l > b { color: var(--dim); }
-#inventory .sb-l .ochoice span { min-width: 64px; } #inventory .sb-toi { color: var(--gold); } #inventory .oarr:disabled { opacity: .35; }
-#inventory :is(.sb-raretes, .sb-genres) { display: flex; gap: 6px; } #inventory :is(.sb-raretes, .sb-genres) button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; cursor: pointer; background: #0b090f; }
+#inventory .sb-fiche { container-type: inline-size; } #inventory .sb-regles { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 4px 16px; } #inventory .sb-regles.une { grid-template-columns: 1fr 1fr; } @container (max-width: 500px) { #inventory .sb-regles, #inventory .sb-regles.une { grid-template-columns: 1fr; } }
+#inventory .sb-l { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; } #inventory .sb-l > b { color: var(--dim); } #inventory .sb-fiche .otog { min-width: 60px; padding: 0 8px; }
+#inventory .sb-l .ochoice span { min-width: 40px; } #inventory .sb-toi { color: var(--gold); } #inventory .oarr:disabled { opacity: .35; }
+#inventory :is(.sb-raretes, .sb-genres) { display: flex; gap: 4px; } #inventory :is(.sb-raretes, .sb-genres) button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; cursor: pointer; background: #0b090f; }
 #inventory .sb-raretes button { box-shadow: inset 0 0 0 3px var(--c); } #inventory .sb-raretes button.on { background: color-mix(in srgb, var(--c) 45%, #0b090f); color: #ff7a6a; } #inventory .sb-genres button { box-shadow: inset 0 0 0 2px #4a4356; opacity: .5; } #inventory .sb-genres button.on { box-shadow: inset 0 0 0 2px #ff7a6a; opacity: 1; }
-#inventory .sb-tout { margin-top: 6px; } #inventory .sb-tout:disabled { opacity: .4; }
+#inventory .sb-tout { margin: 0; } #inventory .sb-tout:disabled { opacity: .4; }
 #inventory .cell.broye { outline: 3px solid #ff5a4a; outline-offset: -3px; }
 #inventory .slot .sx { position: absolute; z-index: 2; left: 6px; right: 6px; bottom: 3px; height: 6px; background: #0b090f; box-shadow: 0 0 0 1px #000; } #inventory .slot .sx i { display: block; height: 100%; background: linear-gradient(#ffe9a8 0 2px, #e8b048 2px); } #inventory .slot .sx.plein i { background: #6fd35a; }
 #artisheet .po-trios { display: flex; justify-content: center; gap: 8px; margin: 14px 0 0; } #artisheet .po-trios button { min-width: 56px; }
 @media (min-width: 1400px) and (min-height: 880px) { #inventory.sacados #bag { --cote: 118px; --reste: max(996px, min(1040px, 66vw)); --haut: 535px; } }
+@media (min-width: 1400px) and (min-height: 880px) and (max-height: 949px) { #inventory.sacados #bag { --haut: 575px; } }
+@media (min-width: 1400px) and (min-height: 950px) { #inventory.sacados #bag { --cote: 74px; } } @media (min-width: 1400px) and (min-height: 1040px) { #inventory.sacados #bag { --cote: 82px; } }  
 @media (max-width: 1290px) { #inventory.sacados #bag { --reste: 706px; } #inventory.sacados .perso { --cq: 70px; min-height: 332px; } #inventory.sacados .doll { grid-template-columns: repeat(3, 78px); gap: 12px 36px; } #inventory.sacados .slot, #inventory.sacados .ds-ammo .slot { width: 70px; height: 70px; } #inventory.sacados :is(.ds-melee, .ds-ranged) .slot { width: 78px; height: 78px; } #inventory.sacados .gslot { width: 40px; height: 40px; left: 100%; } #inventory.sacados .gslot img { width: 24px; height: 24px; } }  
 @media (max-width: 1150px) { #inventory.sacados #bag { --cote: 68px; --reste: 640px; } }
-@media (max-height: 790px) { #inventory.sacados #bag { --haut: 440px; } #sacbande { margin-top: 16px; } #inventory .sb-sac { width: 48px; height: 48px; } #inventory .sb-boutons { gap: 3px; } #inventory .sb-un { min-height: 32px; padding: 2px 6px 2px 2px; font-size: 20px; } #inventory .sb-un.muet { padding: 2px; } #inventory .sb-un.pas { width: 28px; justify-content: center; } #inventory .sb-un img { width: 24px; height: 24px; } }
-@media (max-height: 740px) { #inventory.sacados { --cell: 58px; } #inventory.sacados #bag { --cote: 58px; --haut: 340px; margin-top: 8px; } #inventory.sacados #bagdrop { min-height: 36px; margin-top: 8px; } #inventory .sb-l { min-height: 34px; } #inventory .sb-tete { border-width: 15px; border-image-width: 15px; } }
+@media (max-height: 790px) { #inventory.sacados #bag { --haut: 440px; } #sacbande { margin-top: 16px; } #inventory .sb-tete { border-width: 15px; border-image-width: 15px; } #inventory .sb-sac { width: 80px; height: 80px; } #inventory .sb-boutons { grid-auto-rows: minmax(48px, 1fr); gap: 4px; } #inventory .sb-un { gap: 2px; padding: 2px; } #inventory .sb-un > img { width: 24px; height: 24px; } #inventory .sb-un b { height: 18px; font-size: 18px; } #inventory .sb-un b img { width: 18px; height: 18px; } #inventory .sb-un b .sty { --sty: 16px; } }
+@media (max-height: 740px) { #inventory.sacados { --cell: 58px; } #inventory.sacados #bag { --cote: 58px; --haut: 340px; margin-top: 8px; } #inventory.sacados #bagdrop { min-height: 36px; margin-top: 8px; } #inventory .sb-l { min-height: 34px; } }
 
 @media (max-width: 1150px) and (max-height: 740px) { #inventory.sacados #bag { --cote: 52px; } }  
 
