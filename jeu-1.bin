@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-01-835a';</script>
+  <script>window.VERSION_JEU = '2027-01-01-d758';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -149444,7 +149444,7 @@ import * as THREE from 'three';
 import { PRISES, BOIS } from './data/armes/prises.js';
 import { PX } from './sprites.js';
 import { AXE } from './arcsModele.js';
-import { mains, deQui } from './tenues/heros.js';
+import { mains, manche, deQui } from './tenues/heros.js';
 import { nomArc } from './data/armes/arcs.js';
 import { estFeu } from './guerre/tirs.js';
 
@@ -149455,7 +149455,6 @@ const POSES = {
   garde: [7.4, 3.8, -0.3], 
 };
 const HAMPES = new Set(['hache', 'faux', 'marteau', 'ancre', 'fleau', 'batte']), LANCES = new Set(['lance', 'perche']), DAGUES = new Set(['dague', 'couperet']), JETS = new Set(['kunai', 'essaim', 'boomerang']), JAVELOTS = new Set(['javelot', 'harpon']);
-const COURT = 3.4 * PX; 
 
 
 const FICHES = new WeakMap(), nomDe = (s) => s.split('/').slice(-3).join('/');
@@ -149470,25 +149469,54 @@ function fiche(w) {
 }
 
 
-const POING = ['.kkk.', 'kWTTk', 'kTTSk', 'kTSSk', '.kkk.'], BRAS = ['kTSk'], TEX = new Map(), CARRE = new THREE.PlaneGeometry(1, 1);
-function dessin(L, C) {
-  const c = document.createElement('canvas'); c.width = L[0].length; c.height = L.length; const x = c.getContext('2d'); L.forEach((l, j) => [...l].forEach((p, i) => { if (p !== '.') { x.fillStyle = C[p]; x.fillRect(i, j, 1, 1); } }));
-  const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t;
+
+
+const N = 46, OX = 23, OY = 17;                     
+const OS = 4.5, PORTEE = 8.1, EPAULE = [3.5, 6.6];  
+const LACHE = 15;                                   
+const GLISSE = [1.6, 4.2];                          
+const CARRE = new THREE.PlaneGeometry(1, 1), PAL = new Map(), ENCRE = [0x22, 0x22, 0x22];
+const rvb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, vers = (c, b, k) => c.map((v, i) => Math.round(v + (b[i] - v) * k));
+function palette(p) { 
+  const pack = p.sprite.def?.pack ?? 'knight_m'; let T = PAL.get(pack); if (T) return T; const q = deQui(pack), g = mains(q.id, q.n), m = manche(q.id, q.n), t = rvb(m[0]), o = rvb(m[2]);
+  PAL.set(pack, (T = { haut: [vers(o, t, 0.35), t, vers(o, ENCRE, 0.35), vers(o, ENCRE, 0.7)], bas: [vers(o, t, 0.8), m[1] ? rvb(m[1]) : vers(t, [255, 250, 235], 0.3), vers(o, ENCRE, 0.15), vers(o, ENCRE, 0.65)], gant: [rvb(g.T), rvb(g.W), rvb(g.S), vers(rvb(g.S), ENCRE, 0.5)], coude: rvb(m[3]) })); return T;
 }
-function images(p) { const s = p.sprite, pack = s.def?.pack ?? 'knight_m'; let T = TEX.get(pack); if (!T) { const q = deQui(pack), C = mains(q.id, q.n); TEX.set(pack, (T = { poing: dessin(POING, C), bras: dessin(BRAS, C) })); } return T; }
+const PLEIN = new Uint8Array(N * N);                
 class Gant { 
   constructor(p) {
-    this.mats = [0, 1].map(() => new THREE.MeshLambertMaterial({ alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0.3 })); this.bras = new THREE.Mesh(CARRE, this.mats[1]); this.main = new THREE.Mesh(CARRE, this.mats[0]);
-    for (const m of [this.bras, this.main]) { m.net = true; m.visible = false; m.matrixAutoUpdate = false; m.frustumCulled = false; m.userData.noMirror = true; p.group.add(m); }
+    this.d = new Uint8Array(N * N * 4); const t = (this.tex = new THREE.DataTexture(this.d, N, N)); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace;
+    this.mat = new THREE.MeshLambertMaterial({ map: t, emissiveMap: t, alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0.3 }); const m = (this.main = new THREE.Mesh(CARRE, this.mat)); this.q = [NaN, 0, 0, 0, 0, 0]; this.cote = 0;
+    m.net = true; m.visible = false; m.matrixAutoUpdate = false; m.frustumCulled = false; m.userData.noMirror = true; p.group.add(m);
   }
-  cache() { this.main.visible = this.bras.visible = false; }
-  pose(p, M, E, T, k) { 
-    const s = p.sprite; for (const [i, t] of [T.poing, T.bras].entries()) { const m = this.mats[i]; if (m.map !== t) { m.map = m.emissiveMap = t; m.needsUpdate = true; } m.emissive.copy(s.mat.emissive); m.emissiveIntensity = s.mat.emissiveIntensity; m.color.copy(s.mat.color); if (m.transparent !== s.mat.transparent) { m.transparent = s.mat.transparent; m.needsUpdate = true; } m.opacity = s.mat.opacity; }
-    met(this.main, INV, M, R, U, 5 * PX * k, 5 * PX * k); this.main.visible = true; this.main.layers.mask = this.bras.layers.mask = s.mesh.layers.mask;
-    const l = A.subVectors(M, E).length(); if (!(this.bras.visible = l > COURT * k)) return; A.divideScalar(l); B.crossVectors(A, D).normalize(); met(this.bras, INV, C.addVectors(M, E).multiplyScalar(0.5).addScaledVector(D, -0.012), B, A, 4 * PX * k, l);
+  cache() { this.main.visible = false; }
+  pose(p, M, cote, bob, sens, k, calme, dos) { 
+    const s = p.sprite, mat = this.mat, kx = PX * k * s.sx, ky = PX * k * s.sy; mat.emissive.copy(s.mat.emissive); mat.emissiveIntensity = s.mat.emissiveIntensity; mat.color.copy(s.mat.color); if (mat.transparent !== s.mat.transparent) { mat.transparent = s.mat.transparent; mat.needsUpdate = true; } mat.opacity = s.mat.opacity;
+    A.subVectors(M, PIED); const z = A.dot(D); let mx = A.dot(R) / kx, my = A.dot(U) / ky; const E = epaule(cote, sens, bob, mx, my); let dx = mx - E.x, dy = my - E.y, d = max(0.01, Math.hypot(dx, dy)); if (d > LACHE) return this.cache();
+    if (d > PORTEE + 0.6) { const q = (PORTEE + 0.6) / d; dx *= q; dy *= q; d *= q; mx = E.x + dx; my = E.y + dy; } const ux = dx / d, uy = dy / d, l = OS; 
+    
+    const pente = -uy * sens * cote * 0.75 - ux; let c = pente > 0 ? 1 : -1; if (this.cote && c !== this.cote && abs(pente) < 0.22) c = this.cote; this.cote = c; const h = min(2.9, Math.sqrt(max(0, l * l - d * d / 4))) * c;
+    this.peint(palette(p), [E.x, E.y, E.x + dx / 2 - uy * h, E.y + dy / 2 + ux * h, mx, my], calme ? 0.95 : 0.68);
+    const pl = dos ? min(-0.04, z) : max(0.08, z), m = this.main; C.copy(PIED).addScaledVector(R, (N / 2 - OX) * kx).addScaledVector(U, (N / 2 - OY) * ky).addScaledVector(D, pl); Z.crossVectors(R, U); m.matrix.makeBasis(R, U, Z).scale(S.set(N * kx, N * ky, 1)).setPosition(C).premultiply(INV); m.matrixWorldNeedsUpdate = true; m.visible = true; m.layers.mask = s.mesh.layers.mask;
+  }
+  peint(T, v, seuil) { 
+    let neuf = this.T !== T; const q = this.q; for (let i = 0; i < 6; i++) { const x = v[i] - 0.5; if (!(abs(x - q[i]) < seuil)) { q[i] = Math.round(x); neuf = true; } } if (!neuf) return; this.T = T; this.d.fill(0);
+    const [ex, ey, cx, cy, mx, my] = q; this.os(ex, ey, cx, cy, 1.6, 1.3, T.haut); this.os(cx, cy, mx, my, 1.42, 1.1, T.bas, T.gant, 0.7);
+    this.point(cx, cy, T.coude); this.os(mx, my, mx, my, 1.5, 1.5, T.gant); this.point(mx, my + 1, T.gant[1]); this.tex.needsUpdate = true;
+  }
+  point(x, y, c) { const i = ((y + OY) * N + x + OX) * 4; if (x + OX < 0 || x + OX >= N || y + OY < 0 || y + OY >= N) return; this.d[i] = c[0]; this.d[i + 1] = c[1]; this.d[i + 2] = c[2]; this.d[i + 3] = 255; }
+  os(ax, ay, bx, by, r0, r1, P, P2 = P, chg = 2) { 
+    const d = this.d, dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1, x0 = max(1, Math.floor(min(ax, bx) - 3 + OX)), x1 = min(N - 2, Math.ceil(max(ax, bx) + 3 + OX)), y0 = max(1, Math.floor(min(ay, by) - 3 + OY)), y1 = min(N - 2, Math.ceil(max(ay, by) + 3 + OY)); PLEIN.fill(0);
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const x = i - OX, y = j - OY, t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / L)), ox = x - ax - dx * t, oy = y - ay - dy * t, r = r0 + (r1 - r0) * t; if (ox * ox + oy * oy > r * r) continue; PLEIN[j * N + i] = 1; const o = (oy * 0.86 - ox * 0.5) / r; this.point(x, y, (t >= chg ? P2 : P)[o > 0.45 ? 1 : o < -0.4 ? 2 : 0]); }
+    for (let j = y0 - 1; j <= y1 + 1; j++) for (let i = x0 - 1; i <= x1 + 1; i++) { const n = j * N + i; if (PLEIN[n] || !(PLEIN[n - 1] || PLEIN[n + 1] || PLEIN[n - N] || PLEIN[n + N])) continue; this.point(i - OX, j - OY, d[n * 4 + 3] ? P[3] : ENCRE); }
   }
 }
-function met(o, inv, q, x, y, l, h) { Z.crossVectors(x, y); o.matrix.makeBasis(x, y, Z).scale(S.set(l, h, 1)).setPosition(q).premultiply(inv); o.matrixWorldNeedsUpdate = true; }
+const EP = { x: 0, y: 0 };
+function epaule(cote, sens, bob, mx, my) { 
+  EP.x = EPAULE[0] * cote * sens; EP.y = EPAULE[1] + bob; const dx = mx - EP.x, dy = my - EP.y, d = Math.hypot(dx, dy), g = min(GLISSE[cote > 0 ? 0 : 1], max(0, d - 5)) / (d || 1); EP.x += dx * g; EP.y += dy * g * 0.5; return EP;
+}
+function trop(M, cote, bob, sens, k, s) { 
+  const kx = PX * k * s.sx, ky = PX * k * s.sy; A.subVectors(M, PIED); const mx = A.dot(R) / kx, my = A.dot(U) / ky, E = epaule(cote, sens, bob, mx, my), dx = mx - E.x, dy = my - E.y, d = Math.hypot(dx, dy), e = max(0, d - PORTEE) / (d || 1); return B.set(0, 0, 0).addScaledVector(R, -dx * e * kx).addScaledVector(U, -dy * e * ky);
+}
 
 const A = new V3(), B = new V3(), C = new V3(), D = new V3(), R = new V3(), U = new V3(), Z = new V3(), S = new V3(), PIED = new V3(), VA = new V3(), VB = new V3(), E1 = new V3(), Q = new THREE.Quaternion(), QP = new THREE.Quaternion(), QR = new THREE.Quaternion(), INV = new THREE.Matrix4(), MP = new THREE.Matrix4(), BASE = new THREE.Matrix4();
 
@@ -149498,11 +149526,11 @@ export function anime(p, dt) {
   const s = p.sprite, cam = g.camera; if (!p.group.visible || !p.pivot.visible || p.stowed) { p.priseK = p.priseK2 = 1; return; }
   QR.copy(cam.quaternion); if (s.lean) QR.multiply(Q.setFromAxisAngle(Z.set(0, 0, 1), s.lean)); R.set(1, 0, 0).applyQuaternion(QR); U.set(0, 1, 0).applyQuaternion(QR); D.set(0, 0, 1).applyQuaternion(QR);
   p.group.updateWorldMatrix(true, true); INV.copy(p.group.matrixWorld).invert(); PIED.copy(s.mesh.position).addScaledVector(U, -s.mesh.scale.y * 0.5);
-  const T = images(p), deux = p.model2?.visible !== false && p.pivot2?.visible && p.shown2; main(p, dt, 1, p.weaponModel, p.pivot, p.shownWeapon, G[0], deux ? null : G[1], T); if (deux) main(p, dt, -1, p.model2, p.pivot2, p.shown2, G[1], null, T);
+  const deux = p.model2?.visible !== false && p.pivot2?.visible && p.shown2; main(p, dt, 1, p.weaponModel, p.pivot, p.shownWeapon, G[0], deux ? null : G[1]); if (deux) main(p, dt, -1, p.model2, p.pivot2, p.shown2, G[1], null);
 }
 const BRAS_MAX = 0.86, garde = (p, c, f) => c > 0 && p.guarding && p.swingT < 0 && !p.shown2 && !p.plunge && !p.leap && !p.dive && f.pose && !f.arc; 
 const occupe = (p, c, f) => p.swingT >= 0 || p.guarding || p.plunge || p.leap || p.dive || p.drawT >= 0 || p.pin || p.pendingThen || p.degaine || p.sort > 0 || p.scoping || p.lightBlade?.vole || (c > 0 ? p.castT > 0 || p.caster?.drawing && p.caster.fired : p.castT2 > 0 || p.second) || c > 0 && p.showRangedT > 0 && f.arc;
-function main(p, dt, c, M, P, w, G, G2, T) {
+function main(p, dt, c, M, P, w, G, G2) {
   if (!M || !w || !M.visible) return; const f = fiche(w); if (f.rien) return; const s = p.sprite, k = (s.size ?? 1) * (s.mini ?? 1), sens = s.flip ? -1 : 1, cle = c > 0 ? 'priseK' : 'priseK2', haut = s.sy;
   
   let r = f.pose ? p[cle] ?? 1 : 0; const t = `${cle}T`; const G0 = garde(p, c, f); if (!G0 && occupe(p, c, f)) p[t] = f.arc ? 0.45 : 0.2; else p[t] = (p[t] ?? 0) - dt; const vers = G0 || f.pose && !f.fixe && !(p[t] > 0) ? 1 : 0; r += (vers - r) * (1 - exp(-(vers && !G0 ? 13 : 42) * dt)); p.gardeK = c > 0 ? (p.gardeK ?? 0) + ((G0 ? 1 : 0) - (p.gardeK ?? 0)) * (1 - exp(-30 * dt)) : p.gardeK; if (abs(vers - r) < 0.004) r = vers; p[cle] = r;
@@ -149519,12 +149547,15 @@ function main(p, dt, c, M, P, w, G, G2, T) {
       A.copy(R).multiplyScalar(sx).addScaledVector(U, cy); B.crossVectors(D, A); BASE.makeBasis(B, D, A); QR.setFromRotationMatrix(BASE); px(x, y + bob, 0.12 + (c < 0 ? 0.02 : 0), VB); const mir = f.cote && f.cote * -sens * c < 0 ? -1 : 1; 
       if (r > 0.5 && mir < 0) M.scale.x = -abs(M.scale.x); VB.addScaledVector(B, -f.a[0] * (r > 0.5 ? mir : 1)).addScaledVector(A, -f.a[1]); VA.lerp(VB, r); Q.slerp(QR, r);
     }
+    
+    if (f.b && G2) VA.add(trop(VB.set(f.b[0], 0, f.b[1]).applyQuaternion(Q).add(VA), c, bob, sens, k, s)); VA.add(trop(VB.set(f.a[0], 0, f.a[1]).applyQuaternion(Q).add(VA), f.b && G2 ? -c : c, bob, sens, k, s));
     M.position.copy(VA).applyMatrix4(MP); M.quaternion.copy(QP).invert().multiply(Q);
   }
   M.updateWorldMatrix(true, true);
   
-  const pli = f.arc && M.userData.corde?.[M.userData.pli ?? 0], tend = f.arc && p.drawT >= 0, devant = (q) => A.subVectors(q, PIED).dot(D) > 0 ? 0.07 : -0.07, pose = (a, b, H, cote) => { M.localToWorld(E1.set(a, 0, b)).addScaledVector(D, 0.05); H.pose(p, E1, cote === c ? px(c * 3.8, 7.2 + bob, devant(E1), VB) : px(-c * 1.2, 5.4 + bob, devant(E1), VB), T, k); };
-  pose(f.a[0], f.a[1], G, c); if (!G2) return; if (f.b) pose(f.b[0], f.b[1], G2, -c); else if (pli && (tend || p.showRangedT > 0)) pose(0, AXE + pli[1] * (M.userData.ech ?? PX * 0.7) + (p.drawT < 0 ? 0.05 : 0), G2, -c);
+  const pli = f.arc && M.userData.corde?.[M.userData.pli ?? 0], tend = f.arc && p.drawT >= 0, pose = (a, b, H, cote) => { M.localToWorld(E1.set(a, 0, b)).addScaledVector(D, 0.05); H.pose(p, E1, cote, bob, sens, k, r > 0.99 && s.anim !== 'run', dos); }, dos = M.localToWorld(E1.set(f.a[0], 0, f.a[1])).sub(PIED).dot(D) < -0.03;
+  if (f.b && G2) { pose(f.b[0], f.b[1], G, c); pose(f.a[0], f.a[1], G2, -c); return; } 
+  pose(f.a[0], f.a[1], G, c); if (G2 && pli && (tend || p.showRangedT > 0)) pose(0, AXE + pli[1] * (M.userData.ech ?? PX * 0.7) + (p.drawT < 0 ? 0.05 : 0), G2, -c);
 }
 
 
@@ -167164,6 +167195,7 @@ import { SLOTS, slotInfo, currentSlot } from '../save.js';
 import { monde, vivant } from './monde.js';
 import * as M from './etat.js';
 import { Plaque } from './plaque.js';
+import { SuccesPatch } from './patch.js';
 
 const PAR_IMAGE = 6, CHAQUE = 1, BEAUCOUP = 6, LIEUX = { mine: 'mine', volcan: 'volcan', temple: 'temple', guerre: 'guerre' }, BOSS = { 1: 'boss_dragon', 2: 'boss_druide', 3: 'boss_kraken', 5: 'boss_eclipse', 6: 'boss_demiurge' };
 const enEssai = (R) => !!R && typeof R === 'object' && (!!R.test || Object.entries(R).some(([k, v]) => k.endsWith('Test') && v));
@@ -167173,7 +167205,7 @@ export class Succes {
   constructor(g) {
     this.g = g; this.n = currentSlot(); this.plaque = new Plaque(g); this.t = 0.4; this.W = null; this.k = 0;
     const R = g.run, E = M.tout(); if (enEssai(R)) E.test[this.n] = 1; else if (R?.lobby || !R?.player && !R?.auto) delete E.test[this.n]; 
-    try { this.depart(); } catch (e) { g.oops?.(e); }
+    try { this.depart(); } catch (e) { g.oops?.(e); } this.patch = new SuccesPatch(this);
   }
   get test() { return !!M.tout().test[this.n]; }
 
@@ -167202,7 +167234,7 @@ export class Succes {
 
   
   update(dt) {
-    this.annonce(dt); this.plaque.update(dt); const g = this.g; if (g.state === 'start' || g.state === 'descending' || g.reloading) return;
+    this.annonce(dt); this.plaque.update(dt); this.patch.update(dt); const g = this.g; if (g.state === 'start' || g.state === 'descending' || g.reloading) return;
     if (!this.W) { if ((this.t -= dt) > 0) return; this.W = monde(vivant(g)); this.k = 0; this.avant = this.arrivee(); if (!this.test) this.retient(); }
     for (let i = 0; i < PAR_IMAGE && this.k < SUCCES.length; i++) { const s = SUCCES[this.k++]; if (s.id !== 'tout' && !M.fait(s.id) && !this.avant?.sd.includes(s.id) && this.merite(s, this.W, this.n, this.test)) this.donne(s.id); }
     if (this.k >= SUCCES.length) { this.W = null; this.t = CHAQUE; this.garde(); }
@@ -167384,6 +167416,29 @@ export function touche(dir) {
   if (dir === 'gauche' || dir === 'droite') { prend(L[(k + (dir === 'droite' ? 1 : -1) + L.length) % L.length].dataset.s); return true; }
   const C = (b) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [x, y] = C(L[k]), s = dir === 'bas' ? 1 : -1; let m = null, d = 1e9;
   for (const b of L) { const [i, j] = C(b), dy = (j - y) * s; if (dy < 10) continue; const q = dy * 3 + Math.abs(i - x); if (q < d) { d = q; m = b; } } if (m) prend(m.dataset.s); return true;
+}
+
+
+
+
+
+import { saveStatus } from '../save.js';
+import * as M from './etat.js';
+
+const ECART = 3.4, LOT = 3, REPRISE = 60; 
+
+export class SuccesPatch {
+  constructor(S) { this.S = S; this.g = S.g; this.t = 2; this.eus = null; this.connus = null; this.vu = -1; this.L = []; this.occupe = false; this.pannes = 0; this.fini = !window.patch?.unlock; }
+  
+  manque() { return Object.keys(M.faits()).filter((id) => this.connus.has(id) && !this.eus.has(id)); }
+  get libre() { const g = this.g, E = M.tout(); if (!this.S.plaque.libre || E.file.length || E.muets) return g.state === 'start'; return g.state === 'start' || (this.L.length > LOT ? !!g.run?.lobby && this.S.plaque.calme() : this.S.plaque.calme()); }
+  update(dt) {
+    if (this.fini || this.occupe || (this.t -= dt) > 0) return; if (!['on', 'plein'].includes(saveStatus().cloud)) { this.t = 5; return; } 
+    if (!this.eus) return this.fait(async () => { const p = window.patch; if (!p.has?.('achievements')) { this.fini = true; return; } const L = await p.achievements(); this.connus = new Set(L.map((a) => a.key)); this.eus = new Set(L.filter((a) => a.unlocked_at).map((a) => a.key)); });
+    if (this.vu !== M.version()) { this.vu = M.version(); this.L = this.manque(); } if (!this.L.length) { this.t = 1; return; } if (!this.libre) { this.t = 0.5; return; }
+    const id = this.L[0]; this.fait(async () => { await window.patch.unlock(id, { volume: 0 }); this.eus.add(id); this.L.shift(); });
+  }
+  fait(f) { this.occupe = true; this.t = ECART; f().then(() => { this.pannes = 0; }, (e) => { if (e?.code === 'not_signed_in' || ++this.pannes > 4) this.fini = true; this.t = REPRISE; console.warn('Succès patch :', e); }).finally(() => { this.occupe = false; }); }
 }
 
 
@@ -171560,6 +171615,13 @@ const MAINS = {
 };
 export const change = (id, n) => { const de = TEINTES[id]?.[n]?.de; return de ? (c) => (de[c.slice(1)] ? `#${de[c.slice(1)]}` : c) : (c) => c; };
 export const mains = (id = portee(), n = teinte(id)) => { const [T, W, S] = TEINTES[id]?.[n]?.m ?? (MAINS[id] ?? MAINS.chevalier).map(change(id, n)); return { k: '#222222', T, W, S }; };
+const MANCHES = { 
+  chevalier: ['#4fc3c2', 0, '#2f8795', '#fdf7ed'], rodeur: ['#3b6b49', 0, '#264637', '#a06a3c'], moine: ['#9a6a42', '#c08e5c', '#67442b', '#c08e5c'], corsaire: ['#3a78a8', '#62a4cc', '#27557c', '#a87820'], gentilhomme: ['#cc4a66', 0, '#641a34', '#f0b838'],
+  bouffon: ['#da4e38', 0, '#8e2626', '#facb3e'], nordique: ['#b09a7c', '#dccbac', '#73604c', '#6b4630'], ronin: ['#5c6ca0', 0, '#232a48', '#da4e38'], braise: ['#3c3244', 0, '#241c2a', '#ee8e2e'], ecailles: ['#4c4553', '#7c7183', '#2e2934', '#e6dcc8'],
+  druide: ['#8a6440', '#b48a5a', '#573c26', '#b4c458'], bourgmestre: ['#38855c', '#62b07c', '#225440', '#fdf7ed'], arcaniste: ['#5a4ab0', '#8676d8', '#352a70', '#facb3e'], astronaute: ['#cfc8c6', '#fdf7ed', '#948c98', '#e46e33'], olympien: ['#d6a27a', '#fccba3', '#a8744c', '#facb3e'],
+  huitieme: ['#5c5666', 0, '#24222e', '#b98c44'], dore: ['#f5bf3a', '#fffbe0', '#b87a1c', '#fffbe0'], hiver: ['#33498c', 0, '#1f2c58', '#a8e6ff'],
+};
+export const manche = (id, n) => { const f = change(id, n); return (MANCHES[id] ?? MANCHES.chevalier).map((c) => c && f(c)); };
 const ETINCELLE = ['#f4faff', '#9ad4ff', '#4f9ae8', '#2f5ea8'], CRINS = { chevalier: ['#fff2c8', '#ffb04a', '#ee7a30', '#d8482c'], gentilhomme: ['#ffffff', '#fff2c8', '#e8c060', '#a87820'], huitieme: ['#ff5a48', '#e4dfda', '#a8a4ac', '#6e6c78'], dore: ['#ffffff', '#fdf7ed', '#cbc2d0', '#8f8896'] };
 const PLUME = { chevalier: ['#ffffff', '#ffc257', '#ee8e2e', '#da4e38'], huitieme: ['#e0303a', '#e4dfda', '#a8a4ac', '#a8a4ac'], dore: ['#ffffff', '#fdf7ed', '#cbc2d0', '#cbc2d0'] }; 
 export const crins = (id = portee(), n = teinte(id)) => (n && CRINS[id] ? (PLUME[id] ?? CRINS[id]).map(change(id, n)) : CRINS[id] ?? ETINCELLE); 
