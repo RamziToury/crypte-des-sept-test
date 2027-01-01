@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-01-d0a3';</script>
+  <script>window.VERSION_JEU = '2027-01-01-b0e1';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -2774,6 +2774,7 @@ Hamlet.prototype.elf = function (G, seed, wx, wz) {
 
 
 import * as THREE from 'three';
+import { accorde } from '../teintesVille.js'; 
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { KIT } from '../hamlet.js';
 import { stoneMaterial, OUTLINE, OAK_BARK, LEAVES, modele } from '../rocks.js';
@@ -2783,8 +2784,8 @@ const { h3, rng, tex, px, disc, art, plankTex, lit, flatCol, glowCol, memo, jitt
 export const V3 = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
 
 
-export const miel = () => memo('ar:miel', () => lit(plankTex(['#54391c', '#a37a45', '#bd9154', '#d6ae6e'], 811), 0.27));
-export const noyer = () => memo('ar:noyer', () => lit(plankTex(['#24150c', '#5a3820', '#734a2a', '#8e6138'], 813), 0.24));
+export const miel = () => memo('ar:miel', () => lit(plankTex(accorde(['#54391c', '#a37a45', '#bd9154', '#d6ae6e']), 811), 0.27));
+export const noyer = () => memo('ar:noyer', () => lit(plankTex(accorde(['#24150c', '#5a3820', '#734a2a', '#8e6138']), 813), 0.24));
 export const paille = () => memo('ar:paille', () => lit(tex(32, 32, (g, w, h, r) => { const P = ['#6a4e1c', '#96722e', '#b68c3e', '#cda650', '#e4c674']; px(g, 0, 0, P[1], w, h); for (let k = 0; k < 190; k++) { const x = Math.floor(r() * w), y = Math.floor(r() * h), n = 3 + Math.floor(r() * 6), c = P[Math.floor(r() * 5)]; for (let q = 0; q < n; q++) px(g, (x + q) % w, (y + (q >> 2)) % h, c); } }, 815), 0.2));
 
 const ecailles = (P, seed) => tex(32, 32, (g, w, h, r) => {
@@ -2795,7 +2796,7 @@ const ecailles = (P, seed) => tex(32, 32, (g, w, h, r) => {
     for (const oy of [0, 32]) px(g, (x0 + 4 + 32) % 32, y0 + 3 + oy, P[Math.min(4, c + 1)], 1, 6);
   }
 }, seed);
-export const tuile = () => memo('ar:tuile', () => lit(ecailles(['#0e2b2a', '#1c4d48', '#29695e', '#3b8674', '#74bd9c'], 817), 0.3, THREE.DoubleSide));
+export const tuile = () => memo('ar:tuile', () => lit(ecailles(accorde(['#0e2b2a', '#1c4d48', '#29695e', '#3b8674', '#74bd9c']), 817), 0.3, THREE.DoubleSide));
 
 export const gazon = () => memo('ar:gazon', () => lit(tex(48, 48, (g, w, h, r) => { const P = ['#173c12', '#205019', '#2b6420', '#377828', '#4a8c34', '#64a442']; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const n = h3(x >> 2, y >> 2, 1, 5) * 0.55 + h3(x >> 1, y >> 1, 2, 5) * 0.25 + r() * 0.35; px(g, x, y, P[Math.min(4, Math.floor(n * 4.6))]); } for (let k = 0; k < 60; k++) { const x = Math.floor(r() * w), y = Math.floor(r() * h); px(g, x, y, P[4 + Math.floor(r() * 2)], 1, 2 + Math.floor(r() * 2)); } for (let k = 0; k < 7; k++) { const x = Math.floor(r() * w), y = Math.floor(r() * h); px(g, x, y, '#5c4226', 4, 2); px(g, x + 1, y - 1, '#6e5030', 2, 1); } }, 825), 0.16));
 
@@ -33369,26 +33370,36 @@ export class Pried {
 
 
 
+
 import { QUIVERS, bagSay, quiverSprite } from './data/services.js';
 import { AMMO } from './data/items.js';
 import { wornBag, bagRank, ammoMax } from './outfit.js';
 import { spriteURL } from './sprites.js';
-import { bulle } from './bulle.js';
 
 const DEPART = { arc: 'chasseur', arbalete: 'ressort', armes: 'pillard' }; 
+const retenu = (inv) => inv.pinned && QUIVERS[inv.tiroir]?.ammo.includes(inv.selected?.ammoId); 
+function ouvre(inv, k) { 
+  if (retenu(inv) || inv.tiroir === k) return; inv.tiroir = k; for (const e of document.querySelectorAll('#carquois .cq')) e.classList.toggle('ouvert', e.dataset.cq === k);
+}
 export function carquois(inv) {
   const el = document.getElementById('carquois'), p = inv.player, Q = p.quiverTypes(); if (!el) return; el.innerHTML = '';
+  if (!inv.tiroirSuit) { inv.tiroirSuit = true; inv.root.addEventListener('mousemove', (e) => { if (inv.tiroir && !e.target.closest?.('.cq')) ouvre(inv, null); }); } 
   for (const [k, q] of Object.entries(QUIVERS)) {
-    const t = wornBag(k), r = t ? bagRank(t) : 0, c = document.createElement('div'); c.className = `cq${q.ammo.some((id) => Q.includes(id)) ? ' main' : ''}`;
-    c.innerHTML = `<div class="cq-sac" ${bulle(t ? bagSay(t, r) : 'Rien de spécial. Iris en vend de bien meilleurs.', t ? q.types[t].name : q.base)}><img src="${spriteURL(quiverSprite(t ?? DEPART[k], r))}" alt=""></div>`;
+    const t = wornBag(k), r = t ? bagRank(t) : 0, c = document.createElement('div'); c.dataset.cq = k; c.className = `cq${q.ammo.some((id) => Q.includes(id)) ? ' main' : ''}${inv.tiroir === k ? ' ouvert' : ''}`;
+    c.innerHTML = `<div class="cell cq-sac" tabindex="0" aria-label="${t ? q.types[t].name : q.base}"><img src="${spriteURL(quiverSprite(t ?? DEPART[k], r))}" alt="" draggable="false"></div>
+      <div class="cq-tiroir"><div class="cq-boite"><b>${t ? q.types[t].name : q.base}</b><p>${t ? bagSay(t, r) : 'Rien de spécial. Iris en vend de bien meilleurs.'}</p><div class="cq-rang"></div></div></div>`;
+    const rang = c.querySelector('.cq-rang'), boite = c.querySelector('.cq-boite');
     for (const id of q.ammo) {
       const a = AMMO[id], cell = document.createElement('div'); cell.className = `cell${p.ammoSlot === id && Q.includes(id) ? ' charge' : ''}`;
-      if (p.ammo[id] > 0) inv.pile(cell, id); else { cell.innerHTML = `<img class="ghost" src="${spriteURL(a.sprite ?? 'weapon_arrow')}" alt="" draggable="false">`; cell.dataset.bulleTitre = a.name; cell.dataset.bulle = `Aucune, sur ${ammoMax(id)}.`; }
-      c.appendChild(cell);
+      if (p.ammo[id] > 0) inv.pile(cell, id, boite); else { cell.innerHTML = `<img class="ghost" src="${spriteURL(a.sprite ?? 'weapon_arrow')}" alt="" draggable="false">`; cell.dataset.bulleTitre = a.name; cell.dataset.bulle = `Aucune, sur ${ammoMax(id)}.`; }
+      rang.appendChild(cell);
     }
+    c.addEventListener('mouseenter', () => ouvre(inv, k)); c.addEventListener('mouseleave', () => ouvre(inv, null));
+    c.firstElementChild.addEventListener('focus', () => ouvre(inv, k));
     el.appendChild(c);
   }
 }
+export const tiroirDe = (inv, id) => (QUIVERS[inv.tiroir]?.ammo.includes(id) ? document.querySelector('#carquois .ouvert .cq-boite') : null); 
 
 
 
@@ -34537,6 +34548,7 @@ export class Cellier {
 
 
 import * as THREE from 'three';
+import { accorde } from '../teintesVille.js'; 
 import { KIT } from '../hamlet.js';
 import { makeRock } from '../rocks.js';
 
@@ -34565,7 +34577,7 @@ const blocTex = (pal, seed, grave = true) => tex(48, 48, (g, w, h, r) => {
       x += bw; } y += rh; } }, seed);
 const marteTex = (P, seed, patine = null) => tex(32, 32, (g, w, h, r) => { px(g, 0, 0, P[2], w, h); for (let y = 0; y < h; y += 4) for (let x = (y / 4) % 2 * 2; x < w; x += 4) { const c = 1 + Math.floor(r() * 3); px(g, x, y, P[c], 4, 4); px(g, x, y, P[Math.min(4, c + 1)], 2, 1); px(g, x + 2, y + 3, P[c - 1], 2, 1); } if (patine) for (let k = 0; k < 6; k++) px(g, Math.floor(r() * w), Math.floor(r() * h), patine, 1, 3 + Math.floor(r() * 6)); }, seed);
 
-const emailTex = (seed) => tex(48, 48, (g, w, h, r) => { const P = [['#120c2c', '#2a2270', '#3b3496', '#5a58c8'], ['#180c30', '#3c2272', '#55309a', '#7a4cc8'], ['#0c1230', '#1e3478', '#2c4e9e', '#4c7cce']], W = (x, y, c, a = 1, b = 1) => { g.fillStyle = c; for (const o of [-w, 0, w]) for (const q of [-h, 0, h]) g.fillRect(x + o, y + q, a, b); }; px(g, 0, 0, '#0e0a22', w, h);
+const emailTex = (seed) => tex(48, 48, (g, w, h, r) => { const P = [['#120c2c', '#2a2270', '#3b3496', '#5a58c8'], ['#180c30', '#3c2272', '#55309a', '#7a4cc8'], ['#0c1230', '#1e3478', '#2c4e9e', '#4c7cce']].map((p) => accorde(p, { vif: 0.78 })), W = (x, y, c, a = 1, b = 1) => { g.fillStyle = c; for (const o of [-w, 0, w]) for (const q of [-h, 0, h]) g.fillRect(x + o, y + q, a, b); }; px(g, 0, 0, P[0][0], w, h);
   for (let y = 0, row = 0; y < h; y += 6, row++) for (let k = 0; k < 6; k++) { const x = k * 8 + (row % 2) * 4, t = r(), p = P[t < 0.5 ? 0 : t < 0.82 ? 1 : 2], c = 1 + Math.floor(r() * 2.6), or = r() < 0.045; W(x, y, or ? '#a8791f' : p[c], 7, 5); W(x + 1, y + 5, or ? '#a8791f' : p[c], 5, 1); W(x + 1, y + 4, or ? '#f2cf62' : p[Math.min(3, c + 1)], 5, 1); W(x, y, or ? '#6c4a12' : p[Math.max(0, c - 1)], 7, 1); W(x + 1, y + 2, or ? '#ffe9a0' : p[Math.min(3, c + 1)], 1, 2); } }, seed);
 
 const nuitTex = (seed) => tex(96, 64, (g, w, h, r) => { const P = ['#0d1138', '#131a4c', '#1a2460', '#253174'];
@@ -34576,15 +34588,15 @@ const nuitTex = (seed) => tex(96, 64, (g, w, h, r) => { const P = ['#0d1138', '#
   for (const [x, y] of [[8, 56], [44, 8], [90, 6]]) { disc(g, x, y, 4, '#f0d27a'); disc(g, x + 2, y - 1, 3, P[1]); } }, seed);
 const drapTex = (seed) => tex(32, 32, (g, w, h, r) => { const P = ['#2c0f3c', '#421a58', '#562472', '#6a328a']; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px(g, x, y, P[1 + (r() < 0.2 ? 1 : 0) - (r() < 0.12 ? 1 : 0)]); for (const [x, y] of [[8, 8], [24, 24]]) { signe(g, x, x - 3, y - 3, '#d8a83c'); } for (const [x, y] of [[24, 8], [8, 24]]) { px(g, x - 1, y, '#b48ae0', 3, 1); px(g, x, y - 1, '#b48ae0', 1, 3); } }, seed);
 
-export const pierre = () => memo('ce:pierre', () => { const m = lit(blocTex(['#17142a', '#3a3560', '#514a80', '#6b639f', '#8f86bf'], 3), 0.26); m.map.repeat.set(2 / 3, 2 / 3); return m; }); 
-export const pierreNue = () => memo('ce:pierrenue', () => lit(stoneTex(['#1a1730', '#3f3a66', '#554e84', '#6e66a0', '#8d85bb'], 27), 0.26));
-export const pale = () => memo('ce:pale', () => lit(stoneTex(['#2c2940', '#676186', '#847da3', '#a29bbe', '#c4bfd8'], 29), 0.27));
+export const pierre = () => memo('ce:pierre', () => { const m = lit(blocTex(accorde(['#17142a', '#3a3560', '#514a80', '#6b639f', '#8f86bf']), 3), 0.26); m.map.repeat.set(2 / 3, 2 / 3); return m; }); 
+export const pierreNue = () => memo('ce:pierrenue', () => lit(stoneTex(accorde(['#1a1730', '#3f3a66', '#554e84', '#6e66a0', '#8d85bb']), 27), 0.26));
+export const pale = () => memo('ce:pale', () => lit(stoneTex(accorde(['#2c2940', '#676186', '#847da3', '#a29bbe', '#c4bfd8']), 29), 0.27));
 export const laiton = () => memo('ce:laiton', () => lit(marteTex(['#553508', '#93641a', '#c08c2c', '#e2b848', '#fff0ac'], 31), 0.4));
 export const cuivre = () => memo('ce:cuivre', () => lit(marteTex(['#4a2216', '#8a462c', '#b0643a', '#d2864e', '#f2ba78'], 33, '#4e8a72'), 0.36));
 export const email = () => memo('ce:email', () => { const m = lit(emailTex(35), 0.32, THREE.DoubleSide); return m; });
 export const nuitee = () => memo('ce:nuitee', () => lit(nuitTex(37), 0.5, THREE.DoubleSide));
 export const drap = () => memo('ce:drap', () => lit(drapTex(39), 0.32, THREE.DoubleSide));
-export const boisTors = () => memo('ce:boistors', () => lit(plankTex(['#1c0f12', '#46281e', '#64402a', '#865c3a'], 41), 0.28));
+export const boisTors = () => memo('ce:boistors', () => lit(plankTex(accorde(['#1c0f12', '#46281e', '#64402a', '#865c3a']), 41), 0.28));
 export const terreau = () => memo('ce:terreau', () => lit(tex(16, 16, (g, w, h, r) => { const P = ['#1c1218', '#2c1c1e', '#3e2a26', '#523a30']; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px(g, x, y, P[Math.floor(r() * 4)]); }, 43), 0.22));
 export const or = () => flatCol(0xd8b048, 0.5), fer = () => flatCol(0x3c3a48, 0.25), blanc = () => flatCol(0xe8dcc0, 0.32);
 
@@ -35056,12 +35068,13 @@ TOWN_ROOMS.tower = { size: () => [19.8, 12.2], build };
 
 
 import * as THREE from 'three';
+import { accorde } from '../teintesVille.js'; 
 import { Hamlet } from '../hamlet.js';
 import { timberTex } from '../village.js';
 import { tissu } from '../vent.js';
 import { PI, TAU, h3, px, disc, art, jitter, warp, uvWorld, done, lit, memo, flatCol, pierre, pierreNue, pale, laiton, cuivre, email, drap, boisTors, or, fer, luit, image, nuit, torse, tuyau, tourne, gerbe, boule, livre, roche, CUIRS, champi, signe } from './commun.js';
 
-const colombage = () => memo('ce:colombage', () => lit(timberTex(['#83789f', '#9c91b9', '#b6accf'], 61, 2), 0.28));
+const colombage = () => memo('ce:colombage', () => lit(timberTex(accorde(['#83789f', '#9c91b9', '#b6accf']), 61, 2), 0.28));
 const penche = (y) => 0.1 * y + 0.026 * y * y;
 
 export const fut = (haut, bas, h, n, seg, tx, ouvert = true) => { const g = new THREE.CylinderGeometry(haut, bas, h, n, seg, ouvert), uv = g.attributes.uv, k = Math.max(1, Math.round(TAU * (haut + bas) / 2 / tx)) * tx / 2; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * k, uv.getY(i) * h / 2); return g; };
@@ -36177,6 +36190,7 @@ import { makeBroadleaf, makeBush } from './rocks.js';
 import { KIT } from './hamlet.js';
 import { tissu, toile, pendu, frisson } from './vent.js'; 
 import { timberTex, PLASTER, DOORS } from './village.js';
+import { BRIQUE, MORTIER, REMPART, TAILLE, VOLET } from './teintesVille.js';
 import { liquide } from './liquides.js';
 
 const { rng, h3, tex, px, disc, art, stoneTex, lit, flatCol, glowCol, memo, jitter, warp, uvWorld, done, latheRoof } = KIT;
@@ -36192,7 +36206,7 @@ const plasterTex = (P, seed) => tex(32, 32, (g, w, h, r) => {
 }, seed);
 
 const brickTex = (seed) => tex(32, 32, (g, w, h, r) => {
-  const P = ['#5a2e24', '#7c4032', '#93503c', '#a86248', '#bc7658']; px(g, 0, 0, '#a89880', w, h);
+  const P = BRIQUE; px(g, 0, 0, MORTIER, w, h);
   for (let y = 0, row = 0; y < h; y += 4, row++) for (let x = -4 + (row % 2) * 4; x < w; x += 8) { const c = 1 + Math.floor(r() * 3); px(g, x, y, P[c], 7, 3); px(g, x, y, P[c + 1], 7, 1); px(g, x, y + 2, P[c - 1], 7, 1); }
 }, seed);
 
@@ -36232,13 +36246,12 @@ const GOODS = { bread: [0xd8a050, 0xb87830], potion: [0xc83a5a, 0x3a8ac8], fish:
 const archShape = (W, Ht, ow, spring, apex) => { const s = new THREE.Shape(); s.moveTo(-W / 2, 0); s.lineTo(-W / 2, Ht); s.lineTo(W / 2, Ht); s.lineTo(W / 2, 0); s.lineTo(ow / 2, 0); s.lineTo(ow / 2, spring); s.quadraticCurveTo(ow / 2, apex - 0.1, 0, apex); s.quadraticCurveTo(-ow / 2, apex - 0.1, -ow / 2, spring); s.lineTo(-ow / 2, 0); s.lineTo(-W / 2, 0); return s; };
 const WALLS = ['t:cream', 't:white', 't:ochre', 't:rose', 't:sage', 't:sky', 't:straw', 't:ash', 't:cream', 't:white', 'p:cream', 'p:white', 'p:ochre', 'p:rose', 'p:sage', 'p:sky', 'p:brick', 'brick', 'stone'];
 const ROOFK = ['tile', 'tile', 'clay', 'clay', 'slate', 'plum', 'wood', 'moss', 'lead'];
-const SHUT = ['#2c5a4a', '#7a2a22', '#3a4a7a', '#5a4020', '#8a6a2c', '#4a2a5a', '#2a4a2a', '#5e5e66', '#a8382a', '#2c6a9a'];
+const SHUT = VOLET;
 
 export class City {
   constructor(game, hamlet, village, list = []) {
     this.g = game; this.H = hamlet; this.V = village; this.L = hamlet.L; this.occ = []; this.smokes = 0; this.lamps = 0;
-    const GREY = ['#26241f', '#5c574c', '#726c5f', '#888172', '#a0988a'], PALE = ['#3a362e', '#8a8272', '#a0988a', '#b6ae9e', '#cec6b4'];
-    this.M = { ...village.M, rampart: lit(stoneTex(GREY, 303)), ashlar: lit(ashlarTex(PALE, 301)), brick: lit(brickTex(305)), dark: hamlet.mats.darkWood, iron: hamlet.mats.iron, gold: hamlet.mats.gold };
+    this.M = { ...village.M, rampart: lit(stoneTex(REMPART, 303)), ashlar: lit(ashlarTex(TAILLE, 301)), brick: lit(brickTex(305)), dark: hamlet.mats.darkWood, iron: hamlet.mats.iron, gold: hamlet.mats.gold };
     list.forEach((p, k) => this.place(p, 5000 + k * 29));
   }
   
@@ -52071,7 +52084,7 @@ export const SKILL_FX = {
 export const REQ_PENALTY = { dmgPerLevel: 0.12, minDmg: 0.4, slowPerLevel: 0.1, maxSlow: 1.6 };
 
 
-export const SOL_VILLE = { fichier: 'assets/sols/ville.png', empreinte: 'cd1596c8' };
+export const SOL_VILLE = { fichier: 'assets/sols/ville.png', empreinte: '1f4450a6' };
 
 
 
@@ -78619,6 +78632,7 @@ export function gesteForeuse(p, w, t) {
 
 
 import * as THREE from 'three';
+import { accorde } from './teintesVille.js'; 
 import { TILE } from './config.js';
 import { loadTexture, spriteURL } from './sprites.js';
 import { makeSign } from './training.js';
@@ -78666,8 +78680,8 @@ export class Forge {
     this.game = game; this.F = F; this.city = city; this.group = new THREE.Group(); const H = city.H;
     const x = F.at[0] * TILE, z = F.at[1] * TILE, y = level.groundAt(x, z), G = this.G = new THREE.Group(); G.position.set(x, Number.isFinite(y) ? y : 0, z); this.group.add(G);
     this.M = memo('forgeM', () => ({
-      stone: lit(stoneTex(['#17151a', '#3c363a', '#50484a', '#665c5a', '#83766e'], 409), 0.26), pale: lit(stoneTex(['#262028', '#5e5656', '#766c68', '#90847c', '#b0a496'], 411), 0.26), iron: lit(ironTex(), 0.3), copper: lit(copperTex(), 0.32), leather: lit(leatherTex(), 0.28), coal: lit(coalTex(), 0.22),
-      roof: lit(shingleTex(['#12141c', '#2b3042', '#3a4158', '#505a76'], 413), 0.26, THREE.DoubleSide), oak: H.mats.darkWood, plank: city.M.plank ?? H.mats.elfWood, beam: lit(plankTex(['#4a3018', '#8a6236', '#a87c48', '#c89a5e'], 415), 0.34), steel: flatCol(0x7c879c, 0.34), gold: H.mats.gold,
+      stone: lit(stoneTex(accorde(['#17151a', '#3c363a', '#50484a', '#665c5a', '#83766e']), 409), 0.26), pale: lit(stoneTex(accorde(['#262028', '#5e5656', '#766c68', '#90847c', '#b0a496']), 411), 0.26), iron: lit(ironTex(), 0.3), copper: lit(copperTex(), 0.32), leather: lit(leatherTex(), 0.28), coal: lit(coalTex(), 0.22),
+      roof: lit(shingleTex(accorde(['#12141c', '#2b3042', '#3a4158', '#505a76']), 413), 0.26, THREE.DoubleSide), oak: H.mats.darkWood, plank: city.M.plank ?? H.mats.elfWood, beam: lit(plankTex(accorde(['#4a3018', '#8a6236', '#a87c48', '#c89a5e']), 415), 0.34), steel: flatCol(0x7c879c, 0.34), gold: H.mats.gold,
     }));
     this.moving = []; this.fire = 1; this.run = 1; this.phi = 0; this.heat = 0; this.thump = 0; this.lastHit = -1; this.lastCam = 0; this.frame = -1;
     const obs = level.rockObs.length; this.hall(G); this.furnace(G); this.hearth(G); this.pour(G); this.stall(G); this.anvil(G); this.odds(G); H.bake(G);
@@ -80609,16 +80623,17 @@ export class Apercu {
 
 
 import * as THREE from 'three';
+import { accorde } from '../teintesVille.js'; 
 import { Hamlet, KIT } from '../hamlet.js';
 
 const { h3, tex, px, disc, art, stoneTex, plankTex, shingleTex, lit, flatCol, glowCol, memo, jitter, warp, uvWorld } = KIT;
 const TAU = Math.PI * 2;
 export const EAU = { k: '#1c3f3a', s: '#2f6a62', m: '#458c80', c: '#5fa898', l: '#86c8b6' }; 
-export const boisEau = () => memo('fr:eau', () => lit(plankTex([EAU.k, EAU.s, EAU.m, EAU.c, EAU.l], 821), 0.3));
-export const laiton = () => flatCol(0xd8a840, 0.45), creme = () => flatCol(0xeadfc0, 0.32), noyer = () => memo('fr:noyer', () => lit(plankTex(['#24140c', '#4a2c18', '#5e3a20', '#724828', '#8a5a34'], 823), 0.26));
+export const boisEau = () => memo('fr:eau', () => lit(plankTex(accorde([EAU.k, EAU.s, EAU.m, EAU.c, EAU.l]), 821), 0.3));
+export const laiton = () => flatCol(0xd8a840, 0.45), creme = () => flatCol(0xeadfc0, 0.32), noyer = () => memo('fr:noyer', () => lit(plankTex(accorde(['#24140c', '#4a2c18', '#5e3a20', '#724828', '#8a5a34']), 823), 0.26));
 const platre = () => memo('fr:platre', () => lit(tex(32, 32, (g, w, h, r) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px(g, x, y, ['#e8dcc0', '#e2d5b6', '#ece2ca', '#d8caa8'][Math.floor(r() * r() * 4)]); for (let k = 0; k < 7; k++) px(g, Math.floor(r() * 28), Math.floor(r() * 30), '#c8b892', 3, 1); }, 825), 0.3));
-const socle = () => memo('fr:socle', () => lit(stoneTex(['#3e3830', '#7c7262', '#968a76', '#aea28c', '#c6bca4'], 827), 0.26));
-const tuile = () => memo('fr:tuile', () => lit(shingleTex(['#4a1c2a', '#7c3448', '#9c4a5c', '#bc6a7a'], 829), 0.32, THREE.DoubleSide));
+const socle = () => memo('fr:socle', () => lit(stoneTex(accorde(['#3e3830', '#7c7262', '#968a76', '#aea28c', '#c6bca4']), 827), 0.26));
+const tuile = () => memo('fr:tuile', () => lit(shingleTex(accorde(['#4a1c2a', '#7c3448', '#9c4a5c', '#bc6a7a']), 829), 0.32, THREE.DoubleSide));
 const poutre = () => flatCol(0x4a2c1a, 0.24);
 export const verreClair = () => memo('fr:verre', () => new THREE.MeshBasicMaterial({ color: 0xd8f4f0, transparent: true, opacity: 0.16, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
 
@@ -85842,6 +85857,7 @@ import { makeRock } from './rocks.js';
 import { puffTex } from './smoke.js';
 import { Fonte, teinteFonte } from './fonteVille.js';
 import { pendu, ecris, rafale } from './vent.js'; 
+import { PIERRE_NAIN, BOIS, CHAUME, VITRE, accorde } from './teintesVille.js'; 
 
 const rng = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const h3 = (x, y, z, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + s * 19.19) * 43758.5453; return v - Math.floor(v); };
@@ -85916,15 +85932,15 @@ const turfTex = (seed) => tex(32, 32, (g, w, h, r) => {
 }, seed);
 const sandTex = (seed) => tex(32, 32, (g, w, h, r) => { const P = ['#b8975a', '#c9aa6a', '#d8bd7c', '#e6d094']; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px(g, x, y, P[Math.floor(r() * 4)]); for (let k = 0; k < 10; k++) px(g, Math.floor(r() * w), Math.floor(r() * h), '#8c7040', 2, 1); }, seed);
 
-const strawTex = (seed) => tex(16, 16, (g, w, h, r) => { const P = ['#5e4618', '#8c6c2c', '#b08c3c', '#cdaa52', '#e2c46c']; for (let x = 0; x < w; x++) { let c = 1 + Math.floor(r() * 3); for (let y = 0; y < h; y++) { if (r() < 0.22) c = 1 + Math.floor(r() * 3); px(g, x, y, P[y % 8 === 7 ? 0 : y % 8 === 0 ? Math.min(4, c + 1) : c]); } } }, seed);
+const strawTex = (seed) => tex(16, 16, (g, w, h, r) => { const P = CHAUME; for (let x = 0; x < w; x++) { let c = 1 + Math.floor(r() * 3); for (let y = 0; y < h; y++) { if (r() < 0.22) c = 1 + Math.floor(r() * 3); px(g, x, y, P[y % 8 === 7 ? 0 : y % 8 === 0 ? Math.min(4, c + 1) : c]); } } }, seed);
 
 const art = (w, h, draw) => { const t = tex(w, h, (g) => draw(g), 1); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
 const disc = (g, cx, cy, rad, c) => { g.fillStyle = c; for (let y = -rad; y <= rad; y++) { const half = Math.floor(Math.sqrt(rad * rad - y * y)); g.fillRect(cx - half, cy + y, half * 2 + 1, 1); } };
 
 const PAL = {
-  dwarfStone: ['#2a2622', '#5a544c', '#746c60', '#8e8676', '#a8a090'], towerStone: ['#1c1a2c', '#3e3a5a', '#544e78', '#6c6494', '#8a82b4'],
-  elfWood: ['#4a341c', '#8a6a3c', '#a8844c', '#c4a060'], darkWood: ['#22160c', '#4a301a', '#623f22', '#7a502c'],
-  purple: ['#1c1030', '#3a2264', '#55309a', '#7a4cc8'], leaf: ['#12301a', '#1f5226', '#2e7430', '#48983c', '#8cc060'], palm: ['#16321a', '#2a5c24', '#3f7c2c', '#5c9c38', '#b8d070'],
+  dwarfStone: PIERRE_NAIN, towerStone: accorde(['#1c1a2c', '#3e3a5a', '#544e78', '#6c6494', '#8a82b4']),
+  elfWood: accorde(['#4a341c', '#8a6a3c', '#a8844c', '#c4a060']), darkWood: BOIS,
+  purple: accorde(['#1c1030', '#3a2264', '#55309a', '#7a4cc8']), leaf: ['#12301a', '#1f5226', '#2e7430', '#48983c', '#8cc060'], palm: ['#16321a', '#2a5c24', '#3f7c2c', '#5c9c38', '#b8d070'],
 };
 const WINS = new Set(); 
 const DIM = { value: 1 }, dims = []; 
@@ -85964,27 +85980,27 @@ function latheRoof(profile, seg, bend, seed, amp = 0.05) {
 const GLASSC = ['#b8283a', '#2c58b8', '#e0a828', '#2c8a4a', '#8a3ab0', '#d86a28', '#3a9ac8'];
 const stained = (g, x0, y0, w, h, inside, k = 0) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!inside(x0 + x, y0 + y)) continue; const cell = Math.floor(x / 2) * 3 + Math.floor(y / 2) * 5 + k; px(g, x0 + x, y0 + y, (x % 4 === 3 || y % 4 === 3) && (x + y) % 3 ? '#1a1420' : GLASSC[cell % GLASSC.length]); } };
 const WIN = {
-  sq: [12, 12, (g) => { px(g, 1, 0, '#3a2814', 10, 12); px(g, 2, 1, '#24384c', 8, 10); px(g, 2, 0, '#3a2814', 8, 1); px(g, 5, 1, '#3a2814', 2, 10); px(g, 2, 5, '#3a2814', 8, 2); px(g, 3, 2, '#6a8ea8', 2, 2); },
+  sq: [12, 12, (g) => { px(g, 1, 0, VITRE.cadre, 10, 12); px(g, 2, 1, VITRE.fond, 8, 10); px(g, 2, 0, VITRE.cadre, 8, 1); px(g, 5, 1, VITRE.cadre, 2, 10); px(g, 2, 5, VITRE.cadre, 8, 2); px(g, 3, 2, VITRE.reflet, 2, 2); },
     (g) => { px(g, 2, 1, '#ffffff', 8, 10); px(g, 5, 1, '#000000', 2, 10); px(g, 2, 5, '#000000', 8, 2); }],
-  round: [12, 12, (g) => { disc(g, 6, 6, 5, '#3a2814'); disc(g, 6, 6, 4, '#24384c'); px(g, 5, 1, '#3a2814', 2, 10); px(g, 2, 5, '#3a2814', 8, 2); px(g, 3, 2, '#6a8ea8', 2, 2); },
+  round: [12, 12, (g) => { disc(g, 6, 6, 5, VITRE.cadre); disc(g, 6, 6, 4, VITRE.fond); px(g, 5, 1, VITRE.cadre, 2, 10); px(g, 2, 5, VITRE.cadre, 8, 2); px(g, 3, 2, VITRE.reflet, 2, 2); },
     (g) => { disc(g, 6, 6, 4, '#ffffff'); px(g, 5, 1, '#000000', 2, 10); px(g, 2, 5, '#000000', 8, 2); }],
-  shut: [16, 13, (g, c = '#2c5a4a') => {
-    px(g, 3, 0, '#5a3c1e', 10, 12); px(g, 3, 0, '#7a5630', 10, 1); px(g, 4, 1, '#24384c', 8, 10); px(g, 7, 1, '#5a3c1e', 2, 10); px(g, 4, 5, '#5a3c1e', 8, 1); px(g, 4, 1, '#16222e', 8, 1); px(g, 9, 2, '#3e5c76', 1, 1); px(g, 5, 7, '#3e5c76', 1, 2); px(g, 5, 2, '#6a8ea8', 2, 1); px(g, 10, 7, '#3e5c76', 2, 1);
+  shut: [16, 13, (g, c = '#5a7265') => {
+    px(g, 3, 0, VITRE.cadre, 10, 12); px(g, 3, 0, VITRE.cadreClair, 10, 1); px(g, 4, 1, VITRE.fond, 8, 10); px(g, 7, 1, VITRE.cadre, 2, 10); px(g, 4, 5, VITRE.cadre, 8, 1); px(g, 4, 1, VITRE.haut, 8, 1); px(g, 9, 2, VITRE.moyen, 1, 1); px(g, 5, 7, VITRE.moyen, 1, 2); px(g, 5, 2, VITRE.reflet, 2, 1); px(g, 10, 7, VITRE.moyen, 2, 1);
     for (const x of [0, 13]) { px(g, x, 0, c, 3, 12); px(g, x, 0, '#00000055', 3, 1); px(g, x, 11, '#00000055', 3, 1); for (let y = 2; y < 11; y += 2) px(g, x, y, '#00000030', 3, 1); px(g, x === 0 ? 2 : 13, 0, '#00000040', 1, 12); }
     px(g, 2, 12, '#b0a690', 12, 1); px(g, 3, 12, '#cfc6b0', 10, 1); },
     (g) => { px(g, 4, 1, '#ffffff', 8, 10); px(g, 7, 1, '#000000', 2, 10); px(g, 4, 5, '#000000', 8, 1); }],
-  arch: [12, 18, (g) => { const st = '#b4aa94', sh = '#7c7464';
-    disc(g, 6, 6, 6, st); px(g, 0, 6, st, 12, 12); px(g, 0, 17, sh, 12, 1); px(g, 11, 6, sh, 1, 11); disc(g, 6, 6, 4, '#24384c'); px(g, 2, 6, '#24384c', 9, 10); px(g, 5, 2, '#3a3026', 2, 14); px(g, 2, 9, '#3a3026', 9, 1); px(g, 3, 5, '#6a8ea8', 2, 2); },
+  arch: [12, 18, (g) => { const st = VITRE.pierre, sh = VITRE.pierreSombre;
+    disc(g, 6, 6, 6, st); px(g, 0, 6, st, 12, 12); px(g, 0, 17, sh, 12, 1); px(g, 11, 6, sh, 1, 11); disc(g, 6, 6, 4, VITRE.fond); px(g, 2, 6, VITRE.fond, 9, 10); px(g, 5, 2, '#5e5444', 2, 14); px(g, 2, 9, '#5e5444', 9, 1); px(g, 3, 5, VITRE.reflet, 2, 2); },
     (g) => { disc(g, 6, 6, 4, '#ffffff'); px(g, 2, 6, '#ffffff', 9, 10); px(g, 5, 2, '#000000', 2, 14); px(g, 2, 9, '#000000', 9, 1); }],
-  shop: [24, 13, (g) => { px(g, 0, 0, '#2a1a0e', 24, 13); px(g, 0, 0, '#54381c', 24, 2); px(g, 0, 11, '#54381c', 24, 2); px(g, 1, 2, '#24384c', 22, 9); for (let x = 6; x < 24; x += 6) px(g, x, 2, '#2a1a0e', 1, 9); px(g, 1, 6, '#2a1a0e', 22, 1); px(g, 2, 3, '#6a8ea8', 3, 1); px(g, 14, 7, '#3e5c76', 3, 1);
+  shop: [24, 13, (g) => { px(g, 0, 0, VITRE.cadre, 24, 13); px(g, 0, 0, VITRE.cadreClair, 24, 2); px(g, 0, 11, VITRE.cadreClair, 24, 2); px(g, 1, 2, VITRE.fond, 22, 9); for (let x = 6; x < 24; x += 6) px(g, x, 2, VITRE.cadre, 1, 9); px(g, 1, 6, VITRE.cadre, 22, 1); px(g, 2, 3, VITRE.reflet, 3, 1); px(g, 14, 7, VITRE.moyen, 3, 1);
     for (const [x, c] of [[2, '#d8a050'], [4, '#b87830'], [8, '#c8283a'], [10, '#3c8a4a'], [14, '#e8dcc0'], [16, '#2c6a9a'], [20, '#d8b048']]) px(g, x, 9, c, 2, 2); },
     (g) => { px(g, 1, 2, '#ffffff', 22, 9); for (let x = 6; x < 24; x += 6) px(g, x, 2, '#000000', 1, 9); px(g, 1, 6, '#000000', 22, 1); }],
-  lancet: [12, 24, (g) => { const st = '#b4aa94', inn = (x, y) => (y >= 7 ? x >= 2 && x <= 9 && y <= 21 : Math.hypot(x - 5.5, y - 7) < 4.4);
-    for (let y = 0; y < 24; y++) for (let x = 0; x < 12; x++) if (y >= 7 ? y <= 23 : Math.hypot(x - 5.5, y - 7) < 6.6) px(g, x, y, y === 23 || x === 11 ? '#7c7464' : st);
-    stained(g, 0, 0, 12, 24, inn); px(g, 5, 3, '#3a3026', 2, 19); },
+  lancet: [12, 24, (g) => { const st = VITRE.pierre, inn = (x, y) => (y >= 7 ? x >= 2 && x <= 9 && y <= 21 : Math.hypot(x - 5.5, y - 7) < 4.4);
+    for (let y = 0; y < 24; y++) for (let x = 0; x < 12; x++) if (y >= 7 ? y <= 23 : Math.hypot(x - 5.5, y - 7) < 6.6) px(g, x, y, y === 23 || x === 11 ? VITRE.pierreSombre : st);
+    stained(g, 0, 0, 12, 24, inn); px(g, 5, 3, '#5e5444', 2, 19); },
     (g) => { const inn = (x, y) => (y >= 7 ? x >= 2 && x <= 9 && y <= 21 : Math.hypot(x - 5.5, y - 7) < 4.4); stained(g, 0, 0, 12, 24, inn); for (let y = 0; y < 24; y++) for (let x = 0; x < 12; x++) if (inn(x, y) && (x === 5 || x === 6)) px(g, x, y, '#000000'); }],
-  rose: [24, 24, (g) => { const st = '#b4aa94', inn = (x, y) => Math.hypot(x - 11.5, y - 11.5) < 9.6;
-    disc(g, 12, 12, 11, '#7c7464'); disc(g, 11, 11, 11, st); stained(g, 0, 0, 24, 24, inn, 2);
+  rose: [24, 24, (g) => { const st = VITRE.pierre, inn = (x, y) => Math.hypot(x - 11.5, y - 11.5) < 9.6;
+    disc(g, 12, 12, 11, VITRE.pierreSombre); disc(g, 11, 11, 11, st); stained(g, 0, 0, 24, 24, inn, 2);
     for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; for (let q = 3; q < 10; q++) px(g, Math.round(11.5 + Math.cos(a) * q - 0.5), Math.round(11.5 + Math.sin(a) * q - 0.5), st); } disc(g, 11, 11, 2, st); px(g, 11, 11, '#e0a828'); },
     (g) => { const inn = (x, y) => Math.hypot(x - 11.5, y - 11.5) < 9.6; stained(g, 0, 0, 24, 24, inn, 2); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; for (let q = 0; q < 10; q++) px(g, Math.round(11.5 + Math.cos(a) * q - 0.5), Math.round(11.5 + Math.sin(a) * q - 0.5), '#000000'); } }],
   clock: [20, 20, (g) => { disc(g, 10, 10, 9, '#2a1a0e'); disc(g, 10, 10, 8, '#d8b048'); disc(g, 10, 10, 7, '#ece2c4'); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; px(g, Math.round(10 + Math.cos(a) * 6 - 0.5), Math.round(10 + Math.sin(a) * 6 - 0.5), '#2a1a0e'); } px(g, 10, 5, '#1a1008', 1, 6); px(g, 10, 10, '#1a1008', 4, 1); px(g, 9, 9, '#b8283a', 2, 2); },
@@ -90370,7 +90386,7 @@ import { ARMOR_SLOTS, MATERIAL, ARMOR_CLASSES, armorReduction, armorClassCount, 
 import { barIcon, paintOrb } from './gameBar.js';
 import { ammoMax, bagRank, wornBag, wearBag } from './outfit.js';
 import { QUIVERS, QUIVER_OF, bagSay, quiverSprite } from './data/services.js';
-import { carquois } from './carquoisCases.js';
+import { carquois, tiroirDe } from './carquoisCases.js';
 import { ironKit } from './ironKit.js';
 import { WEAR, TOOLS, gearIcon } from './suit.js';
 import { pico } from './data/icones.js';
@@ -90758,7 +90774,7 @@ export class InventoryUI {
   elementOf(item) {
     if (!item) return null;
     if (item.gear) return this.gearEls.find((e) => e.dataset.gear === item.gear);
-    if (item.ammoId) return this.player.ammoSlot === item.ammoId ? this.ammoEl : this.root.querySelector(`:is(#bag, #carquois) [data-ammo="${item.ammoId}"]`);
+    if (item.ammoId) return tiroirDe(this, item.ammoId) ?? (this.player.ammoSlot === item.ammoId ? this.ammoEl : this.root.querySelector(`:is(#bag, #carquois) [data-ammo="${item.ammoId}"]`));
     const slot = Object.entries(this.player.equipment).find(([, v]) => v === item)?.[0];
     if (slot) return this.root.querySelector(`.slot[data-slot="${slot === 'gauche' ? 'ranged' : slot}"]`);
     const i = this.player.inventory.indexOf(item);
@@ -90876,13 +90892,13 @@ export class InventoryUI {
     paintOrb(a, Math.max(0, Math.min(1, p.hp / p.stats.maxHp)), false, t); paintOrb(b, p.maxMana ? p.mana / p.maxMana : 1, true, t * 0.7);
   }
 
-  pile(cell, id) { 
+  pile(cell, id, ancre = cell) { 
     cell.classList.add('filled', 'ammo-stack'); if (this.selected?.ammoId === id) cell.classList.add('selected');
     cell.innerHTML = ammoIconHTML(id, this.player.ammo[id]); cell.draggable = true; cell.dataset.ammo = id;
     cell.addEventListener('dragstart', () => { this.drag = { from: 'bag', ammo: id }; this.ammoEl.classList.add('target'); });
     cell.addEventListener('dragend', () => this.ammoEl.classList.remove('target'));
-    cell.addEventListener('click', (e) => (e.detail >= 2 ? this.equipAmmo(id) : this.select({ ammoId: id }, cell)));
-    cell.addEventListener('mouseenter', () => this.preview({ ammoId: id }, cell)); cell.addEventListener('mouseleave', () => this.preview(null));
+    cell.addEventListener('click', (e) => (e.detail >= 2 ? this.equipAmmo(id) : this.select({ ammoId: id }, ancre)));
+    cell.addEventListener('mouseenter', () => this.preview({ ammoId: id }, ancre)); cell.addEventListener('mouseleave', () => this.preview(null));
   }
 
   render() {
@@ -103314,13 +103330,12 @@ export default {
   "{0} {1} l'unité": "{0} {1} each",
   "Ne se vend pas tel quel": "Can't be sold as is",
   "· {0} le tout": "· {0} for the lot",
+  "Pas encore à toi.": "Not yours yet.",
   "À tes pieds. Clique pour les retirer.": "On your feet. Click to take them off.",
   "Rangées. Clique pour les remettre.": "Put away. Click to put them back on.",
   "Gunnar le forgeron": "Gunnar the blacksmith",
   "Iris l'archère du stand de tir": "Iris the archer, at the shooting range,",
-  "Pas encore à toi.": "Not yours yet.",
   "{0} en vend.": "{0} sells it.",
-  "{0} en tout, {1} sorte{2}.": "{0} in all, {1} kind{2?s}.",
   
   "Il est dans le coffre de ta maison": "It's in the chest in your house",
   "Il est dans ton sac": "It's in your bag",
@@ -106445,6 +106460,7 @@ export default {
   "+1 % de dégâts par ennemi tué dans la Salle (max +50 %).": "+1% damage per enemy killed in the Hall (max +50%).",
   "Une fois toutes les 5 vagues, un coup mortel te laisse à 1 PV.": "Once every 5 waves, a fatal blow leaves you at 1 HP.",
   "Sous 25 % de vie, tu ne peux pas mourir pendant 4 s (une fois toutes les 5 vagues).": "Below 25% health, you can't die for 4 s (once every 5 waves).",
+  "usage unique": "single use",
 };
 
 
@@ -114522,6 +114538,7 @@ Hamlet.prototype.dwarf = function (G, seed, wx, wz) {
 
 
 import * as THREE from 'three';
+import { accorde } from '../teintesVille.js'; 
 import { KIT } from '../hamlet.js';
 import { makeRock } from '../rocks.js';
 
@@ -114536,9 +114553,9 @@ export const blocTex = (pal, seed) => tex(48, 32, (g, w, h, r) => {
       W(x + 1, y + 1, pal[c], bw - 1, rh - 1); W(x + 1, y + 1, hi, bw - 2, 1); W(x + 1, y + 1, hi, 1, rh - 2); W(x + 2, y + rh - 1, lo, bw - 2, 1); W(x + bw - 1, y + 2, lo, 1, rh - 2); W(x + 1, y + 1, pal[0]); W(x + bw - 1, y + 1, pal[0]); W(x + bw - 1, y + rh - 1, pal[0]);
       for (let k = 0; k < 4; k++) { const a = x + 3 + Math.floor(r() * (bw - 6)), b = y + 3 + Math.floor(r() * (rh - 6)); W(a, b, r() < 0.6 ? lo : hi, 1, 2); W(a + 1, b + 1, r() < 0.6 ? lo : pal[c], 1, 1); }
       x += bw; } y += rh; } }, seed);
-export const bloc = () => memo('lg:bloc', () => lit(blocTex(['#1f1b1c', '#4a4340', '#665d56', '#837a6e', '#a79c8b'], 701), 0.26));
-export const blocPale = () => memo('lg:blocp', () => lit(blocTex(['#2c2723', '#6b6254', '#8b806d', '#a99d86', '#cbbfa4'], 703), 0.28));
-export const ardoise = () => memo('lg:ardoise', () => lit(shingleTex(['#17191f', '#343a47', '#495161', '#69738a'], 705), 0.26, THREE.DoubleSide));
+export const bloc = () => memo('lg:bloc', () => lit(blocTex(accorde(['#1f1b1c', '#4a4340', '#665d56', '#837a6e', '#a79c8b']), 701), 0.26));
+export const blocPale = () => memo('lg:blocp', () => lit(blocTex(accorde(['#2c2723', '#6b6254', '#8b806d', '#a99d86', '#cbbfa4']), 703), 0.28));
+export const ardoise = () => memo('lg:ardoise', () => lit(shingleTex(accorde(['#17191f', '#343a47', '#495161', '#69738a']), 705), 0.26, THREE.DoubleSide));
 export const cuivre = () => memo('lg:cuivre', () => lit(tex(32, 32, (g, w, h, r) => { const P = ['#4a2216', '#84432a', '#a65c36', '#c67d48', '#e8ab6c']; px(g, 0, 0, P[2], w, h); for (let y = 0; y < h; y += 4) for (let x = (y / 4) % 2 * 2; x < w; x += 4) { const c = 1 + Math.floor(r() * 3); px(g, x, y, P[c], 4, 4); px(g, x, y, P[Math.min(4, c + 1)], 2, 1); px(g, x + 2, y + 3, P[c - 1], 2, 1); } for (let k = 0; k < 6; k++) px(g, Math.floor(r() * w), Math.floor(r() * h), '#4e8a72', 1, 3 + Math.floor(r() * 5)); }, 707), 0.32));
 export const charbon = () => memo('lg:charbon', () => lit(tex(16, 16, (g, w, h, r) => { const P = ['#0b0a0d', '#17161b', '#25232a', '#45434e']; px(g, 0, 0, P[1], w, h); for (let k = 0; k < 34; k++) { const x = Math.floor(r() * w), y = Math.floor(r() * h); px(g, x, y, P[Math.floor(r() * 3)], 3, 2); px(g, x, y, P[3]); } }, 709), 0.22));
 
@@ -120705,9 +120722,9 @@ const PETALS = ['#f4f0e4', '#f6d86a', '#cdbdf2', '#f0a0b8', '#ffffff'].map(RGB);
 
 
 
-const SETT = ['#2e2b25', '#50493e', '#665d50', '#7a7061', '#8e8372', '#a39784', '#b9ac96'].map(RGB); 
-const FLAGS = ['#2a2b2c', '#4b4d4f', '#606264', '#757779', '#8a8c8d', '#a0a19e', '#b6b6af'].map(RGB);
-const WARM = ['#30201c', '#553a32', '#6b4a3e', '#825b4b', '#996d5a', '#ae8068'].map(RGB);            
+const SETT = ['#564e41', '#635a4c', '#716858', '#7e7465', '#8b8171', '#998e7d', '#a79c89'].map(RGB); 
+const FLAGS = ['#525250', '#616160', '#70716e', '#7e7f7b', '#8c8d88', '#9b9b94', '#aaa9a0'].map(RGB);
+const WARM = ['#4f3a32', '#61473c', '#715346', '#826051', '#936e5d', '#a47e6b'].map(RGB);            
 const VIOLET = ['#1d1a30', '#3c385a', '#4c476d', '#5e587f', '#726b93', '#8a83a9', '#a49ebf'].map(RGB), GRAVE = ['#6e5220', '#c0943a'].map(RGB), SIGNES = ['...#.....#.#...#.#.#.#..#..#...#.....###...#...#.', '..###...#...#.#..#..##.#.#.##..#..#.#...#...###..', '...#......#....#####.#..#..#.#.#.#....#.....#.#..', '#..#..#.#.#.#...###..#######..###...#.#.#.#..#..#'];
 const MOSS = ['#2c4620', '#3c6228', '#507c2e'].map(RGB), STRAW = RGB('#c9a856');
 function cityPave(level) {
@@ -152198,15 +152215,16 @@ export class Ravitaille {
 
 
 import * as THREE from 'three';
+import { accorde } from '../teintesVille.js'; 
 import { Hamlet, KIT } from '../hamlet.js';
 import { artifactIcon } from '../artifacts.js';
 import { loadTexture } from '../sprites.js';
 
 const { h3, tex, px, disc, art, stoneTex, shingleTex, lit, flatCol, glowCol, memo, jitter, warp, uvWorld, latheRoof } = KIT;
 const TAU = Math.PI * 2;
-export const pierre = () => memo('rq:pierre', () => lit(stoneTex(['#4a4030', '#94876a', '#b0a282', '#c8bb98', '#e2d7b8'], 611), 0.26));
-const sombre = () => memo('rq:sombre', () => lit(stoneTex(['#2c2822', '#5c5446', '#746a58', '#8c826c', '#a89e84'], 613), 0.24));
-export const cuivre = () => memo('rq:cuivre', () => { const t = shingleTex(['#123832', '#22665a', '#33897a', '#4fae9a'], 617); t.repeat.set(1.5, 1.2); return lit(t, 0.3, THREE.DoubleSide); });
+export const pierre = () => memo('rq:pierre', () => lit(stoneTex(accorde(['#4a4030', '#94876a', '#b0a282', '#c8bb98', '#e2d7b8']), 611), 0.26));
+const sombre = () => memo('rq:sombre', () => lit(stoneTex(accorde(['#2c2822', '#5c5446', '#746a58', '#8c826c', '#a89e84']), 613), 0.24));
+export const cuivre = () => memo('rq:cuivre', () => { const t = shingleTex(accorde(['#123832', '#22665a', '#33897a', '#4fae9a']), 617); t.repeat.set(1.5, 1.2); return lit(t, 0.3, THREE.DoubleSide); });
 const nervure = () => flatCol(0x7fd0b8, 0.34), laiton = () => flatCol(0xd8a840, 0.45), roux = () => flatCol(0xa8602c, 0.32), noir = () => flatCol(0x2a2024, 0.2), bois = (H) => H.mats.darkWood;
 export const verre = () => memo('rq:verre', () => new THREE.MeshBasicMaterial({ color: 0xcff4ff, transparent: true, opacity: 0.22, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
 
@@ -170222,6 +170240,39 @@ export function habille() {
 
 
 
+
+export const PIERRE = ['#6b6254', '#82786a', '#90867a', '#9e9486', '#ada394'];       
+export const PIERRE_NAIN = ['#665d50', '#7c7264', '#8a8072', '#988d7e', '#a79c8c'];   
+export const REMPART = ['#605a50', '#746d61', '#81796c', '#8e8678', '#9c9486'];
+export const TAILLE = ['#82775f', '#9f9479', '#ab9f86', '#b7ab93', '#c4b9a3'];        
+export const PAVE = ['#655d50', '#776e60', '#82796a', '#8e8475', '#9a9081', '#a69c8c'];
+export const BOIS = ['#594430', '#745a42', '#866b50', '#997d60'];                     
+export const PLANCHE = ['#67503a', '#84674a', '#937556', '#a38565'];
+export const PLANCHE_ROUGE = ['#63372a', '#7e4838', '#8d5543', '#9d6450'];
+export const COLOMBAGE = ['#6c5440', '#82684f', '#947a5e', '#a88d70'];                
+export const CHAUME = ['#7c6438', '#978048', '#aa9257', '#bba568', '#cab67c'];
+export const BRIQUE = ['#7a4f3f', '#8f614e', '#9a6b57', '#a67864', '#b38772'], MORTIER = '#a59780';
+export const CREPI = { cream: ['#cabb9a', '#d3c5a6', '#dccfb2'], white: ['#c8bfab', '#d1c9b6', '#dad3c2'], ochre: ['#bd9f72', '#c7aa7e', '#d1b68c'], rose: ['#c0a18d', '#caac98', '#d4b8a5'],
+  sage: ['#aeab8d', '#b8b598', '#c2bfa4'], sky: ['#adaea5', '#b7b8af', '#c1c2b9'], straw: ['#c4ac7a', '#cdb686', '#d6c194'], brick: ['#a67a65', '#b08571', '#ba917e'], ash: ['#a79f8f', '#b1a99a', '#bbb4a6'] };
+export const TOIT = {
+  tile: ['#623e33', '#7a4f41', '#89594a', '#996856'], clay: ['#6c513a', '#85674c', '#947557', '#a48465'], slate: ['#3d4652', '#4f5c6c', '#5c6a7b', '#6d7c8e'], plum: ['#4a3d3f', '#5f5051', '#6e5d5d', '#7e6d6c'],
+  moss: ['#4e5038', '#636749', '#707455', '#808464'], wood: ['#4f3b29', '#674e37', '#765c43', '#886d52'], lead: ['#454a4d', '#575d60', '#646a6d', '#747a7d'], copper: ['#3a5952', '#4c7066', '#5a8074', '#6b9386'],
+};
+export const PORTE = ['#8b7258', '#926e5a', '#738274', '#787d8a', '#978360', '#80707a'];
+export const VOLET = ['#768576', '#947363', '#7a808a', '#826f5b', '#968566', '#80717a', '#788068', '#8b877f', '#9d7966', '#7a8b90'];
+export const VITRE = { fond: '#8597a0', haut: '#76878f', reflet: '#bccacd', moyen: '#9aabb2', cadre: '#7d644b', cadreClair: '#977c5e', pierre: '#b3a78f', pierreSombre: '#8a7f6c' }; 
+
+
+const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), gam = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055), cbrt = Math.cbrt;
+const versLab = (h) => { const n = parseInt(h.slice(1, 7), 16), r = lin((n >> 16) / 255), g = lin((n >> 8 & 255) / 255), b = lin((n & 255) / 255), l = cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b); return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]; };
+const versHex = ([L, a, b]) => { const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3, o = (v) => Math.round(255 * Math.min(1, Math.max(0, gam(v)))); return '#' + [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map((v) => o(v).toString(16).padStart(2, '0')).join(''); };
+
+export const accorde = (pal, { k = 0.6, vif = 0.68, clair = 0.03, chaud = 0.006 } = {}) => { const P = pal.map(versLab), m = P.slice(1).reduce((s, c) => s + c[0], 0) / Math.max(1, P.length - 1); return P.map(([L, a, b]) => versHex([m + clair + Math.max(-0.13, (L - m) * k), a * vif + chaud * 0.3, b * vif + chaud])); };
+
+
+
+
+
 import * as THREE from 'three';
 import { TILE } from '../config.js';
 import { Chantier, matiere, noise, h2, rng, hex, BAYER } from '../formes.js';
@@ -177475,6 +177526,7 @@ import { TILE } from './config.js';
 import { makeBroadleaf, makeBush } from './rocks.js';
 import { KIT } from './hamlet.js';
 import { tissu, toile, pendu } from './vent.js'; 
+import { PIERRE, PAVE, BOIS, PLANCHE, PLANCHE_ROUGE, COLOMBAGE, CREPI, TOIT, PORTE } from './teintesVille.js';
 import { pente, denree, dessin } from './biz/etal.js';
 import { liquide } from './liquides.js';
 
@@ -177497,7 +177549,7 @@ const pick = (r, a) => a[Math.floor(r() * a.length)];
 const timberTex = (plaster, seed, style = 0) => tex(32, 32, (g, w, h, r) => {
   px(g, 0, 0, plaster[1], w, h);
   for (let k = 0; k < 22; k++) px(g, Math.floor(r() * w), Math.floor(r() * h), plaster[r() < 0.6 ? 2 : 0], 1 + Math.floor(r() * 2), 1);
-  const B = ['#24160c', '#3e2814', '#54381c', '#6e4c28'];
+  const B = COLOMBAGE;
   const diag = (x0, y0, dx) => { for (let k = 0; k < 12; k++) { px(g, x0 + dx * k, y0 - k, B[1], 2, 2); px(g, x0 + dx * k, y0 - k, B[2], 1, 1); } };
   const stud = (x, y0) => { px(g, x, y0, B[1], 2, 13); px(g, x, y0, B[2], 1, 13); };
   [[3, 3, 0], [19, 3, 1], [3, 19, 2], [19, 19, 3]].forEach(([x, y, k]) => {
@@ -177513,21 +177565,15 @@ const timberTex = (plaster, seed, style = 0) => tex(32, 32, (g, w, h, r) => {
 }, seed);
 
 const cobbleTex = (seed) => tex(64, 64, (g, w, h, r) => {
-  const P = ['#4e483f', '#6c6456', '#7a7060', '#8a7f6e', '#9c907e', '#aca08c'];
-  px(g, 0, 0, '#322d26', w, h);
+  const P = PAVE;
+  px(g, 0, 0, '#575043', w, h);
   for (let y = 0; y < h;) { const rh = 5 + Math.floor(r() * 3); let x = -Math.floor(r() * 7); while (x < w) { const sw = 5 + Math.floor(r() * 6), c = 1 + Math.floor(r() * 4); px(g, x + 1, y + 1, P[c], sw - 1, rh - 1); px(g, x + 1, y + 1, P[c + 1], sw - 2, 1); px(g, x + 1, y + 2, P[c + 1], 1, rh - 3); px(g, x + 2, y + rh - 1, P[c - 1], sw - 2, 1); px(g, x + sw - 1, y + 2, P[c - 1], 1, rh - 2); if (r() < 0.14) px(g, x, y + rh, r() < 0.5 ? '#3c6a2a' : '#4e8a31', 2 + Math.floor(r() * 3), 1); x += sw; } y += rh; }
 }, seed);
 const soilTex = (seed) => tex(32, 32, (g, w, h, r) => { const P = ['#2a1c10', '#3a2816', '#4a341c', '#5c4224']; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px(g, x, y, P[Math.min(3, Math.floor(r() * 3 + (y % 8 < 3 ? 1 : 0)))]); for (let k = 0; k < 12; k++) px(g, Math.floor(r() * w), Math.floor(r() * h), '#6e5a3c'); }, seed);
 const stripeTex = (a, b) => tex(16, 16, (g, w, h, r) => { for (let x = 0; x < w; x++) px(g, x, 0, Math.floor(x / 4) % 2 ? a : b, 1, h); for (let k = 0; k < 10; k++) px(g, Math.floor(r() * w), Math.floor(r() * h), '#00000022'); px(g, 0, h - 2, '#00000030', w, 2); }, 7);
 const clothTex = () => tex(16, 16, (g, w, h, r) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px(g, x, y, ['#b8ac8c', '#cfc4a4', '#e2d8ba'][Math.floor(r() * 3)]); for (let y = 3; y < h; y += 4) px(g, 0, y, '#8c7c58', w, 1); for (let x = 3; x < w; x += 4) px(g, x, 0, '#8c7c58', 1, h); }, 9);
 const poolTex = () => { const t = tex(32, 32, (g) => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const d = Math.hypot(x - 15.5, y - 15.5) / 16, a = Math.max(0, 1 - d) ** 1.6; if (a > 0.02) px(g, x, y, `rgba(255,196,110,${a.toFixed(3)})`); } }); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
-const PLASTER = { cream: ['#c8b890', '#d8caa2', '#e6dab6'], white: ['#b8b8aa', '#d0d0c2', '#e4e4d8'], ochre: ['#b08a50', '#c49c5c', '#d6b06e'], rose: ['#b88c80', '#cca094', '#deb6a8'],
-  sage: ['#8c9c78', '#a0b08a', '#b6c49e'], sky: ['#8a9cb0', '#9eb0c2', '#b4c4d2'], straw: ['#c0a050', '#d4b662', '#e4ca7a'], brick: ['#96584a', '#aa6a5a', '#be7e6c'], ash: ['#8c8880', '#a09c92', '#b4b0a6'] };
-const ROOFS = {
-  thatch: null, tile: ['#3a120c', '#7a2a1a', '#9c3a22', '#b8502c'], slate: ['#141c2a', '#2c3c54', '#3e5270', '#56708e'], moss: ['#18240e', '#34481c', '#4a6226', '#688234'], wood: ['#22160c', '#4a301a', '#623f22', '#7a502c'],
-  clay: ['#4a1e0e', '#9c4a22', '#b8622c', '#d07c3c'], plum: ['#1e1424', '#3e2c48', '#54405e', '#6e5878'], lead: ['#1a1e22', '#3a4248', '#4e585e', '#667278'], copper: ['#12302a', '#2a6a58', '#3c8a70', '#5cab8c'],
-};
-const DOORS = ['#6a4424', '#7a2a22', '#2c5a4a', '#3a4a7a', '#8a6a2c', '#4a2a5a'];
+const PLASTER = CREPI, ROOFS = { thatch: null, ...TOIT }, DOORS = PORTE; 
 
 export { timberTex, PLASTER, ROOFS, DOORS };
 
@@ -177535,8 +177581,8 @@ export class Village {
   constructor(hamlet, list = []) {
     const H = this.H = hamlet; this.L = H.L;
     this.M = {
-      cobble: lit(cobbleTex(71), 0.2), wallStone: lit(stoneTex(['#2e2a26', '#665e52', '#7e7466', '#968a78', '#aea290'], 73)),
-      plank: lit(plankTex(['#3a2814', '#6e4c28', '#866034', '#9c7440'], 75)), red: lit(plankTex(['#3a100c', '#6e2218', '#86301e', '#9c3e26'], 77)), dark: H.mats.darkWood, straw: lit(strawTex(79), 0.28, THREE.DoubleSide),
+      cobble: lit(cobbleTex(71), 0.2), wallStone: lit(stoneTex(PIERRE, 73)),
+      plank: lit(plankTex(PLANCHE, 75)), red: lit(plankTex(PLANCHE_ROUGE, 77)), dark: H.mats.darkWood, straw: lit(strawTex(79), 0.28, THREE.DoubleSide),
       soil: lit(soilTex(81), 0.2), cloth: lit(clothTex(), 0.3, THREE.DoubleSide), iron: H.mats.iron, stone: H.mats.dwarfStone,
     };
     this.M.straw.map.repeat.set(2, 2);
@@ -177576,7 +177622,7 @@ export class Village {
     if (smoke) H.smoke(G, x + 0.06, y + hh + 0.1, z);
   }
   door(G, x, z, color, w = 0.9, hh = 1.4, arch = true) {
-    const m = memo(`vd${color}${arch}`, () => { const t = art(16, 24, (g) => { px(g, 1, arch ? 5 : 1, '#1a1008', 14, 23); if (arch) disc(g, 8, 7, 7, '#1a1008'); px(g, 2, arch ? 6 : 2, color, 12, 22); if (arch) disc(g, 8, 8, 6, color); for (let k = 4; k < 14; k += 3) px(g, k, 2, '#00000038', 1, 22); px(g, 2, 11, '#3c3e46', 12, 1); px(g, 2, 19, '#3c3e46', 12, 1); px(g, 11, 15, '#e8c858', 2, 2); }); return new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, emissive: 0x3a3a3a, emissiveMap: t }); });
+    const m = memo(`vd${color}${arch}`, () => { const t = art(16, 24, (g) => { px(g, 1, arch ? 5 : 1, BOIS[0], 14, 23); if (arch) disc(g, 8, 7, 7, BOIS[0]); px(g, 2, arch ? 6 : 2, color, 12, 22); if (arch) disc(g, 8, 8, 6, color); for (let k = 4; k < 14; k += 3) px(g, k, 2, '#00000038', 1, 22); px(g, 2, 11, '#565550', 12, 1); px(g, 2, 19, '#565550', 12, 1); px(g, 11, 15, '#d8b860', 2, 2); }); return new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, emissive: 0x3a3a3a, emissiveMap: t }); });
     this.H.add(G, new THREE.PlaneGeometry(w, hh), m, x, hh / 2 + 0.02, z, [-0.04, 0, 0]);
     this.H.add(G, uvWorld(jitter(new THREE.BoxGeometry(w + 0.3, 0.12, 0.55, 2, 1, 1), 0.03, x * 7 + 1)), this.M.wallStone, x, 0.03, z + 0.28);
   }
@@ -190873,11 +190919,12 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
  
 #inventory .inv-char { display: flex; flex-direction: column; }
  
-#inventory .perso { --doll: 412px; container-type: size; position: relative; flex: 1; min-height: 402px; display: flex; align-items: center; margin: 0 0 10px; }
-#carquois { --cell: clamp(40px, min(calc((100cqw - var(--doll) - 42px) / 3), calc((100cqh - 88px) / 6)), var(--cqmax, 62px)); flex: none; display: grid; gap: 14px; }
-#carquois .cq { display: grid; grid-template-columns: repeat(3, var(--cell)); gap: 3px; padding: 5px; background: #15121c; box-shadow: inset 0 0 0 2px #3a3446; } #carquois .cq.main { box-shadow: inset 0 0 0 2px var(--gold-d, #a8782c); }
-#carquois .cq-sac { display: grid; place-items: center; width: var(--cell); height: var(--cell); cursor: help; } #carquois .cq-sac img { width: auto; height: 92%; max-width: 100%; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(2px 2px 0 #000c); } #carquois .cq:not(.main) .cq-sac img { filter: saturate(.55) brightness(.75); }
-#carquois .cell img.ghost { height: 62%; filter: grayscale(1) brightness(.34) contrast(1.15); opacity: .8; } #inventory #carquois .cell .count { font-size: 16px; right: 1px; } #carquois .cell.charge::before { background: linear-gradient(0deg, var(--gold) 0 var(--p), color-mix(in srgb, var(--gold) 45%, transparent) var(--p), transparent 75%) !important; }
+#inventory .perso { --cq: 88px; position: relative; z-index: 1; flex: 1; min-height: 402px; display: flex; align-items: center; margin: 0 0 10px; }
+#carquois { flex: none; display: grid; gap: 22px; padding-right: 10px; } #carquois .cq { position: relative; } #inventory #carquois .cq-sac { width: var(--cq); height: var(--cq); cursor: help; outline: none; } #inventory #carquois .cq-sac img { height: 88%; }
+#carquois .cq:not(.main, .ouvert) .cq-sac img { filter: saturate(.55) brightness(.75); } #carquois .cq.ouvert .cq-sac { filter: brightness(1.25); } #carquois .cq.main .cq-sac::before, #carquois .cell.charge::before { content: ''; position: absolute; inset: calc(var(--p) * -1); background: linear-gradient(0deg, var(--gold) 0 var(--p), color-mix(in srgb, var(--gold) 45%, transparent) var(--p), transparent 75%) !important; }
+#carquois .cq-tiroir { display: none; position: absolute; right: 100%; top: 50%; transform: translateY(-50%); padding-right: 8px; z-index: 5; } #carquois .ouvert .cq-tiroir { display: block; }
+#carquois .cq-boite { --cell: 64px; padding: 4px 8px 8px; border: calc(var(--p) * 4) solid transparent; border-image: var(--k-tip) calc(var(--pn) * 4) fill / calc(var(--p) * 4) / 0 stretch; filter: drop-shadow(0 4px 0 #000a); } #carquois .cq-boite b { display: block; font: 24px/1.1 'KenHigh', monospace; color: #ffd66a; } #carquois .cq-boite p { margin: 2px 0 10px; font: 16px/1.25 'KenMini', monospace; color: #b8a78c; } #carquois .cq-rang { display: flex; gap: 4px; } #inventory #carquois .cq-rang .count { font-size: 16px; right: 1px; }
+#carquois .cell img.ghost { height: 62%; filter: grayscale(1) brightness(.34) contrast(1.15); opacity: .8; }
 #inventory .doll { position: relative; flex: 1; align-self: stretch; display: grid; justify-content: center; align-content: center; gap: 10px 62px; padding: 4px 0;
   grid-template-columns: repeat(3, 96px); grid-template-areas: ". casque ." "melee plastron ranged" "gants jambieres ammo" ". bottes ."; }
 #inventory .doll-fig { position: absolute; left: 50%; top: 50%; width: 240px; height: 390px; transform: translate(-50%, -52%); opacity: .2; filter: grayscale(1) sepia(.6) hue-rotate(215deg) brightness(.7);
@@ -191009,7 +191056,7 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
 @media (min-width: 1400px) and (min-height: 880px) {
   #inventory { --cell: 108px; } #bag { --cell: min(118px, calc((100vw - 970px) / 4)); } #inventory .inv-screen { padding-bottom: 32px; }
   #inventory .inv-top { height: 100px; margin-bottom: 28px; } #inventory .inv-page { gap: 24px; } #inventory .inv-panel { padding: 14px 18px; }
-  #inventory .perso { --doll: 524px; --cqmax: 82px; min-height: 526px; } #carquois { gap: 24px; } @container (min-width: 745px) { #inventory #carquois .cell .count { font-size: 24px; } }
+  #inventory .perso { --cq: 112px; min-height: 526px; } #carquois { gap: 34px; } #carquois .cq-boite { --cell: 84px; } #inventory #carquois .cq-rang .count { font-size: 24px; }
   #inventory .doll { grid-template-columns: repeat(3, 124px); gap: 18px 76px; } #inventory .slot { width: 112px; height: 112px; } #inventory :is(.ds-melee, .ds-ranged) .slot { width: 128px; height: 128px; } #inventory .ds-ammo .slot { width: 108px; height: 108px; }
   #inventory .doll-fig { width: 420px; height: 696px; max-height: 98%; } #inventory .doll { align-content: space-evenly; } #inventory #bagdrop { max-height: 84px; } #inventory .gslot { width: 68px; height: 68px; } #inventory .gslot img { width: 40px; height: 40px; }
   #inventory .hero-orb { width: 135px; height: 135px; } #inventory .hero-orb b { top: 52px; } #inventory .hero-portrait { width: 138px; height: 168px; } #inventory .hero-knight { width: 80px; height: 140px; }
@@ -191020,7 +191067,7 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
   #inventory { --cell: 68px; } #inventory .inv-screen { padding: 0 12px 12px; } #inventory .inv-top { margin: 0 -12px 12px; padding: 0 12px; } #inventory .inv-page { gap: 10px; } #invstats { gap: 8px; } #invstats :nth-child(n+4) { display: none; }
   #inventory .inv-tab { font-size: 16px; } #inventory .inv-panel { padding: 4px 6px; }
   #inventory .inv-page[data-page="equip"] { grid-template-columns: max-content minmax(340px, 1fr); } #inventory .inv-page[data-page="perso"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } #inventory .inv-page[data-page="settings"] { grid-template-columns: 200px minmax(420px, 1fr); }
-  #inventory .perso { --doll: 306px; --cqmax: 54px; min-height: 332px; }
+  #inventory .perso { --cq: 70px; min-height: 332px; } #carquois .cq-boite { --cell: 54px; }
   #inventory .doll { grid-template-columns: repeat(3, 78px); gap: 12px 36px; } #inventory .slot, #inventory .ds-ammo .slot { width: 70px; height: 70px; } #inventory :is(.ds-melee, .ds-ranged) .slot { width: 78px; height: 78px; }
   #inventory .gslot { width: 40px; height: 40px; left: 100%; } #inventory .gslot img { width: 24px; height: 24px; }
   #inventory .hero-orb { width: 90px; height: 90px; } #inventory .hero-orb b { top: 34px; font-size: 24px; } #inventory .hero-portrait { width: 92px; height: 120px; } #inventory .hero-knight { width: 64px; height: 112px; }
@@ -191084,7 +191131,7 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
   #inventory .cm-page .cm-clavier { grid-template-rows: repeat(5, 46px); } #inventory .cm-clavier .ky { margin: 2px; } #inventory .cm-clavier .ky b { left: -6px; right: -6px; top: 5px; text-align: center; font-size: 16px; }
   #inventory .cm-clavier .ky .sty { --sty: 16px; right: 50%; bottom: 7px; transform: translateX(50%); } #inventory .cm-clavier .ky b:empty + .sty { bottom: 50%; transform: translate(50%, 50%); }
 }
-@media (min-width: 1151px) and (max-height: 690px) { #inventory .perso { min-height: 360px; margin-bottom: 4px; } #inventory .doll { row-gap: 4px; padding: 0; } #inventory .slot, #inventory .ds-ammo .slot { width: 82px; height: 82px; } #inventory :is(.ds-melee, .ds-ranged) .slot { width: 92px; height: 92px; } }  
+@media (min-width: 1151px) and (max-height: 690px) { #inventory .perso { --cq: 82px; min-height: 360px; margin-bottom: 4px; } #inventory .doll { row-gap: 4px; padding: 0; } #inventory .slot, #inventory .ds-ammo .slot { width: 82px; height: 82px; } #inventory :is(.ds-melee, .ds-ranged) .slot { width: 92px; height: 92px; } }  
  
 #levelpanel { --gold-d: #b98a3e; --ink: #f4ead2; --dim: #a89cb4; --gold: #ffd66a; --k: #08070b;
   --edge: 1px 0 0 var(--k), -1px 0 0 var(--k), 0 1px 0 var(--k), 0 -1px 0 var(--k), 0 2px 0 var(--k);
@@ -191551,7 +191598,7 @@ body:has(#pause:not(.hidden)) #cineskip { visibility: hidden; }
 #inventory .slot .sx { position: absolute; z-index: 2; left: 6px; right: 6px; bottom: 3px; height: 6px; background: #0b090f; box-shadow: 0 0 0 1px #000; } #inventory .slot .sx i { display: block; height: 100%; background: linear-gradient(#ffe9a8 0 2px, #e8b048 2px); } #inventory .slot .sx.plein i { background: #6fd35a; }
 #artisheet .po-trios { display: flex; justify-content: center; gap: 8px; margin: 14px 0 0; } #artisheet .po-trios button { min-width: 56px; }
 @media (min-width: 1400px) and (min-height: 880px) { #inventory.sacados #bag { --cote: 118px; --reste: max(996px, min(1040px, 66vw)); --haut: 535px; } }
-@media (max-width: 1290px) { #inventory.sacados #bag { --reste: 706px; } #inventory.sacados .perso { --doll: 306px; min-height: 332px; } #inventory.sacados .doll { grid-template-columns: repeat(3, 78px); gap: 12px 36px; } #inventory.sacados .slot, #inventory.sacados .ds-ammo .slot { width: 70px; height: 70px; } #inventory.sacados :is(.ds-melee, .ds-ranged) .slot { width: 78px; height: 78px; } #inventory.sacados .gslot { width: 40px; height: 40px; left: 100%; } #inventory.sacados .gslot img { width: 24px; height: 24px; } }  
+@media (max-width: 1290px) { #inventory.sacados #bag { --reste: 706px; } #inventory.sacados .perso { --cq: 70px; min-height: 332px; } #inventory.sacados .doll { grid-template-columns: repeat(3, 78px); gap: 12px 36px; } #inventory.sacados .slot, #inventory.sacados .ds-ammo .slot { width: 70px; height: 70px; } #inventory.sacados :is(.ds-melee, .ds-ranged) .slot { width: 78px; height: 78px; } #inventory.sacados .gslot { width: 40px; height: 40px; left: 100%; } #inventory.sacados .gslot img { width: 24px; height: 24px; } }  
 @media (max-width: 1150px) { #inventory.sacados #bag { --cote: 68px; --reste: 640px; } }
 @media (max-height: 790px) { #inventory.sacados #bag { --haut: 440px; } #sacbande { margin-top: 16px; } #inventory .sb-sac { width: 48px; height: 48px; } #inventory .sb-boutons { gap: 3px; } #inventory .sb-un { min-height: 32px; padding: 2px 6px 2px 2px; font-size: 20px; } #inventory .sb-un.muet { padding: 2px; } #inventory .sb-un.pas { width: 28px; justify-content: center; } #inventory .sb-un img { width: 24px; height: 24px; } }
 @media (max-height: 740px) { #inventory.sacados { --cell: 58px; } #inventory.sacados #bag { --cote: 58px; --haut: 340px; margin-top: 8px; } #inventory.sacados #bagdrop { min-height: 36px; margin-top: 8px; } #inventory .sb-l { min-height: 34px; } #inventory .sb-tete { border-width: 15px; border-image-width: 15px; } }
