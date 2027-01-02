@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-55d0';</script>
+  <script>window.VERSION_JEU = '2027-01-02-4c01';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -3314,6 +3314,9 @@ function vise(g, max, min = 2) {
 function devant(g, o, d, max) { const l = Math.hypot(d.x, d.z) || 1; let q = 0.6; for (let s = 0.4; s <= max; s += 0.4) { if (mur(g, o.x + d.x / l * s, o.z + d.z / l * s, o.y)) break; q = Math.max(q, s); } const x = o.x + d.x / l * q, z = o.z + d.z / l * q; return new THREE.Vector3(x, sol(g, x, z, o.y - 0.9) ?? o.y - 0.9, z); }
 
 
+const brule = (F, e, duration, k) => e.applyStatus({ type: 'burn', duration, dps: Math.max(F.damage * k, F.rose ? e.burn?.dps ?? 0 : 0) });
+
+
 export class Fleche extends Projectile {
   constructor(g, o, dir, w, damage, speed, tir) {
     super(g, o, dir, w, damage, speed); this._A = g.arcs; this.don = tir.don ?? donDe(w); this.charge = tir.charge; this.i = tir.i; if (tir.jumeau) this.twin = true; this.rose = tir.rose ?? null; this.reste = 0; this.avant = o.clone(); this.nait?.();
@@ -3351,9 +3354,9 @@ class Ressort extends Fleche {
   vole() { if (this._A.cran > 1) this.seme(T.laiton, 0.7 - 0.1 * this._A.cran, { v: 0.2, vie: 0.3, k: 1 }); }
 }
 class Lave extends Fleche { 
-  touche(e) { if (!e.dead) e.applyStatus({ type: 'burn', duration: this.don.temps, dps: this.damage * this.don.brule }); }
+  touche(e) { if (!e.dead) brule(this, e, this.don.temps, this.don.brule); }
   vole() {
-    this.seme(T.feu, 0.22, { v: 0.5, vie: 0.45, g: -1.5 }); const g = this.game, A = this._A; if (this.second || (this.der && plat(this.der, this.pos) < this.don.pas * (this.rose ? 1.6 : 1)) || (this.rose && (plat(this.pos, this.start) > 6 || A.fx.length > 220))) return; 
+    this.seme(T.feu, 0.22, { v: 0.5, vie: 0.45, g: -1.5 }); const g = this.game, A = this._A; if (this.second || (this.der && plat(this.der, this.pos) < this.don.pas * (this.rose?.tour ? 1.6 : 1)) || (this.rose && ((this.rose.tour && plat(this.pos, this.start) > 6) || A.fx.length > 220))) return; 
     const h = sol(g, this.pos.x, this.pos.z, this.pos.y - 0.9); (this.der ??= new THREE.Vector3()).copy(this.pos); if (h === null || this.pos.distanceTo(this.start) < 0.9) return; A.fx.push(new Flamme(A, new THREE.Vector3(this.pos.x, h, this.pos.z), this.damage * this.don.flaque, this.w, this.don.reste * (g.underwater ? 0.45 : 1)));
   }
 }
@@ -3392,7 +3395,7 @@ class Corail extends Fleche {
 class Courant extends Fleche { 
   nait() { this.vus = new Set(); if (this.game.moves.medium() !== 'eau') return; this.nage = true; this.pierce = true; this.damage *= this.don.eau; this.vel.multiplyScalar(1.2); }
   touche(e) { this.vus.add(e); if (!e.dead) soak(this.game, e, { duration: this.don.trempe }); if (!this.nage) this.emporte(e); }
-  emporte(e) { const g = this.game; if (e.dead || lourd(g, e)) return; const l = Math.hypot(this.vel.x, this.vel.z) || 1; this._A.fx.push(new Emporte(this._A, e, this.vel.x / l, this.vel.z / l, this.don.emporte)); }
+  emporte(e) { const g = this.game; if (e.dead || lourd(g, e) || (this.rose && this._A.fx.some((f) => f instanceof Emporte && f.e === e && !f.dead))) return;   const l = Math.hypot(this.vel.x, this.vel.z) || 1; this._A.fx.push(new Emporte(this._A, e, this.vel.x / l, this.vel.z / l, this.don.emporte)); }
   vole(dt) {
     const g = this.game; if (this.nage) this.vel.y += this.w.arrowGravity * dt; 
     for (const e of g.styles.near(this.pos, this.don.rayon)) { if (this.vus.has(e)) continue; this.vus.add(e); const l = Math.hypot(this.vel.x, this.vel.z) || 1; frappe(g, e, this.damage * this.don.part, this.w, 'Courant', { kd: { x: this.vel.x / l, z: this.vel.z / l }, force: 2 }); if (e.dead) continue; soak(g, e, { duration: this.don.trempe }); this.emporte(e); }
@@ -3404,8 +3407,8 @@ const LAMPE = ['#b0742a', '#e8a43c', '#ffc94a', '#ffe48a', '#fff6c8', '#ffffff']
 class Lanterne extends Fleche { 
   nait() { this.pierce = true; this.homing = this.don; this.life = this.don.vit; this.vus = new Map(); if (this.twin) return; this._A.guidee = this; this.halo = sprite(glowTex(LAMPE), 1.15); this.halo.material.alphaTest = 0.02; this.halo.material.opacity = 0.6; this.game.scene.add(this.halo); }
   lockOn() {} 
-  steer(h) {
-    if (this._A.guidee !== this || !this.game.player.alive) return; const g = this.game, sp = Math.hypot(this.vel.x, this.vel.z), cur = Math.atan2(this.vel.x, this.vel.z), dx = g.aim.x - this.pos.x, dz = g.aim.z - this.pos.z, d = Math.hypot(dx, dz);
+  steer(h) { 
+    const R = this.rose; if ((this._A.guidee !== this && !(R?.plus && !this.net)) || !this.game.player.alive) return; const g = this.game, P = g.player.pos, sp = Math.hypot(this.vel.x, this.vel.z), cur = Math.atan2(this.vel.x, this.vel.z), i = R ? R.prs.indexOf(this) : 0, q = R ? (i % 2 ? -1 : 1) * (0.45 + 0.35 * (i >> 1)) : 0, l = Math.hypot(g.aim.x - P.x, g.aim.z - P.z) || 1, dx = g.aim.x - (g.aim.z - P.z) / l * q - this.pos.x, dz = g.aim.z + (g.aim.x - P.x) / l * q - this.pos.z, d = Math.hypot(dx, dz);
     if (d > 0.5) { let a = Math.atan2(dx, dz) - cur; a = Math.atan2(Math.sin(a), Math.cos(a)); const m = this.don.tourne * h, n = cur + Math.max(-m, Math.min(m, a)); this.vel.x = Math.sin(n) * sp; this.vel.z = Math.cos(n) * sp; }
     const y = (sol(g, this.pos.x, this.pos.z, this.pos.y) ?? g.player.pos.y) + 0.85; this.vel.y = Math.max(-6, Math.min(6, (y - this.pos.y) * 7));
   }
@@ -3425,7 +3428,7 @@ class Messager extends Fleche {
     V.copy(p.pos).setY(p.pos.y + 0.8).sub(this.pos); const d = V.length(), sp = Math.max(18, this.vel.length() + 14 * h); if (d < 0.75) return this.arrete(); V.multiplyScalar(1 / d); U.copy(this.vel).normalize().lerp(V, Math.min(1, this.don.tourne * h)); if (U.lengthSq() < 0.01) U.copy(V); this.vel.copy(U.normalize().multiplyScalar(sp));
   }
   arrete() { this.arrivee = true; this.vel.set(0, 0, 0); } 
-  demi() { this.retour = true; this.lock = null; this.pierced = null; this.damage *= this.don.retour; this.life = 3; this.bounces = 1; this.vel.x += this.vel.z * 0.35; this.vel.z -= this.vel.x * 0.35; this._A.gerbe(this.pos, T.plume, 7, { v: 1.8, g: 1.5 }); son(this.game, 'armes/trait_passe', this.pos, { v: 0.6, r: 1.25 }); }
+  demi() { this.retour = true; if (this.net) { this.net = null; this.mesh.visible = true; } this.lock = null; this.pierced = null; this.damage *= this.don.retour; this.life = 3; this.bounces = 1; this.vel.x += this.vel.z * 0.35; this.vel.z -= this.vel.x * 0.35; this._A.gerbe(this.pos, T.plume, 7, { v: 1.8, g: 1.5 }); son(this.game, 'armes/trait_passe', this.pos, { v: 0.6, r: 1.25 }); }
   ricochet(from) { this.pos.copy(from); if (this.retour) { this.arrete(); return true; } this.vel.multiplyScalar(-0.6); this.demi(); return true; } 
   update(dt) { if (!this.rentree) super.update(dt); }
   rentre() { 
@@ -3456,7 +3459,7 @@ class Paratonnerre extends Fleche {
 class Lune extends Fleche { 
   nait() {
     const g = this.game, D = this.don; this.pierce = true; this.homing = D; this.cote = this.i ? -1 : 1; this.damage *= D.part; this.plein = this.damage / D.part; this.t = 0; this.life = 3; if (this.i) { this.twin = true; return; }
-    const at = this.rose ? devant(g, this.pos, this.vel, 6.5) : vise(g, 14, 3); at.y += 0.8; this.but = at; const o = this.soeur = new Lune(g, this.pos, this.vel.clone().normalize(), this.w, this.plein, this.vel.length(), { i: 1, charge: this.charge, rose: this.rose }); g.scene.remove(o.mesh); o.look = { sprite: ARCS[this.w.id].trait2 }; if (this.ammoId === 'fleche') o.mesh = makeAmmoMesh('fleche', o.look); g.scene.add(o.mesh);
+    const at = this.rose ? devant(g, this.pos, this.vel, this.rose.tour ? 6.5 : Math.max(3, Math.min(14, plat(g.aim, this.pos)))) : vise(g, 14, 3); at.y += 0.8; this.but = at; const o = this.soeur = new Lune(g, this.pos, this.vel.clone().normalize(), this.w, this.plein, this.vel.length(), { i: 1, charge: this.charge, rose: this.rose }); g.scene.remove(o.mesh); o.look = { sprite: ARCS[this.w.id].trait2 }; if (this.ammoId === 'fleche') o.mesh = makeAmmoMesh('fleche', o.look); g.scene.add(o.mesh);
     o.soeur = this; o.but = at; o.dep = this.dep = this.pos.clone(); o.duree = this.duree = Math.max(0.28, plat(this.pos, at) / this.vel.length() * 1.12); g.projectiles.push(o);
   }
   lockOn(a) { if (this.i) return; this.suivie = this.soeur.suivie = a.target; this._vise = this.soeur._vise = a; }
@@ -3479,7 +3482,7 @@ class Murmure extends Fleche {
 }
 class Sang extends Fleche { 
   touche(e) {
-    const g = this.game, p = g.player, R = this.rose; this._A.gerbe(this.pos, T.sang, 12, { v: 2.8, g: 8, k: 2 }); if (!(this.paye || R) || this.rendu || R?.rendu || e.dummy) return; this.rendu = true; if (R) R.rendu = true; const n = p.heal(p.stats.maxHp * (this.don.rend - (R ? this.don.cout : 0)));   if (n >= 1) g.effects.floater(`+${Math.round(n)}`, p.pos, '#ff6a62');
+    const g = this.game, p = g.player, R = this.rose; this._A.gerbe(this.pos, T.sang, 12, { v: 2.8, g: 8, k: 2 }); if (!(this.paye || R?.paye) || this.rendu || R?.rendu || e.dummy) return; this.rendu = true; if (R) R.rendu = true; const n = p.heal(p.stats.maxHp * (this.don.rend - (R ? this.don.cout : 0)));   if (n >= 1) g.effects.floater(`+${Math.round(n)}`, p.pos, '#ff6a62');
     for (let i = 0; i < 4; i++) this._A.fx.push(new Goutte(this._A, this.pos));
   }
   vole() { this.seme(T.sang, 0.24, { v: 0.35, vie: 0.5, g: 5 }); }
@@ -3499,7 +3502,7 @@ class Rayon extends Fleche {
 }
 class Orbite extends Fleche { 
   nait() {
-    const g = this.game, D = this.don, A = this._A, L = A.orbites; this.pleine = this.damage / (this.w.minDamageMult + (1 - this.w.minDamageMult) * this.charge); if (this.charge >= D.court || L.length >= D.max) { A.lance(); return; }
+    const g = this.game, D = this.don, A = this._A, L = A.orbites; this.pleine = this.damage / (this.w.minDamageMult + (1 - this.w.minDamageMult) * this.charge); if (this.charge >= D.court || L.length >= D.max) { if (!this.rose) A.lance(); return; }
     this.tourne = true; this.damage = this.pleine; this.vus = new Map(); this.t = 0; L.push(this); son(g, 'armes/trait_passe', null, { v: 0.4, r: 0.85 + 0.08 * L.length });
   }
   lockOn(a) { if (!this.tourne) super.lockOn(a); }
@@ -3520,7 +3523,7 @@ class Septieme extends Fleche {
   nait() { this.n = this._A.septN; this.pal = SEPT[this.n][1]; }
   touche(e) {
     const g = this.game, A = this._A, D = this.damage, w = this.w, S = g.styles; if (this.n === 6) return this.reunit(e.pos.clone()); A.gerbe(this.pos, this.pal, 12, { v: 3 }); if (e.dead && this.n !== 3) return;
-    if (this.n === 0) e.applyStatus({ type: 'burn', duration: 3, dps: D * 0.2 });
+    if (this.n === 0) brule(this, e, 3, 0.2);
     if (this.n === 1) { soak(g, e, { duration: 5 }); const l = Math.hypot(this.vel.x, this.vel.z) || 1; if (!lourd(g, e)) A.fx.push(new Emporte(A, e, this.vel.x / l, this.vel.z / l, 3)); }
     if (this.n === 2) { S.spike(e.pos, 'terre', 1.1); son(g, 'magie/terre_fend', e.pos, { v: 0.5 }); for (const o of S.near(e.pos, 1.7)) { frappe(g, o, D * 0.3, w, 'Pointes de pierre'); S.stun(o, 0.5); } }
     if (this.n === 3) { let de = e; const L = S.closest(e.pos, 5.5, e).slice(0, 2); for (const o of L) { g.gear.bolt(V.copy(de.pos).setY(de.pos.y + 0.7).clone(), U.copy(o.pos).setY(o.pos.y + 0.7).clone()); frappe(g, o, D * 0.45, w, 'Foudre'); de = o; } son(g, 'magie/eclair', e.pos, { v: 0.5 }); }
@@ -3530,20 +3533,20 @@ class Septieme extends Fleche {
   reunit(at) {
     if (this.fini) return; this.fini = true; const g = this.game, A = this._A, k = this.second ? 0.5 : 1, S = g.styles; TOUS.forEach((c, i) => A.fx.push(new Onde(A, at, this.don.rayon * k * (1 - i * 0.12), [c, c, c, c], 0.36 + i * 0.07))); for (const [, p] of SEPT.slice(0, 6)) A.gerbe(at, p, 7, { y: 0.6, v: 5, g: 5, k: 2 });
     g.shake = Math.max(g.shake, 0.3); son(g, 'magie/feu_explose', at, { v: 0.8, r: 1.1 }); son(g, 'magie/sacre', at, { v: 0.6 });
-    for (const e of S.near(at, this.don.rayon * k)) { frappe(g, e, this.damage * this.don.final, this.w, 'Les Sept', { kd: loin(e, at), force: lourd(g, e) ? 0 : 7, big: true }); if (e.dead) continue; e.applyStatus({ type: 'burn', duration: 3, dps: this.damage * 0.2 }); soak(g, e, { duration: 5 }); S.curse(e, { time: 4, mult: 1.25 }); S.stun(e, 0.7); }
+    for (const e of S.near(at, this.don.rayon * k)) { frappe(g, e, this.damage * this.don.final, this.w, 'Les Sept', { kd: loin(e, at), force: lourd(g, e) ? 0 : 7, big: true }); if (e.dead) continue; brule(this, e, 3, 0.2); soak(g, e, { duration: 5 }); S.curse(e, { time: 4, mult: 1.25 }); S.stun(e, 0.7); }
   }
   impact(from) { if (this.n === 6) { const h = sol(this.game, from.x, from.z, from.y); this.reunit(new THREE.Vector3(from.x, h ?? from.y - 0.6, from.z)); } super.impact(from); }
   vole() { if (this.n < 6) return this.seme(this.pal, 0.2, { v: 0.3, vie: 0.45, k: 1.7 }); this.seme(TOUS, 0.08, { v: 0.5, vie: 0.6, k: 2 }); }
 }
 const GENRES = { linceul: Linceul, os: Os, ressorts: Ressort, lave: Lave, dragon: Dragon, liane: Liane, echos: Echo, chene: Chene, corail: Corail, courants: Courant, lanterne: Lanterne, messager: Messager, lyre: Lyre, paratonnerre: Paratonnerre, lunes: Lune, murmures: Murmure, sang: Sang, sansnom: SansNom, rayon: Rayon, orbites: Orbite, sept: Septieme };
-const SEULE = new Set(['lunes', 'sansnom', 'orbites', 'lanterne']), PAYE = new Set(['murmures', 'sang']); 
+const PAYE = new Set(['murmures', 'sang']); 
 
 
 export function creeTir(g, o, dir, w, damage, speed, tir) {
   if (w.pile) return new (w.reduit ? TirReduc : w.dephase ? TirPhase : TirLaser)(g, o, dir, w, damage, speed, tir); 
-  const D = tir.don ?? donDe(w), A = g.arcs, R = tir.rose; if (!D || g.vrai || !A || g.range?.on || (tir.jumeau && !R && SEULE.has(D.type)) || (R && !tir.seul && (D.type === 'sansnom' || D.type === 'orbites')) || (D.type === 'sansnom' && g.aim3?.target?.isAimTarget)) return new Projectile(g, o, dir, w, damage, speed);
-  if (D.type === 'sept') { if (R) A.septN = (R.sept + tir.i) % 7; else if (!tir.jumeau) { A.septN = A.sept; A.sept = (A.sept + 1) % 7; } w = { ...w, element: SEPT[A.septN][0] }; }
-  if (PAYE.has(D.type)) { if (A.paye || R) w = { ...w, ammo: 'fleche' }; else if (w.ammo === 'fleche') return new Projectile(g, o, dir, { ...w, vraie: true, arrowGravity: 7, projectileSpeed: 30 }, damage, Math.max(speed, 24)); }
+  const D = tir.don ?? donDe(w), A = g.arcs, R = tir.rose; if (!D || g.vrai || !A || g.range?.on || (R && !tir.seul && (D.type === 'sansnom' || D.type === 'orbites')) || (D.type === 'sansnom' && g.aim3?.target?.isAimTarget)) return new Projectile(g, o, dir, w, damage, speed);
+  if (D.type === 'sept') { if (R) A.septN = (R.sept + tir.i) % 7; else { A.septN = A.sept; A.sept = (A.sept + 1) % 7; } w = { ...w, element: SEPT[A.septN][0] }; }
+  if (PAYE.has(D.type)) { if (R ? R.paye : A.paye) w = { ...w, ammo: 'fleche' }; else if (w.ammo === 'fleche') return new Projectile(g, o, dir, { ...w, vraie: true, arrowGravity: 7, projectileSpeed: 30 }, damage, Math.max(speed, 24)); }
   const f = new GENRES[D.type](g, o, dir, w, damage, speed, tir); f.paye = A.paye && !R; return f;
 }
 
@@ -10359,6 +10362,7 @@ import * as THREE from 'three';
 import { Effet, Lot, coup, vivant, ancre, milieu, sol, debout, force, dit, matiere } from './bossBoite.js';
 import { libre, piege, mur, ordinaire, vaFrapper } from './combatOutils.js';
 import { vec, rnd, clamp01, ease, angDiff } from '../demon/outils.js';
+import { groupe, apporte } from '../traitsEnPlus.js';
 import { OmbreCorps, Decoupe, Taillades, EPINE, epineGeo, TRAIT, traitGeo, mats } from './ombreCorps.js';
 
 export const PAQUET = 'ombre';
@@ -10396,7 +10400,7 @@ class Ombre extends Effet {
     if (this.dead || FIN.has(this.phase) || this.phase === 'tend') return; const g = this.g, t = this.t, F = force(g); if (k === 'sort') { this.dernierSort = t; n = min(3.2 * F, max(0.9 * F, (w?.damage ?? 0) * (g.player.stats.damageMult ?? 1))); } else if (k === 'coup' && w?.kind === 'magic' && t - this.dernierSort < 2.5) return; 
     if (k === 'coup') k = w.type === 'plunge' || w.radius && !w.arc ? 'cercle' : w.width && !w.arc ? 'file' : 'lame'; n *= k === 'tir' ? R.partTir : k === 'sort' ? R.partSort : R.part; if (!(n > 0)) return;
     const l = this.gestes.at(-1); if (l && t - l.t < 0.09 && l.k === k && !l.plan) { l.n += n; return; }
-    this.gestes.push({ t, k, dir, n, r: min(4.6, max(1.5, k === 'cercle' ? w.radius ?? 2.4 : w.range ?? 2)), arc: min(TAU, max(1.7, w.arc ?? 2)), e: g.aim3?.target?.hp > 0 ? g.aim3.target : null, plan: null, fait: false }); if (this.court.length < 6 || t - this.court.at(-1) > 0.2) this.court.push(t); if (this.court.length > 6) this.court.shift();
+    this.gestes.push({ t, k, dir, n, R: k === 'tir' && w?.kind === 'ranged' ? groupe(g, w, { un: true, accord: true, arme: w }) : null, r: min(4.6, max(1.5, k === 'cercle' ? w.radius ?? 2.4 : w.range ?? 2)), arc: min(TAU, max(1.7, w.arc ?? 2)), e: g.aim3?.target?.hp > 0 ? g.aim3.target : null, plan: null, fait: false }); if (this.court.length < 6 || t - this.court.at(-1) > 0.2) this.court.push(t); if (this.court.length > 6) this.court.shift();
   }
   entend(n, d, dot) { 
     const g = this.g, w = g.player.equipment?.melee; if (dot || !w || w.kind === 'magic' || g.hitCtx?.weapon !== w.id || this.t - (this.gestes.at(-1)?.t ?? -9) < 0.35) return; this.note('coup', { range: 2.4, arc: 2.4 }, d && (d.x || d.z) ? atan2(d.x, d.z) : g.player.attackDir ?? 0, n);
@@ -10442,7 +10446,7 @@ class Ombre extends Effet {
   }
   fait(q) { 
     const g = this.g, S = this.pos, e = q.plan.e && cible(q.plan.e) ? q.plan.e : null, dir = e ? atan2(e.pos.x - S.x, e.pos.z - S.z) : q.dir, haut = debout(g, S, vec()); q.fait = true; q.vise = dir; this.clair = 1; this.sx = 1.14; this.sy = 0.9;
-    if (q.k === 'tir' || q.k === 'sort') { const so = q.k === 'sort', de = S.clone().addScaledVector(haut, 0.85).add(A1.set(sin(dir) * 0.5, 0, cos(dir) * 0.5)), v = e ? this.corps(e).sub(de).normalize() : vec(sin(dir), 0, cos(dir)); this.traits.push({ pos: de, v: v.multiplyScalar(so ? R.sort.v : R.tir.v), e, n: q.n, so, t: 0 }); this.bruit(so ? 'sort' : 'tir', S, { v: 0.8, max: 3 }); this._B.grains.gerbe(de, 7, 4, { pal: 'ombre', forme: 'trait', vie: 0.3, taille: [1, 2], tons: [7, 5, 4, 2] }); return; }
+    if (q.k === 'tir' || q.k === 'sort') { const so = q.k === 'sort', de = S.clone().addScaledVector(haut, 0.85).add(A1.set(sin(dir) * 0.5, 0, cos(dir) * 0.5)), v = e ? this.corps(e).sub(de).normalize() : vec(sin(dir), 0, cos(dir)); this.traits.push({ pos: de, v: v.multiplyScalar(so ? R.sort.v : R.tir.v), e, n: q.n, so, t: 0, R: q.R }); this.bruit(so ? 'sort' : 'tir', S, { v: 0.8, max: 3 }); this._B.grains.gerbe(de, 7, 4, { pal: 'ombre', forme: 'trait', vie: 0.3, taille: [1, 2], tons: [7, 5, 4, 2] }); return; }
     const rond = q.k === 'cercle', r = q.k === 'file' ? 2 : q.r, L = []; for (const o of g.enemies.slice()) { if (!cible(o) || !this.haut(o, S.y)) continue; const x = o.pos.x - S.x, z = o.pos.z - S.z, l = hypot(x, z); if (l > r + ((o.large?.(S) ?? o.radius) ?? 0.4)) continue; if (!rond && l > 0.9 && abs(angDiff(atan2(x, z), dir)) > q.arc / 2 + 0.25) continue; L.push([o, { x: x / (l || 1), z: z / (l || 1) }]); }
     this._t.add(S, dir, r + 0.25, rond ? 5.6 : q.arc + 0.5, haut); this.bruit('lame', S, { v: 0.85, max: 3 }); if (rond) { g.shake = max(g.shake, 0.18); this._B.grains.gerbe(A1.copy(S).setY(S.y + 0.1), 22, 6, { pal: 'ombre', forme: 'trait', plat: true, vie: 0.4, taille: [1, 2], tons: [6, 5, 4, 2] }); }
     for (const [o, d] of L) { const a = this.corps(o); if (this.touche(o, q.n, d, 3)) { this.faits++; this._B.grains.gerbe(a, 9, 6, { pal: 'ombre', forme: 'trait', vie: 0.32, taille: [1, 2, 2], tons: [7, 6, 4, 2] }); } } if (L.length) { g.shake = max(g.shake, 0.08); g.hitstop = max(g.hitstop ?? 0, 0.025); }
@@ -10452,7 +10456,7 @@ class Ombre extends Effet {
       o.t += dt; const v = o.so ? R.sort.v : R.tir.v; if (o.e && !cible(o.e)) o.e = null; if (o.e) { this.corps(o.e, A1).sub(o.pos).normalize(); A2.copy(o.v).normalize().lerp(A1, 1 - exp(-(o.so ? 9 : 14) * dt)).normalize(); o.v.copy(A2).multiplyScalar(v); } o.pos.addScaledVector(o.v, dt);
       let but = null; for (const e of g.enemies) if (cible(e) && this.corps(e, A1).distanceTo(o.pos) < (e.radius ?? 0.4) + (o.so ? 0.5 : 0.35) + (e.def.boss ? 0.5 : 0)) { but = e; break; } const m = milieu(g) !== 'espace' && g.level.shotGround(o.pos.x, o.pos.z) > o.pos.y;
       if (!but && !m && o.t < 1.4) { if (random() < dt * 50) this._B.grains.add(o.pos, A3.copy(o.v).multiplyScalar(-0.08), { pal: 'ombre', vie: 0.35, taille: o.so ? 3 : 2, tons: [5, 4, 2, 0] }); continue; }
-      o.fini = true; const d = A2.copy(o.v).normalize(), k = { x: d.x, z: d.z }; this._B.grains.gerbe(o.pos, o.so ? 24 : 9, o.so ? 7 : 5, { pal: 'ombre', forme: 'trait', vie: 0.4, taille: [1, 2, 3], tons: [7, 6, 4, 2] }); if (o.so) { this.bruit('sort_fin', o.pos, { v: 0.8, max: 2 }); g.shake = max(g.shake, 0.1); this._t.add(A1.copy(o.pos).setY(o.pos.y - 0.6), random() * TAU, R.sort.rayon, 5.6); for (const e of g.enemies.slice()) if (cible(e) && (e === but || this.corps(e, A1).distanceTo(o.pos) < R.sort.rayon + (e.radius ?? 0.4))) { this.touche(e, e === but ? o.n : o.n * 0.6, k, 3); this.faits++; } } else if (but) { this.touche(but, o.n, k, 2); this.faits++; }
+      o.fini = true; const d = A2.copy(o.v).normalize(), k = { x: d.x, z: d.z }; this._B.grains.gerbe(o.pos, o.so ? 24 : 9, o.so ? 7 : 5, { pal: 'ombre', forme: 'trait', vie: 0.4, taille: [1, 2, 3], tons: [7, 6, 4, 2] }); if (o.so) { this.bruit('sort_fin', o.pos, { v: 0.8, max: 2 }); g.shake = max(g.shake, 0.1); this._t.add(A1.copy(o.pos).setY(o.pos.y - 0.6), random() * TAU, R.sort.rayon, 5.6); for (const e of g.enemies.slice()) if (cible(e) && (e === but || this.corps(e, A1).distanceTo(o.pos) < R.sort.rayon + (e.radius ?? 0.4))) { this.touche(e, e === but ? o.n : o.n * 0.6, k, 3); this.faits++; } } else if (but) { const une = (e) => { this.touche(e, o.n, k, 2); }, [pr] = o.R ? apporte(g, o.R, o.R.arme, o.pos, this.corps(but, A1).sub(o.pos), o.n, une, 24) : []; if (!pr?.net) une(but); this.faits++; }
     } if (this.traits.some((o) => o.fini)) this.traits = this.traits.filter((o) => !o.fini);
   }
 
@@ -40851,6 +40855,7 @@ import { THEMES as TH } from '../data/gear.js';
 import { BONUSES as B } from '../data/bonuses.js';
 import * as duo from '../duo.js';
 import { Nimbe } from '../armures/soleil.js';
+import { averse } from '../traitsEnPlus.js';
 
 const V3 = THREE.Vector3, rien = () => {}, un = () => 1, non = () => false, meme = (n) => n, R2 = (v) => Math.round(v * 100) / 100, { hypot, min, max, sin } = Math;
 const dit = (C, v) => C.repere?.dit(v) ?? [R2(v.x), R2(v.y), R2(v.z)], lis = (C, a) => C.repere?.lis(a) ?? new V3(a[0], a[1], a[2]);
@@ -40877,7 +40882,7 @@ const DESSINS = {
     fly: { c: 'v', d: (H, [a, e, , , pal, , t]) => [H.p(a), e?.nc ?? null, pal, t], f: (A, [a, nc, pal, t]) => { const S = A.m.styles, v = lis(A.C, a), e = A.C.monstres.de(nc) ?? S.closest(v, 9)[0]; if (e) S.fly(v, e, 0, null, pal, '', t ?? 0); } },
     cloud: { c: 'n', d: (H, [a, r, l]) => [H.p(a), r, l], f: (A, [a, r, l]) => A.m.styles.cloud(lis(A.C, a), r, l) },
     sendWave: { c: 'w', d: (H, [a, r, C]) => [H.p(a), R2(r), C.length], f: (A, [a, r, l]) => A.m.styles.sendWave(lis(A.C, a), r, { length: l, pct: 0, force: 0 }, 0, null) },
-    drop: { c: 'r', d: (H, [a, r, , , t]) => [H.p(a), r, t], f: (A, [a, r, t]) => A.m.styles.drop(lis(A.C, a), r, 0, null, t) },
+    drop: { c: 'r', d: (H, [a, r, , , t, R]) => [H.p(a), r, t, R ? 1 : 0], f: (A, [a, r, t, R]) => { const w = R ? A.B.equipment.ranged : null; A.m.styles.drop(lis(A.C, a), r, 0, w, t, w ? averse(A.m, w) : null); } }, 
   },
   effects: {
     shockwave: { c: 'O', d: (H, [a, r, k, i]) => [H.p(a), R2(r), k, i ? 1 : 0], f: (A, [a, r, k, i]) => A.m.effects.shockwave(lis(A.C, a), r, k ?? undefined, !!i) },
@@ -47819,7 +47824,7 @@ export const ECLIPSE = {
   ombre_decousue: {
     id: 'ombre_decousue', name: "Ombre décousue", kind: 'Artéfact', icon: 'assets/artefacts/ombre_decousue', pal: ['#0c0614', '#241038', '#4a1e6c', '#8a3ab0', '#d884f0', '#fff0ff'],
     desc: "Une aiguille, du fil noir. Elle préférait ne plus te suivre.",
-    effect: "Ton ombre se lève et refait tout ce que tu fais, un instant plus tard, avec tes armes. Appuie encore : vous échangez vos places, et elle éclate là où tu étais.",
+    effect: "Ton ombre se lève et refait tout ce que tu fais, un instant plus tard, avec tes armes et les effets de tes tirs. Appuie encore : vous échangez vos places, et elle éclate là où tu étais.",
     court: "Ton ombre se bat, un instant après toi.", where: "Niveau 6 — l'Éclipse",
     cooldown: 45, duree: 12, radius: 4.4,
   },
@@ -48453,7 +48458,7 @@ Object.assign(BONUSES, {
   tirLointain: { name: 'Tir lointain', icon: pico('tirLointain'), desc: 'Plus le trait vole loin, plus il frappe fort : jusqu\'à +60 % de dégâts à 14 m.', max: 0.6, dist: 14 },
   embuscade: { name: 'Embuscade', icon: pico('embuscade'), desc: '+80 % de dégâts sur un ennemi qui ne t\'a pas encore repéré.', mult: 1.8 },
   clouage: { name: 'Clouage', icon: pico('clou'), desc: 'Le trait cloue l\'ennemi sur place 1,2 s (une fois toutes les 6 s par ennemi, sans effet sur les boss).', stun: 1.2, every: 6 },
-  traitJumeau: { name: 'Trait jumeau', icon: pico('deuxfleches'), desc: 'Chaque tir lance un second trait à côté du premier (45 % des dégâts), sans consommer de munition.', mult: 0.45, angle: 0.1 },
+  traitJumeau: { name: 'Trait jumeau', icon: pico('deuxfleches'), desc: 'Chaque tir lance un second trait à côté du premier (45 % des dégâts), avec tous les effets de l\'arme et sans munition.', mult: 0.45, angle: 0.1 },
   traitRebond: { name: 'Trait rebondissant', icon: pico('traitRebond'), desc: 'Après avoir touché, le trait repart vers un autre ennemi à moins de 6 m (60 % des dégâts).', mult: 0.6, range: 6 },
   pointFaible: { name: 'Point faible', icon: pico('cible'), desc: '+50 % de dégâts sur un ennemi étourdi, gelé ou qui saigne.', mult: 1.5 },
 });
@@ -50041,7 +50046,7 @@ export const THEMES = {
     duration: 4, mult: 1.12, length: 7, pct: 0.8, force: 14 },
   arc: { name: 'Archer', icon: ic('arc'), color: '#c8d878',
     t3: 'Arcs et kunaïs : +20 % de dégâts.',
-    t5: 'Un tir sur 4 part avec 2 traits de plus, en éventail.',
+    t5: 'Un tir sur 4 part avec 2 traits de plus, en éventail, avec tous les effets de l\'arme.',
     mult: 1.2, every: 4, extra: 0.6, angle: 0.17 },
   arbalete: { name: 'Arbalétrier', icon: ic('arbalete'), color: '#e0b080',
     t3: 'L\'arbalète se recharge 30 % plus vite.',
@@ -51880,7 +51885,7 @@ export const BONUS = {
     ['Ton arme frappe {v0%} % plus loin et {v1%} % plus fort.', 'Tous les {tous} coups, une arme géante s\'abat devant toi et écrase tout.', 'Tous les {tous} coups, une arme titanesque fend la Salle en deux.'], 'melee'),
   
   volee: b('Volée de traits', 'tir', 'deuxfleches', ['L\'averse', 'Ciel de flèches'], [[4, 2, 0.45], [3, 4, 0.5], [2, 6, 0.55]], [{ n: 6, k: 0.52, r: 2.3 }, { n: 8, k: 0.55, r: 2.5 }, { n: 16, k: 0.75, r: 3.4 }],
-    ['Un tir sur {v0} part avec {v1} traits de plus.', 'Chaque tir fait pleuvoir {n} traits là où tu vises.', 'Chaque tir noircit le ciel : {n} traits tombent là où tu vises.'], 'tir'),
+    ['Un tir sur {v0} part avec {v1} traits de plus, avec les effets de l\'arme.', 'Chaque tir fait pleuvoir {n} traits là où tu vises, avec les effets de l\'arme.', 'Chaque tir noircit le ciel : {n} traits tombent là où tu vises, avec les effets de l\'arme.'], 'tir'),
   ricochet: b('Ricochet', 'tir', 'traitRebond', ['Le billard', 'Sans fin'], [[1, 0.55], [3, 0.65]], [{ n: 6, k: 0.7, plus: 0.07 }, { n: 8, k: 0.78, plus: 0.1 }, { n: 16, k: 1, plus: 0.14 }],
     ['Tes tirs rebondissent {v0} fois.', 'Tes tirs rebondissent {n} fois, et frappent plus fort à chaque fois.', 'Tes tirs rebondissent {n} fois. Chaque rebond frappe {plus%} % plus fort que celui d\'avant.'], 'tir'),
   poudre: b('Pointes explosives', 'tir', 'carreauExplosif', ['La mitraille', 'Bombardement'], [[5, 1.2, 2.1], [3, 1.8, 2.3]], [{ k: 0.95, r: 2.1, n: 3, petites: 0.6 }, { k: 1.2, r: 2.3, n: 4, petites: 0.75 }, { k: 2.4, r: 3.2, n: 8, petites: 1.4 }],
@@ -52256,7 +52261,7 @@ export const STYLE_BONUSES = {
   ...D('arc', {
     tirTendu: { name: 'Tir tendu', desc: '+35 % de dégâts quand l\'arc est bandé à fond.', mult: 1.35 },
     mainVive: { name: 'Main vive', desc: 'L\'arc se bande 30 % plus vite.', draw: 0.7 },
-    pluieFleches: { name: 'Pluie de flèches', desc: 'Toutes les 5 flèches tirées, 5 autres tombent du ciel là où la dernière arrive.', every: 5, n: 5, pct: 0.4, radius: 1.8 },
+    pluieFleches: { name: 'Pluie de flèches', desc: 'Toutes les 5 flèches tirées, 5 autres tombent du ciel là où la dernière arrive, avec les effets de l\'arme.', every: 5, n: 5, pct: 0.4, radius: 1.8 },
     pasArcher: { name: 'Pas de l\'archer', desc: 'Bander l\'arc ne te ralentit plus, et après une roulade il est déjà bandé.' },
   }),
   ...D('arbalete', {
@@ -96209,7 +96214,7 @@ export default {
   
   "Ombre décousue": "Unstitched Shadow",
   "Une aiguille, du fil noir. Elle préférait ne plus te suivre.": "A needle, some black thread. It preferred not to follow you anymore.",
-  "Ton ombre se lève et refait tout ce que tu fais, un instant plus tard, avec tes armes. Appuie encore : vous échangez vos places, et elle éclate là où tu étais.": "Your shadow stands up and repeats everything you do, a moment later, with your weapons. Press again: you swap places, and it bursts where you were.",
+  "Ton ombre se lève et refait tout ce que tu fais, un instant plus tard, avec tes armes et les effets de tes tirs. Appuie encore : vous échangez vos places, et elle éclate là où tu étais.": "Your shadow stands up and repeats everything you do, a moment later, with your weapons and the effects of your shots. Press again: you swap places, and it bursts where you were.",
   "Ton ombre se bat, un instant après toi.": "Your shadow fights, one moment behind you.",
   "Niveau 6 — l'Éclipse": "Level 6 — the Eclipse",
   
@@ -96633,7 +96638,7 @@ export default {
   "Clouage": "Pinning",
   "Le trait cloue l'ennemi sur place 1,2 s (une fois toutes les 6 s par ennemi, sans effet sur les boss).": "The shot pins the enemy in place for 1.2 s (once every 6 s per enemy, no effect on bosses).",
   "Trait jumeau": "Twin shot",
-  "Chaque tir lance un second trait à côté du premier (45 % des dégâts), sans consommer de munition.": "Each shot fires a second one beside the first (45% of the damage), without using ammo.",
+  "Chaque tir lance un second trait à côté du premier (45 % des dégâts), avec tous les effets de l'arme et sans munition.": "Each shot fires a second one beside the first (45% of the damage), with every effect of the weapon and no ammo used.",
   "Trait rebondissant": "Bouncing shot",
   "Après avoir touché, le trait repart vers un autre ennemi à moins de 6 m (60 % des dégâts).": "After hitting, the shot flies off to another enemy within 6 m (60% of the damage).",
   "Point faible": "Weak point",
@@ -97299,7 +97304,7 @@ export default {
   "Ta roulade lance une vague qui repousse tout devant toi.": "Your roll sends out a wave that pushes back everything in front of you.",
   "Archer": "Archer",
   "Arcs et kunaïs : +20 % de dégâts.": "Bows and kunaïs: +20% damage.",
-  "Un tir sur 4 part avec 2 traits de plus, en éventail.": "One shot in 4 fires 2 extra arrows, fanned out.",
+  "Un tir sur 4 part avec 2 traits de plus, en éventail, avec tous les effets de l'arme.": "One shot in 4 fires 2 extra arrows, fanned out, with every effect of the weapon.",
   "Arbalétrier": "Crossbowman",
   "L'arbalète se recharge 30 % plus vite.": "Crossbows reload 30% faster.",
   "Le carreau tiré après une roulade fait ×2 et cloue l'ennemi sur place.": "The bolt fired after a roll deals ×2 and nails the enemy in place.",
@@ -98456,9 +98461,9 @@ export default {
   "Ton arme frappe {0} % plus loin et {1} % plus fort.": "Your weapon hits {0}% farther and {1}% harder.",
   "Tous les {0} coups, une arme géante s'abat devant toi et écrase tout.": "Every {0} hits, a giant weapon crashes down in front of you and crushes everything.",
   "Tous les {0} coups, une arme titanesque fend la Salle en deux.": "Every {0} hits, a titanic weapon splits the Hall in two.",
-  "Un tir sur {0} part avec {1} traits de plus.": "One shot in {0} fires {1} extra bolts.",
-  "Chaque tir fait pleuvoir {0} traits là où tu vises.": "Every shot rains {0} bolts where you aim.",
-  "Chaque tir noircit le ciel : {0} traits tombent là où tu vises.": "Every shot darkens the sky: {0} bolts fall where you aim.",
+  "Un tir sur {0} part avec {1} traits de plus, avec les effets de l'arme.": "One shot in {0} fires {1} extra bolts, with the weapon's effects.",
+  "Chaque tir fait pleuvoir {0} traits là où tu vises, avec les effets de l'arme.": "Every shot rains {0} bolts where you aim, with the weapon's effects.",
+  "Chaque tir noircit le ciel : {0} traits tombent là où tu vises, avec les effets de l'arme.": "Every shot darkens the sky: {0} bolts fall where you aim, with the weapon's effects.",
   "Tes tirs rebondissent {0} fois.": "Your shots bounce {0} times.",
   "Tes tirs rebondissent {0} fois, et frappent plus fort à chaque fois.": "Your shots bounce {0} times, and hit harder each time.",
   "Tes tirs rebondissent {0} fois. Chaque rebond frappe {1} % plus fort que celui d'avant.": "Your shots bounce {0} times. Each bounce hits {1}% harder than the last.",
@@ -98627,7 +98632,7 @@ export default {
   "+35 % de dégâts quand l'arc est bandé à fond.": "+35% damage when the bow is fully drawn.",
   "Main vive": "Quick hand",
   "L'arc se bande 30 % plus vite.": "The bow draws 30% faster.",
-  "Toutes les 5 flèches tirées, 5 autres tombent du ciel là où la dernière arrive.": "Every 5 arrows fired, 5 more fall from the sky where the last one lands.",
+  "Toutes les 5 flèches tirées, 5 autres tombent du ciel là où la dernière arrive, avec les effets de l'arme.": "Every 5 arrows fired, 5 more fall from the sky where the last one lands, with the weapon's effects.",
   "Pas de l'archer": "Archer's step",
   "Bander l'arc ne te ralentit plus, et après une roulade il est déjà bandé.": "Drawing the bow no longer slows you down, and after a roll it is already drawn.",
   "Carreau lourd": "Heavy bolt",
@@ -107881,9 +107886,9 @@ class Leg4 {
   
   part(pr, K) {
     const g = this.g, p = g.player; if (K.genre === 'ronces' && pr.ammoId === pr.w.ammoTypes?.[0]) { g.scene.remove(pr.mesh); pr.mesh = makeAmmoMesh(pr.ammoId, EPINE); g.scene.add(pr.mesh); pr.orient(); }
-    if (pr.rose && (K.genre === 'ronces' || K.genre === 'braise') && g.moves.medium() !== 'espace') { const y = g.level.groundAt(pr.pos.x, pr.pos.z), v = Math.hypot(pr.vel.x, pr.vel.z), t = (K.genre === 'ronces' ? 4.5 : 5.5) / max(1, v); if (Number.isFinite(y) && abs(y - p.pos.y) < 4) pr.vel.y = (y - pr.pos.y) / t + 0.5 * (pr.w.arrowGravity ?? 0) * t; return; } 
-    if (pr.lock || pr.twin || (K.genre !== 'ronces' && K.genre !== 'braise') || g.moves.medium() === 'espace') return;
-    let x = g.aim.x - pr.start.x, z = g.aim.z - pr.start.z, d = hypot(x, z); if (d < 1.2) return; x /= d; z /= d; d = min(d, (pr.w.maxRange ?? 20) - 1); const c = K.genre === 'ronces' ? ((p.burstLeft ?? 1) - 1) * K.ecart : 0, X = pr.start.x + x * d - z * c, Z = pr.start.z + z * d + x * c, y = g.level.groundAt(X, Z);
+    if (pr.rose?.tour && (K.genre === 'ronces' || K.genre === 'braise') && g.moves.medium() !== 'espace') { const y = g.level.groundAt(pr.pos.x, pr.pos.z), v = Math.hypot(pr.vel.x, pr.vel.z), t = (K.genre === 'ronces' ? 4.5 : 5.5) / max(1, v); if (Number.isFinite(y) && abs(y - p.pos.y) < 4) pr.vel.y = (y - pr.pos.y) / t + 0.5 * (pr.w.arrowGravity ?? 0) * t; return; } 
+    if (pr.lock || pr.net || (pr.twin && !pr.rose) || (K.genre !== 'ronces' && K.genre !== 'braise') || g.moves.medium() === 'espace') return;
+    let x = g.aim.x - pr.start.x, z = g.aim.z - pr.start.z, d = hypot(x, z); if (d < 1.2) return; x /= d; z /= d; if (pr.rose) { const l = hypot(pr.vel.x, pr.vel.z) || 1; x = pr.vel.x / l; z = pr.vel.z / l; }   d = min(d, (pr.w.maxRange ?? 20) - 1); const c = K.genre === 'ronces' ? ((p.burstLeft ?? 1) - 1) * K.ecart : 0, X = pr.start.x + x * d - z * c, Z = pr.start.z + z * d + x * c, y = g.level.groundAt(X, Z);
     if (!Number.isFinite(y) || abs(y - p.pos.y) > 4) return; const v = pr.vel.length(), t = d / v; pr.vel.set(X - pr.pos.x, y - pr.pos.y, Z - pr.pos.z).multiplyScalar(1 / max(0.05, t)); pr.vel.y += 0.5 * (pr.w.arrowGravity ?? 0) * t;
   }
   vole(pr, K, dt) {
@@ -107901,7 +107906,7 @@ class Leg4 {
     }
     pr.returned = true; if (o.thread) g.quiver.lines.push(o); 
     g.scene.add(o.mesh); this.pose(o); this.plants.push(o); this.gerbe(o.pos, 5, 2, BRAISE, 0.4, 1); g.bruits?.joue('magie/feu_prend', o.pos, { v: 0.45, r: 1.35, loin: 16 });
-    const N = this.plants.filter((q) => q.feu < 0); if (N.length === 1 && !(this.dit > g.time)) { this.dit = g.time + 6; g.effects.floater(`<kbd>${g.input.binds.labelOf('recharger')}</kbd> explosion`, g.player.pos, '#ffb35a', true, true); }
+    const N = this.plants.filter((q) => q.feu < 0); if (g.input?.binds && N.length === 1 && !(this.dit > g.time)) {   this.dit = g.time + 6; g.effects.floater(`<kbd>${g.input.binds.labelOf('recharger')}</kbd> explosion`, g.player.pos, '#ffb35a', true, true); }
     if (N.length > K.max) { N[0].feu = 0.05; N[0].rang = 0; } return true;
   }
   pose(o) { if (o.e) o.pos.copy(o.e.pos).add(o.off); o.mesh.position.copy(o.pos); o.mesh.up.set(0, 0, 1).applyQuaternion(this.g.camera.quaternion); o.mesh.lookAt(A.copy(o.pos).add(o.axis)); } 
@@ -116836,6 +116841,7 @@ import { renewShop, oublieRelances } from './shop.js';
 import { RangeChallenge } from './range.js';
 import { QuiverFx } from './quiver.js';
 import { Arcs, creeTir, donneArc, poidsArc } from './arcs.js'; 
+import { volee } from './traitsEnPlus.js';
 import { Moves } from './moves.js';
 import { Cleaver } from './cleaver.js';
 import { Ball } from './batter.js';
@@ -117718,7 +117724,7 @@ class Game {
     if (!w.ghostKill) p.reveal?.(); 
     this.makeNoise(p.pos, (w.noise ?? NOISE.ranged) * gunMult('noiseMult')); 
     this.range.lob(dir, reach, w, speed); 
-    const n = w.pellets ?? 1; this.geste?.('tir', w, p.attackDir, damage * n); 
+    const n = w.pellets ?? 1, plus = { v: speed, charge, sty: sh, bag, boom: bag.boom ?? sh.boom }; this.tir = { w, plus }; this.geste?.('tir', w, p.attackDir, damage * n); 
     for (let i = 0; i < n; i++) {
       
       const a = n > 1 ? ((i / (n - 1)) - 0.5) * (w.spread ?? 0) * gunMult('spreadMult') + (Math.random() - 0.5) * 0.06
@@ -117727,13 +117733,10 @@ class Game {
       const pr = creeTir(this, origin, d, w, damage, speed * (n > 1 ? 0.92 + Math.random() * 0.16 : 1), { i, charge }); this.projectiles.push(pr); this.quiver.arm(pr, bag, i === 0); pr.sty = sh; if (sh.boom && i === 0) pr.boom ??= sh.boom;
       if (this.aim3?.target) pr.lockOn(this.aim3); 
     }
-    if (GB.has('traitJumeau')) { 
-      const tw = creeTir(this, origin, dir.clone().applyAxisAngle(UP, BONUSES.traitJumeau.angle), w, damage * BONUSES.traitJumeau.mult, speed, { i: 0, charge, jumeau: true });
-      tw.twin = true; this.projectiles.push(tw);
-    }
-    for (const a of sh.fan) { 
-      const tw = creeTir(this, origin, dir.clone().applyAxisAngle(UP, a), w, damage * ARMOR_THEMES.arc.extra, speed, { i: 0, charge, jumeau: true }); tw.twin = true; tw.sty = { ...sh, boom: null }; this.projectiles.push(tw);
-    }
+    
+    const aussi = (angles, k) => volee(this, w, angles.flatMap((a) => Array.from({ length: n }, (_, i) => ({ de: origin, dir: dir.clone().applyAxisAngle(UP, a + (n > 1 ? (i / (n - 1) - 0.5) * (w.spread ?? 0) : 0)), n: damage * k, ...(n > 1 ? { i } : {}) }))), { ...plus, k });
+    if (GB.has('traitJumeau')) aussi([BONUSES.traitJumeau.angle], BONUSES.traitJumeau.mult);
+    if (sh.fan.length) aussi(sh.fan, ARMOR_THEMES.arc.extra); 
     this.maitrise.lance(this.projectiles.slice(n0));
     if (n > 1) this.shake = Math.max(this.shake, 0.22);
     if (charge >= 1) this.shake = Math.max(this.shake, 0.06);
@@ -150671,8 +150674,9 @@ export class Projectile {
           if (B.has('pointFaible') && (e.state === 'stun' || e.frost || e.bleed)) { dmg *= BONUSES.pointFaible.mult; g.effects.sparks(this.pos.clone(), 0xffd84a, 8); }
           g.hitCtx = { weapon: this.w.id, weaponName: this.w.baseName ?? this.w.name, method: this.w.thrown ? 'Lancer' : 'Tir', el: typeDuTir(this.w, this.ammoId) }; 
           g.range?.onShot(e); 
-          const dealt = g.damageEnemy(e, dmg, kd, this.w.knockback, dmg > this.damage * 1.3);
-          g.maitrise.touche(this, e); g.gear.afterHit(P, this.w, B, e, kd, was); g.styles.hit(P, this.w, B, e, kd, dealt); g.gear.afterStrike(P, this.w, B, one, dealt, {}); this.aTouche = true; g.styles.struck(P, this.w, B, one, dealt); g.styles.nailed(this, e);
+          const net = this.net; if (net) { this.net = null; this.mesh.visible = true; } 
+          const dealt = net ? net(e, kd) ?? this.damage : g.damageEnemy(e, dmg, kd, this.w.knockback, dmg > this.damage * 1.3); this.aTouche = true;
+          if (net) g.styles.hit(P, this.w, B, e, kd, dealt); else { g.maitrise.touche(this, e); g.gear.afterHit(P, this.w, B, e, kd, was); g.styles.hit(P, this.w, B, e, kd, dealt); g.gear.afterStrike(P, this.w, B, one, dealt, {}); g.styles.struck(P, this.w, B, one, dealt); } g.styles.nailed(this, e);
           const fx = AMMO[this.ammoId]?.effect;
           if (fx && !e.dead && !g.quiver.react(e, fx, this)) g.applyAmmoEffect(e, fx); 
           g.quiver.hit(this, e); if (this.w.leg4) leg4.touche(this, e); this.rose?.touche?.(this, e); 
@@ -152068,7 +152072,7 @@ export class QuiverFx {
     }
   }
   explode(pr) {
-    const b = pr.boom; pr.boom = null; if (pr.rose) for (const o of pr.rose.prs) o.boom = null; 
+    const b = pr.boom; pr.boom = null; if (pr.rose?.un) for (const o of pr.rose.prs) o.boom = null; 
     this.burst(pr.pos.clone(), b.r, b.dmg, pr.w, 'Explosion', { color: 0xff8a2a, pal: 'feu', push: 10 });
     this.g.shake = Math.max(this.g.shake, 0.22); this.g.makeNoise(pr.pos, 8);
   }
@@ -152122,7 +152126,7 @@ export class QuiverFx {
 
   
   back(pr) {
-    if (pr.boom && !(pr.rose && pr.rose.prs.some((o) => o !== pr && !o.dead))) this.explode(pr);
+    if (pr.boom && !(pr.rose?.un && pr.rose.prs.some((o) => o !== pr && !o.dead))) this.explode(pr);
     if ((!pr.rope && !pr.thread) || pr.returned) return;
     pr.returned = true; if (AMMO[pr.ammoId]?.noRecover) return; 
     const mesh = makeAmmoMesh(pr.ammoId, pr.look); this.g.scene.add(mesh);
@@ -156345,11 +156349,11 @@ import { BONUSES } from './data/bonuses.js';
 import { activeBonuses } from './items.js';
 import { creeTir } from './arcs.js';
 import { donDe } from './data/armes/arcs.js';
-import { jaillit } from './harponLeg.js';
+import { REVIENT, lancable, simple, lancee } from './traitsEnPlus.js'; 
 import { pico } from './data/icones.js';
 import * as son from './bruitsJeu.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), REVIENT = { type: 'messager', loin: 7, retour: 0.8, tourne: 9 }  , TAU = Math.PI * 2, hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), PX = 1 / 16;
+const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), TAU = Math.PI * 2, hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), PX = 1 / 16;
 
 const SEULS = new Set(['fusion_violette', 'orbe_azur', 'orbe_ecarlate', 'corne_dragon', 'graine_druide', 'bec_kraken', 'doigt_souverain', 'griffe_ames', 'main_fossoyeur', 'calice_ames', 'choeur_damnes', 'reliquaire', 'crane_ricanant', 'triskele', 'idole_devoreur',
   'conque_large', 'perle_leviathan', 'cle_caveau', 'cote_colosse', 'geode_mere', 'ombre_decousue', 'gyroscope', 'planetaire', 'crapaudine', 'oeuf_tiede', 'bulle_vivante', 'fer_orage', 'collier_noir', 'cocon_aube']);
@@ -156393,24 +156397,17 @@ export class Roulades {
   
   
   rose() {
-    const g = this.g, p = this.p, C = PK.roseVents, w0 = p.equipment.ranged; if (!w0) return; const nue = !w0.ammo || w0.javelot, w1 = nue ? { ...w0, thrown: true, arrowGravity: 0, maxRange: 12, javelot: null, harpon: null, boomerang: null, essaim: null } : w0;
+    const g = this.g, p = this.p, C = PK.roseVents, w0 = p.equipment.ranged; if (!w0) return; const nue = lancable(w0), w1 = nue ? simple(w0) : w0;
     const bag = g.quiver.fire(p, { ...w1, mag: 1 }), w = bag.w.ammo === w1.ammo ? w1 : bag.w, BN = activeBonuses(w), S = g.styles, D = nue ? null : donDe(w), T = D?.type;
     const fois = [...BN].reduce((m, id) => m * (BONUSES[id]?.dmgMult ?? 1), 1) * (bag.mult ?? 1) * (BN.has('tirTendu') ? BONUSES.tirTendu.mult : 1) * (BN.has('carreauLourd') ? BONUSES.carreauLourd.mult : 1), base = C.part * p.stats.damageMult * this.k();
     const n = w.damage * (w.pellets ? w.pellets * 0.5 : w0.essaim ? 4 : 1) * fois * base * g.skills.damageMult(w), a0 = Math.atan2(p.rollDir.x, p.rollDir.z), v = Math.min(42, w.projectileSpeed ?? 28), o = V(p.pos.x, p.pos.y + 0.9, p.pos.z);
-    const R = { prs: [], sept: g.arcs?.sept ?? 0, touche: nue ? (pr, e) => this.lancee(w0, pr, e, n) : null }, boom = S.every(BN, 'carreauExplosif') ? { r: BONUSES.carreauExplosif.r, dmg: w.damage * BONUSES.carreauExplosif.pct * base } : null;
-    const un = (a, k, tir, plein = true) => { const d = V(Math.sin(a), 0, Math.cos(a)), pr = creeTir(g, o.clone().addScaledVector(d, 0.45), d, w, n * k, v, { i: 0, charge: 1, jumeau: true, ...tir }); pr.twin = true; if (!tir.seul) pr.life = Math.min(pr.life ?? 4, 1.6); if (plein) { pr.rose = R; R.prs.push(pr); g.quiver.arm(pr, { ...bag, thread: (bag.thread ?? 0) * C.part }, false); if (boom) pr.boom = boom; } g.projectiles.push(pr); };
-    const N = T === 'lunes' ? C.n / 2 : C.n; for (let i = 0; i < N; i++) un(a0 + i / N * TAU, 1, { rose: R, i: T === 'corail' ? 2 : T === 'sept' ? i : 0, ...(w0.boomerang ? { don: REVIENT } : {}) }); 
+    const R = { un: true, tour: true, paye: true, prs: [], sept: g.arcs?.sept ?? 0, touche: nue ? (pr, e) => lancee(g, w0, pr, e, n) : null }, boom = S.every(BN, 'carreauExplosif') ? { r: BONUSES.carreauExplosif.r, dmg: w.damage * BONUSES.carreauExplosif.pct * base } : null;
+    const un = (a, k, tir) => { const d = V(Math.sin(a), 0, Math.cos(a)), pr = creeTir(g, o.clone().addScaledVector(d, 0.45), d, w, n * k, v, { i: 0, charge: 1, jumeau: true, ...tir }); pr.twin = true; if (!tir.seul) pr.life = Math.min(pr.life ?? 4, 1.6); pr.rose = R; R.prs.push(pr); g.quiver.arm(pr, { ...bag, thread: (bag.thread ?? 0) * C.part * k }, false); if (boom) pr.boom = boom; g.projectiles.push(pr); };
+    const N = T === 'lunes' ? C.n / 2 : C.n; const tour = (d, k) => { for (let i = 0; i < N; i++) un(a0 + (i + d) / N * TAU, k, { rose: R, i: T === 'corail' ? 2 : T === 'sept' ? i : 0, ...(w0.boomerang ? { don: REVIENT } : {}) }); }; tour(0, 1); if (BN.has('traitJumeau')) tour(0.5, BONUSES.traitJumeau.mult); 
     if (T === 'sept') g.arcs.sept = (R.sept + N) % 7;
     if (T === 'sansnom') un(a0, 1, { rose: R, seul: true }); 
     if (T === 'orbites' && g.arcs.orbites.length < D.max) un(a0, w.minDamageMult ?? 1, { rose: R, seul: true, charge: 0 }); 
-    if (BN.has('traitJumeau')) for (let i = 0; i < C.n; i++) un(a0 + (i + 0.5) / C.n * TAU, BONUSES.traitJumeau.mult, {}, false);
     son.tire(g, w, 0.8); g.effects.shockwave(p.pos, 1.3, 0xffe2a8); for (let i = 0; i < 8; i++) g.effects.sparks(V(p.pos.x + Math.sin(a0 + i / 8 * TAU) * 0.7, p.pos.y + 0.8, p.pos.z + Math.cos(a0 + i / 8 * TAU) * 0.7), 0xffd36b, 1);
-  }
-  
-  lancee(w0, pr, e, n) {
-    const g = this.g, S = g.styles; if (w0.harpon && !e.dead && !e.dummy && !e.def.boss && !e.def.hunter && !g.moves.heavy(e) && !g.quiver.pulls.some((q) => q.e === e)) { e.kb.set(0, 0, 0); g.quiver.pulls.push({ e, left: 4 }); }
-    if (w0.tentacule && !pr.rose.sorti) { pr.rose.sorti = true; jaillit(g, this.p, w0, pr.pos.clone(), n, e); }
-    if (!w0.orage && !w0.javelot) return; let de = e; for (const q of S.closest(e.pos, 5.5, e).slice(0, 2)) { g.gear.bolt(V(de.pos.x, de.pos.y + 0.7, de.pos.z), V(q.pos.x, q.pos.y + 0.7, q.pos.z)); S.hurt(q, n * 0.45, w0, 'Foudre', { el: 'electrique' }); de = q; } g.bruits?.joue('magie/eclair', e.pos, { v: 0.4, max: 2 });
   }
 
   
@@ -159043,7 +159040,7 @@ export class Arene {
     const evite = (x, z, e) => e !== g.player && this.lave.some((q) => Math.hypot(x - q.x, z - q.z) < q.r + 0.2 && Math.hypot(e.pos.x - q.x, e.pos.z - q.z) > q.r); 
     this.A.feu = { G: F.G, update: (dt) => { F.update(dt); P.update(g.time); }, ouvre: () => { L.avoid = (x, z, e) => avant?.(x, z, e) || evite(x, z, e); }, cesse: () => { L.avoid = avant; F.cesse(); P.burnT = 0; } };
     this.A.foudre = pieges({ nuages: [{ salle: SALLE, vitesse: 2.6 }, { salle: SALLE, vitesse: 1.7 }] });
-    const T = new Traps(g, { spikes: Array.from({ length: 14 }, (_, k) => [...case_(k / 14 * TAU + 0.2, k % 2 ? 0.42 : 0.74), (k % 4) * 1.05]).filter(([i, j]) => Math.hypot(i - P0[0], j - P0[1]) > 2.5) }), M = pieges({ mains: [0.7, 2.2, 3.8, 5.3].map((a) => ({ en: case_(a, 0.58) })) }); T.group.visible = false;
+    const T = new Traps(g, { haut: 0.028,   spikes: Array.from({ length: 14 }, (_, k) => [...case_(k / 14 * TAU + 0.2, k % 2 ? 0.42 : 0.74), (k % 4) * 1.05]).filter(([i, j]) => Math.hypot(i - P0[0], j - P0[1]) > 2.5) }), M = pieges({ mains: [0.7, 2.2, 3.8, 5.3].map((a) => ({ en: case_(a, 0.58) })) }); T.group.visible = false;
     this.A.morts = { D: M.D, G: M.G, G2: T.group, update: (dt) => { M.update(dt); T.update(dt); }, cesse: M.cesse };
     this.A.eclipse = pieges({ ombres: [{ salle: SALLE, retard: 1.7 }] });
     this.A.maree = pieges({ vagues: [{ salle: SALLE, dir: [0, 1], chaque: 11, vitesse: 5.2 }, { salle: SALLE, dir: [1, 0], chaque: 17, vitesse: 5.2, decalage: 8 }] });
@@ -159405,7 +159402,7 @@ export class Tableau {
 import * as THREE from 'three';
 import { planche, ring } from '../styles.js';
 import { loadTexture, spriteURL, PX } from '../sprites.js';
-import { creeTir } from '../arcs.js';
+import { volee, averse } from '../traitsEnPlus.js';
 
 const { floor, min, max, sin, cos, atan2, hypot, PI, round, abs } = Math, R = Math.random, TAU = PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z), hd = (a, b) => hypot(a.x - b.x, a.z - b.z), up = (q, h = 0.6) => V(q.x, q.y + h, q.z), un = (L) => L[floor(R() * L.length)];
 const ROUGE = 0xb0201a, FEU = ['#ffe58a', '#ff9a3a', '#d8481e', '#5a1a12'], NUIT = ['#e6ccff', '#9a5ee0', '#54309a', '#140a28'], TERRE = ['#ffb060', '#8a5a34', '#3a2418', '#120b08'];
@@ -159430,9 +159427,9 @@ function lame(D, q, dir, k, long) {
   D.vols.push({ s, pos: V(P.x + sin(dir) * 0.9, P.y + 0.6, P.z + cos(dir) * 0.9), x: sin(dir), z: cos(dir), v: 19, reste: long, k, vus: new Set(), nom: 'Lame d\'air' });
 }
 
-function trait(D, w0, dir, n, de = null) {
-  const g = D.g, p = D.p, w = w0.ammo && !w0.javelot ? w0 : { ...w0, thrown: true, arrowGravity: 0, maxRange: 12, javelot: null, harpon: null, boomerang: null, essaim: null }, o = de ?? V(p.pos.x + sin(dir) * 0.5, p.pos.y + 0.9, p.pos.z + cos(dir) * 0.5);
-  const y = (g.aim.y + 0.8 - o.y) / max(2, hd(g.aim, o)), d = V(sin(dir), de ? 0 : max(-0.5, min(0.5, y)), cos(dir)).normalize(), pr = creeTir(g, o, d, w, n, min(42, w.projectileSpeed ?? 28), { i: 0, charge: 1, jumeau: true }); pr.twin = true; pr.life = min(pr.life ?? 4, 1.4); g.projectiles.push(pr);
+function traits(D, w, angles, n, k) {
+  const g = D.g, P = D.p.pos, T = g.tir?.w === w ? g.tir.plus : null, y = (g.aim.y - P.y - 0.1) / max(2, hd(g.aim, P)), L = angles.map((a) => ({ de: V(P.x + sin(a) * 0.5, P.y + 0.9, P.z + cos(a) * 0.5), dir: V(sin(a), max(-0.5, min(0.5, y)), cos(a)).normalize(), n }));
+  volee(g, w, L, { ...T, v: min(42, w.projectileSpeed ?? 28), k, sept: g.arcs?.sept ?? 0 });
 }
 const explose = (D, at, r, k, nom, el = 'feu') => { const g = D.g, S = D.st; S.ground(ring('feu', 13), at, r, 0.4); g.quiver.puff(at, 'feu', 7, r * 0.8); D.son('magie/feu_explose', at, { v: 0.65, ecart: 0.07, max: 3 }); g.shake = max(g.shake, 0.14); return D.zone(at, r, k, nom, { el, force: 7 }); };
 const brule = (D, k = 0.3) => ({ type: 'burn', duration: 4, dps: k * D.force() }), saigne = { duration: 5, pctPerSec: 0.03 };
@@ -159572,7 +159569,7 @@ export const EFFETS = {
       D.tard(0.2, () => { D.g.shake = max(D.g.shake, 0.55); D.g.hitstop = max(D.g.hitstop ?? 0, 0.05); D.son('heros/onde_lourde', null, { v: 0.9 }); for (let i = 1; i * 1.6 < d.long; i++) { const at = V(P.x + x * i * 1.6, P.y, P.z + z * i * 1.6); D.st.ground(ring('terre', 9), at, d.large * 0.9, 0.4); D.g.quiver.puff(at, 'poussiere', 3, 1.4, 0.9); } for (const e of D.st.near(P, d.long + 1)) { const o = e.trait?.(P, x, z, d.long, d.large) ?? e.pos, r = o.r ?? e.radius, u = (o.x - P.x) * x + (o.z - P.z) * z, v = abs((o.x - P.x) * z - (o.z - P.z) * x); if (u > -0.6 && u < d.long + r && v < d.large + r) { D.touche(e, d.k * q.fort, 'Longue lame', { kd: { x, z }, force: 10, big: true }); D.st.stun(e, 0.8); } } }); },
   },
   volee: {
-    attaque(D, c, q) { if (q.k !== 'tir') return; const [tous, n, k] = D.v('volee'), d = D.d('volee'), g = D.g, N = q.n ?? D.force(); if (c > 4) { const at = D.vise(q, 1); if (D.st.rain.length < 90) for (let i = 0; i < d.n; i++) D.st.drop(at, d.r, d.k * D.force() * q.fort, D.arme(), 0.08 + i * 0.045); } if (!D.compte('volee', tous)) return; for (let i = 0; i < n; i++) { const e = (floor(i / 2) + 1) * (i % 2 ? 1 : -1) * 0.16; trait(D, q.w, q.dir + e, N * k); } },
+    attaque(D, c, q) { if (q.k !== 'tir') return; const [tous, n, k] = D.v('volee'), d = D.d('volee'), g = D.g, N = q.n ?? D.force(); if (c > 4) { const at = D.vise(q, 1); if (D.st.rain.length < 90) { const w = q.w, R = averse(g, w), pas = max(1, round(d.n / 4)); for (let i = 0; i < d.n; i++) D.st.drop(at, d.r, d.k * D.force() * q.fort, w, 0.08 + i * 0.045, i % pas ? null : R); }   } if (!D.compte('volee', tous)) return; traits(D, q.w, Array.from({ length: n }, (_, i) => q.dir + (floor(i / 2) + 1) * (i % 2 ? 1 : -1) * 0.16), N * k, k); },
   },
   ricochet: {
     coup(D, c, e, n, q) { if (q.w.kind !== 'ranged' || !q.neuf) return; const [n3, k3] = D.v('ricochet'), d = D.d('ricochet'), N = c < 5 ? n3 : d.n, vus = new Set([e]); let de = up(e.pos), la = e.pos.clone(), k = (c < 5 ? k3 : d.k) * n / D.force(); const saute = (i) => { const o = D.st.closest(la, 7).find((x) => !vus.has(x)) ?? (c > 4 ? D.st.closest(la, 7)[0] : null); if (!o) return; if (vus.size > 5) vus.clear(); vus.add(o); const a = up(o.pos); D.g.gear.bolt(de, a, c > 4 ? 0xffd36b : 0xe8dcb0); D.touche(o, k, 'Ricochet', { kd: D.st.away(o, la), force: 3 }); D.son('magie/arc_rebond', o.pos, { v: 0.4, r: 1 + i * 0.06, ecart: 0.05, max: 3 }); de = a; la = o.pos.clone(); if (c > 4) k *= 1 + d.plus; if (i + 1 < N) D.tard(0.06, () => saute(i + 1)); }; D.tard(0.06, () => saute(0)); },
@@ -167847,6 +167844,7 @@ import { chill } from './iceMagic.js';
 import { SoulOrb } from './interactables.js';
 import { PALS } from './quiver.js';
 import { magOf } from './outfit.js';
+import { averse, tombe } from './traitsEnPlus.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const up = (p, h = 0.6) => V(p.x, p.y + h, p.z);
@@ -168094,7 +168092,7 @@ export class Styles {
     if (this.every(BN, 'griffes')) { const C = B.griffes; this.spike(at, 'tenebres', 1.35, true); g.bruits?.joue('magie/ombre_eclat', at, { v: 0.9, r: 0.9 }); this.ground(ring('tenebres'), at, C.radius); for (const o of this.near(at, C.radius)) { this.hurt(o, d * C.pct, w, 'Griffes d\'ombre'); this.stun(o, C.hold); } }
     if (this.every(BN, 'secousse')) { const C = B.secousse; this.ground(ring('terre', 11), at, C.radius); g.bruits?.joue('magie/secousse', at); g.quiver.puff(at, 'poussiere', 10, C.radius * 0.8, 0.8); g.shake = Math.max(g.shake, 0.28); for (const o of this.near(at, C.radius)) { this.hurt(o, d * C.pct, w, 'Secousse', { kd: this.away(o, at), force: o === e ? 0 : 5 }); this.stun(o, C.stun); } }
     if (this.every(BN, 'deferlante')) this.sendWave(p.pos, p.aimFacing, B.deferlante, d, w);
-    if (w.kind === 'ranged' && this.every(BN, 'pluieFleches')) { const C = B.pluieFleches; for (let i = 0; i < C.n; i++) this.drop(at, C.radius, d * C.pct, w, i * 0.07); }
+    if (w.kind === 'ranged' && this.every(BN, 'pluieFleches')) { const C = B.pluieFleches, R = averse(g, w); for (let i = 0; i < C.n; i++) this.drop(at, C.radius, d * C.pct, w, i * 0.07, R); }
     if (this.every(BN, 'milleCoups')) { const C = B.milleCoups; this.ground(blades(), up(p.pos, 0.5), C.radius, 0.4); this.say('Mille coups !', up(p.pos, 0.9), '#ffffff', true); g.bruits?.joue('armes/tourbillon', null); g.bruits?.joue('magie/echo_lame', null, { r: 1.15 }); for (const o of this.near(p.pos, C.radius)) this.hurt(o, d * C.pct, w, 'Mille coups', { kd: this.away(o, p.pos), force: 4, big: true, el }); }
     if (this.every(BN, 'nueeAmes')) { const C = B.nueeAmes; if (p.souls >= C.cost && this.swarm(C, d, w)) p.souls -= C.cost; else if (!e) this.n.nueeAmes = C.every - 1; } 
     if (this.tier('lumiere') >= 3 && this.every(null, 'th:lumiere', TH.lumiere)) this.bless(TH.lumiere.heal);
@@ -168122,9 +168120,10 @@ export class Styles {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: wave()[0], transparent: true, depthWrite: false })); s.center.set(0.5, 0.06); s.scale.set(2.9, 1.55, 1); this.g.scene.add(s);
     this.waves.push({ s, pos: pos.clone(), x: Math.sin(dir), z: Math.cos(dir), left: C.length, hit: new Set(), dmg: d * C.pct, force: C.force, w, t: 0 }); this.g.quiver.puff(pos, 'bulles', 6, 1, 0.7); this.g.bruits?.joue('magie/vague', pos, { v: 0.75 });
   }
-  drop(at, r, dmg, w, delay) {
+  
+  drop(at, r, dmg, w, delay, R = null) {
     const a = Math.random() * 6.28, k = Math.sqrt(Math.random()) * r, s = new THREE.Sprite(new THREE.SpriteMaterial({ map: art('fleche', 'terre', ARROW)[0], transparent: true })); s.scale.set(0.3, 0.72, 1); s.visible = false; this.g.scene.add(s);
-    this.rain.push({ s, pos: V(at.x + Math.cos(a) * k, at.y + 8, at.z + Math.sin(a) * k), y: at.y, dmg, w, t: -delay });
+    this.rain.push({ s, pos: V(at.x + Math.cos(a) * k, at.y + 8, at.z + Math.sin(a) * k), y: at.y, dmg, w, t: -delay, R });
   }
 
   
@@ -168270,7 +168269,7 @@ export class Styles {
     
     for (const r of this.rain) {
       r.t += dt; if (r.t < 0) continue; r.s.visible = true; r.pos.y -= 26 * dt; r.s.position.copy(r.pos); if (r.pos.y > r.y + 0.4) continue;
-      r.off = true; g.scene.remove(r.s); g.bruits?.joue('armes/trait_plante', r.pos, { v: 0.6, loin: 12, ecart: 0.06 }); g.effects.sparks(r.pos.clone().setY(r.y + 0.2), 0xe8dcb0, 4); for (const e of this.near(r.pos.setY(r.y), 0.55)) this.hurt(e, r.dmg, r.w, 'Pluie de flèches');
+      r.off = true; g.scene.remove(r.s); g.bruits?.joue('armes/trait_plante', r.pos, { v: 0.6, loin: 12, ecart: 0.06 }); g.effects.sparks(r.pos.clone().setY(r.y + 0.2), 0xe8dcb0, 4); const L = this.near(r.pos.setY(r.y), 0.55), une = (e) => this.hurt(e, r.dmg, r.w, 'Pluie de flèches'), [pr] = r.R ? tombe(g, r.R, r.w, r.pos, L[0], r.dmg, une) : []; for (const e of L) if (!pr?.net || e !== L[0]) une(e);
     }
     this.rain = this.rain.filter((r) => !r.off);
     
@@ -175062,6 +175061,59 @@ export async function makeSign(text) {
 }
 
 
+
+
+
+
+
+
+import * as THREE from 'three';
+import { creeTir } from './arcs.js';
+import { donDe } from './data/armes/arcs.js';
+import { jaillit } from './harponLeg.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z), { min, max, hypot, random, PI } = Math;
+export const REVIENT = { type: 'messager', loin: 7, retour: 0.8, tourne: 9 }; 
+const REPART = new Set(['murmures', 'echos']); 
+
+export const lancable = (w) => !w.ammo || !!w.javelot;
+export const simple = (w) => ({ ...w, thrown: true, arrowGravity: 0, maxRange: 12, javelot: null, harpon: null, boomerang: null, essaim: null });
+
+
+export function lancee(g, w0, pr, e, n) {
+  const S = g.styles; if (w0.harpon && !e.dead && !e.dummy && !e.def.boss && !e.def.hunter && !g.moves.heavy(e) && !g.quiver.pulls.some((q) => q.e === e)) { e.kb.set(0, 0, 0); g.quiver.pulls.push({ e, left: 4 }); }
+  if (w0.tentacule && !pr.rose.sorti) { pr.rose.sorti = true; jaillit(g, g.player, w0, pr.pos.clone(), n, e); }
+  if (!w0.orage && !w0.javelot) return; let de = e; for (const q of S.closest(e.pos, 5.5, e).slice(0, 2)) { g.gear.bolt(V(de.pos.x, de.pos.y + 0.7, de.pos.z), V(q.pos.x, q.pos.y + 0.7, q.pos.z)); S.hurt(q, n * 0.45, w0, 'Foudre', { el: 'electrique' }); de = q; } g.bruits?.joue('magie/eclair', e.pos, { v: 0.4, max: 2 });
+}
+
+export const groupe = (g, w0, o = {}) => ({ plus: true, un: false, tour: false, prs: [], sept: g.arcs?.septN ?? 0, paye: !!g.arcs?.paye, touche: lancable(w0) ? (pr, e) => lancee(g, w0, pr, e, pr.damage) : null, ...o });
+
+export function volee(g, w0, L, { v, charge = 1, sty = null, bag = null, boom = null, k = 1, sept, vie = 1.4, R = groupe(g, w0, { un: L.length > 3 }) } = {}) {
+  const nu = lancable(w0), w = nu ? simple(w0) : w0, A = g.arcs, D = nu || g.vrai || !A || g.range?.on ? null : donDe(w), T = D?.type, out = [];   if (sept !== undefined) R.sept = sept; v ??= min(42, w.projectileSpeed ?? 28);
+  if (T === 'sansnom') L = [{ ...L[0], n: L.reduce((s, q) => s + q.n, 0) }]; 
+  for (const q of L) {
+    const seul = T === 'sansnom' || (T === 'orbites' && charge < D.court && A.orbites.length < D.max); 
+    const pr = creeTir(g, q.de.clone(), q.dir, w, q.n, v, { i: q.i ?? (T === 'corail' ? 2 : 0), charge, jumeau: true, rose: R, seul, ...(w0.boomerang ? { don: REVIENT } : {}) }); pr.twin = true; pr.rose = R; R.prs.push(pr);
+    if (sty) pr.sty = { ...sty, boom: null }; if (bag) g.quiver.arm(pr, { ...bag, boom: null, thread: (bag.thread ?? 0) * k }, false); if (boom) pr.boom = { r: boom.r, dmg: boom.dmg * k };
+    if (!D && !w0.boomerang) pr.life = min(pr.life ?? 4, vie); g.projectiles.push(pr); out.push(pr);
+  }
+  return out;
+}
+
+
+export function apporte(g, R, w0, at, dir, n, net, v = 26) {
+  const T = lancable(w0) ? null : donDe(w0)?.type; if (T === 'sansnom' || T === 'orbites') R.seul = false;
+  if (dir.y < -0.5 && REPART.has(T)) { const a = random() * 2 * PI; return volee(g, w0, [{ de: V(at.x, at.y + 0.75, at.z), dir: V(Math.sin(a), 0, Math.cos(a)), n }], { v: 20, R }); }
+  const d = dir.clone().normalize(), L = [{ de: at.clone().addScaledVector(d, -max(0.5, 1.1 * -d.y)), dir: d, n }]; if (T === 'sansnom') return []; const [pr] = volee(g, w0, L, { v, R, vie: 0.5 }); pr.net = net; pr.mesh.visible = false; return [pr];
+}
+
+export const averse = (g, w0) => groupe(g, w0, { un: true, accord: true });
+
+export function tombe(g, R, w0, at, e, n, net) {
+  const P = g.player.pos, c = e?.pos ?? at, x = c.x - P.x, z = c.z - P.z, l = hypot(x, z) || 1; return apporte(g, R, w0, V(c.x, at.y + 0.5, c.z), V(x / l * 0.25, -1, z / l * 0.25), n, net);
+}
+
+
 import * as THREE from 'three';
 
 export const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -175176,7 +175228,7 @@ export class Traps {
       const plates = [];
       for (const [a, b] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) { 
         const p = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), spikeMats[0]);
-        p.position.set(a, 0.012, b); p.receiveShadow = true; grp.add(p); plates.push(p);
+        p.position.set(a, def.haut ?? 0.012, b); p.receiveShadow = true; grp.add(p); plates.push(p);
       }
       const spikes = new THREE.Group();
       const bm = new THREE.Mesh(SPIKE_BODY, STEEL); bm.castShadow = true; spikes.add(bm);
