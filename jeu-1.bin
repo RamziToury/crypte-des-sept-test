@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-4c01';</script>
+  <script>window.VERSION_JEU = '2027-01-02-7882';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -2007,7 +2007,7 @@ export function echoAncre(g, p, st, dir) {
     g.strike(p, st, T, st.damage, o); return;
   }
   const loin = st.geste === 'fond' ? st.range * 0.6 : 0, r = st.geste === 'fond' ? st.zone : st.geste === 'tour' ? st.tour.rayon : 3, x = p.pos.x + s * loin, z = p.pos.z + c * loin;
-  g.effects.shockwave(new THREE.Vector3(x, p.pos.y, z), r, FANTOME); g.strike(p, { ...st, knockback: 0 }, cibles(g, p, st, x, p.pos.y, z, r), st.damage, o);
+  g.effects.shockwave(new THREE.Vector3(x, p.pos.y, z), r, FANTOME); g.strike(p, { ...st, knockback: 0 }, cibles(g, p, st, x, p.pos.y, z, r), st.damage, o); if (st.geste === 'fond') ecrasee(g, p, st, new THREE.Vector3(x, p.pos.y, z), st.damage, true, st); 
 }
 
 
@@ -2199,8 +2199,8 @@ const TONS = [AMES.a, AMES.b, AMES.b, AMES.c, AMES.c, AMES.d];
 function vu(g, M, a, b) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.4); for (let i = 1; i < n; i++) if (wall(g, M, a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n, a.y + (M === 'sol' ? 0 : 0.4), M === 'sol' ? 1 : 0.5) === 2) return false; return true; }
 
 function fantomes(g, p, w, at, degats, pose, coup) {
-  const K = w.ancresFantomes, n = Math.min(K.n, Math.floor((p.souls ?? 0) / K.cout)); if (n < 1) return; p.souls -= n * K.cout; const M = g.moves.medium(p), a0 = p.attackDir, S = { ...coup, name: 'Ancre fantôme', element: 'tenebres', zone: K.zone, knockback: 0, hitstop: 0.05, shake: 0.28, big: true }, pris = new Set();
-  g.styles.say(`−${n * K.cout} âmes`, A.set(p.pos.x, p.pos.y + 0.9, p.pos.z).clone(), '#8ff0ff'); g.bruits?.joue('magie/dernier_souffle', at, { v: 0.6, r: 1.1 });
+  const K = w.ancresFantomes, n = Math.min(K.n, Math.floor((p.souls ?? 0) / K.cout)); if (n < 1) return; if (!coup.enPlus) p.souls -= n * K.cout;   const M = g.moves.medium(p), a0 = p.attackDir, S = { ...coup, name: 'Ancre fantôme', element: 'tenebres', zone: K.zone, knockback: 0, hitstop: 0.05, shake: 0.28, big: true }, pris = new Set();
+  if (!coup.enPlus) g.styles.say(`−${n * K.cout} âmes`, A.set(p.pos.x, p.pos.y + 0.9, p.pos.z).clone(), '#8ff0ff'); g.bruits?.joue('magie/dernier_souffle', at, { v: 0.6, r: 1.1 });
   for (let i = 0; i < n; i++) {
     const a = a0 + (i ? (i === 1 ? 1 : -1) * TAU / 3 : 0); let best = null, bs = Infinity;
     for (const e of g.enemies) { if (hors(e) || pris.has(e)) continue; const x = e.pos.x - at.x, z = e.pos.z - at.z, d = Math.hypot(x, z), o = Math.atan2(x, z) - a; if (d < 1.1 || d > K.loin || d > bs || Math.abs(e.pos.y - at.y) > 1.8 || Math.abs(Math.atan2(Math.sin(o), Math.cos(o))) > TAU / 6 || !vu(g, M, at, e.pos)) continue; best = e; bs = d; }
@@ -10400,10 +10400,10 @@ class Ombre extends Effet {
     if (this.dead || FIN.has(this.phase) || this.phase === 'tend') return; const g = this.g, t = this.t, F = force(g); if (k === 'sort') { this.dernierSort = t; n = min(3.2 * F, max(0.9 * F, (w?.damage ?? 0) * (g.player.stats.damageMult ?? 1))); } else if (k === 'coup' && w?.kind === 'magic' && t - this.dernierSort < 2.5) return; 
     if (k === 'coup') k = w.type === 'plunge' || w.radius && !w.arc ? 'cercle' : w.width && !w.arc ? 'file' : 'lame'; n *= k === 'tir' ? R.partTir : k === 'sort' ? R.partSort : R.part; if (!(n > 0)) return;
     const l = this.gestes.at(-1); if (l && t - l.t < 0.09 && l.k === k && !l.plan) { l.n += n; return; }
-    this.gestes.push({ t, k, dir, n, R: k === 'tir' && w?.kind === 'ranged' ? groupe(g, w, { un: true, accord: true, arme: w }) : null, r: min(4.6, max(1.5, k === 'cercle' ? w.radius ?? 2.4 : w.range ?? 2)), arc: min(TAU, max(1.7, w.arc ?? 2)), e: g.aim3?.target?.hp > 0 ? g.aim3.target : null, plan: null, fait: false }); if (this.court.length < 6 || t - this.court.at(-1) > 0.2) this.court.push(t); if (this.court.length > 6) this.court.shift();
+    this.gestes.push({ t, k, dir, n, w: k === 'tir' ? null : w, R: k === 'tir' && w?.kind === 'ranged' ? groupe(g, w, { un: true, accord: true, arme: w }) : null, r: min(4.6, max(1.5, k === 'cercle' ? w.radius ?? 2.4 : w.range ?? 2)), arc: min(TAU, max(1.7, w.arc ?? 2)), e: g.aim3?.target?.hp > 0 ? g.aim3.target : null, plan: null, fait: false }); if (this.court.length < 6 || t - this.court.at(-1) > 0.2) this.court.push(t); if (this.court.length > 6) this.court.shift();
   }
   entend(n, d, dot) { 
-    const g = this.g, w = g.player.equipment?.melee; if (dot || !w || w.kind === 'magic' || g.hitCtx?.weapon !== w.id || this.t - (this.gestes.at(-1)?.t ?? -9) < 0.35) return; this.note('coup', { range: 2.4, arc: 2.4 }, d && (d.x || d.z) ? atan2(d.x, d.z) : g.player.attackDir ?? 0, n);
+    const g = this.g, w = g.player.equipment?.melee; if (dot || g.hitCtx?.effet || !w || w.kind === 'magic' || g.hitCtx?.weapon !== w.id || this.t - (this.gestes.at(-1)?.t ?? -9) < 0.35) return; this.note('coup', { range: 2.4, arc: 2.4 }, d && (d.x || d.z) ? atan2(d.x, d.z) : g.player.attackDir ?? 0, n);
   }
   la(t) { 
     const P = this.pas; if (t <= P[0].t) return P[0].pos.clone(); for (let i = P.length - 1; i > 0; i--) if (P[i - 1].t <= t) { const a = P[i - 1], b = P[i], u = clamp01((t - a.t) / (b.t - a.t || 1)); return a.pos.distanceTo(b.pos) > 3 ? b.pos.clone() : a.pos.clone().lerp(b.pos, u); } return P.at(-1).pos.clone();
@@ -10446,17 +10446,18 @@ class Ombre extends Effet {
   }
   fait(q) { 
     const g = this.g, S = this.pos, e = q.plan.e && cible(q.plan.e) ? q.plan.e : null, dir = e ? atan2(e.pos.x - S.x, e.pos.z - S.z) : q.dir, haut = debout(g, S, vec()); q.fait = true; q.vise = dir; this.clair = 1; this.sx = 1.14; this.sy = 0.9;
-    if (q.k === 'tir' || q.k === 'sort') { const so = q.k === 'sort', de = S.clone().addScaledVector(haut, 0.85).add(A1.set(sin(dir) * 0.5, 0, cos(dir) * 0.5)), v = e ? this.corps(e).sub(de).normalize() : vec(sin(dir), 0, cos(dir)); this.traits.push({ pos: de, v: v.multiplyScalar(so ? R.sort.v : R.tir.v), e, n: q.n, so, t: 0, R: q.R }); this.bruit(so ? 'sort' : 'tir', S, { v: 0.8, max: 3 }); this._B.grains.gerbe(de, 7, 4, { pal: 'ombre', forme: 'trait', vie: 0.3, taille: [1, 2], tons: [7, 5, 4, 2] }); return; }
+    if (q.k === 'tir' || q.k === 'sort') { const so = q.k === 'sort', de = S.clone().addScaledVector(haut, 0.85).add(A1.set(sin(dir) * 0.5, 0, cos(dir) * 0.5)), v = e ? this.corps(e).sub(de).normalize() : vec(sin(dir), 0, cos(dir)); this.traits.push({ pos: de, v: v.multiplyScalar(so ? R.sort.v : R.tir.v), e, n: q.n, so, t: 0, R: q.R, w: q.w }); this.bruit(so ? 'sort' : 'tir', S, { v: 0.8, max: 3 }); this._B.grains.gerbe(de, 7, 4, { pal: 'ombre', forme: 'trait', vie: 0.3, taille: [1, 2], tons: [7, 5, 4, 2] }); return; }
     const rond = q.k === 'cercle', r = q.k === 'file' ? 2 : q.r, L = []; for (const o of g.enemies.slice()) { if (!cible(o) || !this.haut(o, S.y)) continue; const x = o.pos.x - S.x, z = o.pos.z - S.z, l = hypot(x, z); if (l > r + ((o.large?.(S) ?? o.radius) ?? 0.4)) continue; if (!rond && l > 0.9 && abs(angDiff(atan2(x, z), dir)) > q.arc / 2 + 0.25) continue; L.push([o, { x: x / (l || 1), z: z / (l || 1) }]); }
     this._t.add(S, dir, r + 0.25, rond ? 5.6 : q.arc + 0.5, haut); this.bruit('lame', S, { v: 0.85, max: 3 }); if (rond) { g.shake = max(g.shake, 0.18); this._B.grains.gerbe(A1.copy(S).setY(S.y + 0.1), 22, 6, { pal: 'ombre', forme: 'trait', plat: true, vie: 0.4, taille: [1, 2], tons: [6, 5, 4, 2] }); }
-    for (const [o, d] of L) { const a = this.corps(o); if (this.touche(o, q.n, d, 3)) { this.faits++; this._B.grains.gerbe(a, 9, 6, { pal: 'ombre', forme: 'trait', vie: 0.32, taille: [1, 2, 2], tons: [7, 6, 4, 2] }); } } if (L.length) { g.shake = max(g.shake, 0.08); g.hitstop = max(g.hitstop ?? 0, 0.025); }
+    const pris = []; for (const [o, d] of L) { const a = this.corps(o); if (this.touche(o, q.n, d, 3)) { this.faits++; pris.push({ e: o, kd: d }); this._B.grains.gerbe(a, 9, 6, { pal: 'ombre', forme: 'trait', vie: 0.32, taille: [1, 2, 2], tons: [7, 6, 4, 2] }); } } this.arme(q.w, pris, q.n); if (L.length) { g.shake = max(g.shake, 0.08); g.hitstop = max(g.hitstop ?? 0, 0.025); }
   }
+  arme(w, pris, n) { if (w?.kind && pris.length) this.g.porte(this.g.player, w, pris, n, 'Ombre décousue'); } 
   vole(dt) { 
     const g = this.g; for (const o of this.traits) {
       o.t += dt; const v = o.so ? R.sort.v : R.tir.v; if (o.e && !cible(o.e)) o.e = null; if (o.e) { this.corps(o.e, A1).sub(o.pos).normalize(); A2.copy(o.v).normalize().lerp(A1, 1 - exp(-(o.so ? 9 : 14) * dt)).normalize(); o.v.copy(A2).multiplyScalar(v); } o.pos.addScaledVector(o.v, dt);
       let but = null; for (const e of g.enemies) if (cible(e) && this.corps(e, A1).distanceTo(o.pos) < (e.radius ?? 0.4) + (o.so ? 0.5 : 0.35) + (e.def.boss ? 0.5 : 0)) { but = e; break; } const m = milieu(g) !== 'espace' && g.level.shotGround(o.pos.x, o.pos.z) > o.pos.y;
       if (!but && !m && o.t < 1.4) { if (random() < dt * 50) this._B.grains.add(o.pos, A3.copy(o.v).multiplyScalar(-0.08), { pal: 'ombre', vie: 0.35, taille: o.so ? 3 : 2, tons: [5, 4, 2, 0] }); continue; }
-      o.fini = true; const d = A2.copy(o.v).normalize(), k = { x: d.x, z: d.z }; this._B.grains.gerbe(o.pos, o.so ? 24 : 9, o.so ? 7 : 5, { pal: 'ombre', forme: 'trait', vie: 0.4, taille: [1, 2, 3], tons: [7, 6, 4, 2] }); if (o.so) { this.bruit('sort_fin', o.pos, { v: 0.8, max: 2 }); g.shake = max(g.shake, 0.1); this._t.add(A1.copy(o.pos).setY(o.pos.y - 0.6), random() * TAU, R.sort.rayon, 5.6); for (const e of g.enemies.slice()) if (cible(e) && (e === but || this.corps(e, A1).distanceTo(o.pos) < R.sort.rayon + (e.radius ?? 0.4))) { this.touche(e, e === but ? o.n : o.n * 0.6, k, 3); this.faits++; } } else if (but) { const une = (e) => { this.touche(e, o.n, k, 2); }, [pr] = o.R ? apporte(g, o.R, o.R.arme, o.pos, this.corps(but, A1).sub(o.pos), o.n, une, 24) : []; if (!pr?.net) une(but); this.faits++; }
+      o.fini = true; const d = A2.copy(o.v).normalize(), k = { x: d.x, z: d.z }; this._B.grains.gerbe(o.pos, o.so ? 24 : 9, o.so ? 7 : 5, { pal: 'ombre', forme: 'trait', vie: 0.4, taille: [1, 2, 3], tons: [7, 6, 4, 2] }); if (o.so) { this.bruit('sort_fin', o.pos, { v: 0.8, max: 2 }); g.shake = max(g.shake, 0.1); this._t.add(A1.copy(o.pos).setY(o.pos.y - 0.6), random() * TAU, R.sort.rayon, 5.6); const pris = []; for (const e of g.enemies.slice()) if (cible(e) && (e === but || this.corps(e, A1).distanceTo(o.pos) < R.sort.rayon + (e.radius ?? 0.4))) { this.touche(e, e === but ? o.n : o.n * 0.6, k, 3); pris.push({ e, kd: k }); this.faits++; } this.arme(o.w, pris, o.n * 0.6); } else if (but) { const une = (e) => { this.touche(e, o.n, k, 2); }, [pr] = o.R ? apporte(g, o.R, o.R.arme, o.pos, this.corps(but, A1).sub(o.pos), o.n, une, 24) : []; if (!pr?.net) une(but); this.faits++; }
     } if (this.traits.some((o) => o.fini)) this.traits = this.traits.filter((o) => !o.fini);
   }
 
@@ -12003,6 +12004,7 @@ function eclat(g, pos, k = 1) {
 
 
 const bout = (w, i) => w.bouts[i % w.bouts.length];
+export const eclaire = (w) => { const el = w.bouts ? bout(w, (w.hitTimes?.length ?? 1) - 1) : w.element; return { ...w, element: el, tint: TEINTE[el] }; }; 
 const teinte = (w, i, q) => ({ ...w, tint: TEINTE[bout(w, i)], ...q });
 function trace(g, ...a) { const E = g.effects, P = E.palette; E.palette = null; g.moves.slash(...a); E.palette = P; } 
 function dessus(q, plus, out = H) { const m = q.sprite?.mesh; if (!m) return out.set(q.pos.x, q.pos.y + (q.alt ?? 0) + (q.def?.barY ?? 1.35) + 0.5 + plus, q.pos.z); return out.set(0, 1, 0).applyQuaternion(m.quaternion).multiplyScalar(abs(m.scale.y) / 2 + plus).add(m.position); } 
@@ -33383,7 +33385,11 @@ export function maul(g, p, w, dir, ghost = false) {
   if (pct < 1 && around.length) g.strike(p, { ...w, name: 'Secousse', hitstop: 0.04, heavyMult: 0 }, around.map((o) => ({ e: o, kd: kd(o) })), w.damage * pct, opts);
   const T = [...(e ? [{ e, kd: { x: sx, z: sz } }] : []), ...(pct < 1 ? [] : around.map((o) => ({ e: o, kd: kd(o) })))]; if (T.length) g.strike(p, w, T, w.damage, opts);
   if (!ghost) for (const o of g.enemies) if (o.intangible && !o.dead && mv.reaches(p, w, o) && Math.hypot(o.pos.x - at.x, o.pos.z - at.z) <= w.zone + o.radius) o.through(); 
-  if (ghost) return; g.shake = Math.max(g.shake, w.shake); p.swingHits = T.length; let deep = 0;
+  if (ghost) { 
+    if (g.vrai) return; if (w.trip) for (const o of around) if (!o.dead && !mv.heavy(o) && !o.nail) mv.down(o, w.trip);
+    if (e && w.nail && !e.dead && !e.lift && !e.nail?.planted) driveIn(g, p, e, 1); if (w.dig && w.craters && !e?.nail) g.quake(at, w.craters); return;
+  }
+  g.shake = Math.max(g.shake, w.shake); p.swingHits = T.length; let deep = 0;
   if (w.trip) for (const o of around) if (!o.dead && !mv.heavy(o) && !o.nail) mv.down(o, w.trip);
   if (e) {
     star(g, V.set(at.x, at.y + 0.75, at.z).clone(), 1.5 + w.nail * 0.35); deep = driveIn(g, p, e, w.nail); const air = mv.medium(e) === 'espace'; 
@@ -44177,6 +44183,48 @@ export class CosmicTrail {
 
 
 
+
+import * as THREE from 'three';
+import { throwCrescent } from './spectre.js';
+import { resonne } from './fleau.js';
+import { encoreCouvercle } from './couvercle.js';
+import { echoGant } from './gantelets.js';
+import * as eventails from './eventails.js';
+import { eclaire } from './astres.js';
+import { ecrasee } from './ancreLeg.js';
+
+const FANTOME = 0x9f8cff, { sin, cos, hypot } = Math, DROITS = ['thrust', 'brace', 'pierce'];
+const sens = (p, a, f) => { const v = p.attackDir; p.attackDir = a; try { return f(); } finally { p.attackDir = v; } }; 
+
+function touches(g, f) {
+  const L = new Map(), S = g.strike, propre = Object.hasOwn(g, 'strike'); g.strike = (...a) => { for (const t of a[2] ?? []) L.set(t.e, t.kd); return S.apply(g, a); };
+  try { f(); } finally { if (propre) g.strike = S; else delete g.strike; } return L;
+}
+
+export function refait(g, p, st, dir) {
+  const T = st.type, trace = (q) => (DROITS.includes(T) ? g.effects.thrust(p.pos, dir, q, FANTOME) : g.effects.swingArc(p.pos, dir, q, FANTOME)); trace(st);
+  if (g.vrai) return void g.resolveMelee(p, st, dir, { ghost: true });
+  if (T === 'quake') return sens(p, dir, () => g.moves.quake(p, st)); 
+  if (T === 'gant') return echoGant(g, p, st, dir); 
+  if (T === 'astres') st = eclaire(st); 
+  const L = touches(g, () => g.resolveMelee(p, st, dir, { ghost: true }));
+  if (st.crescent) sens(p, dir, () => { for (let i = 0; i < (st.fan?.length ?? 1); i++) { throwCrescent(g, p, st, i); const c = g.waves.at(-1); for (const e of L.keys()) c.hit?.add(e); } }); 
+  if (st.maree && !st.vague && L.size) p.houle?.encore?.(); 
+  if (T === 'fleau' && st.onde) { const d = Math.min(2, (st.range ?? 2) * 0.8); resonne(g, p, st, new THREE.Vector3(p.pos.x + sin(dir) * d, p.pos.y, p.pos.z + cos(dir) * d), L); } 
+  if (T === 'plat' || T === 'biere') encoreCouvercle(p, st, L);
+  if (T === 'eventail') eventails.encore(g, p, st, dir, L);
+}
+export function retombe(g, p, st) { 
+  const la = st.ou && p.pos.clone(); if (la) p.pos.copy(st.ou); try { choc(g, p, st); } finally { if (la) p.pos.copy(la); }
+}
+function choc(g, p, st) {
+  const at = p.pos, vus = new Map(g.vrai ? [] : g.enemies.filter((e) => !e.dead && hypot(e.pos.x - at.x, e.pos.z - at.z) <= st.radius + (e.large?.(at) ?? e.radius) && Math.abs(e.pos.y - at.y) < 1.2).map((e) => [e, null]));
+  g.resolvePlunge(p, st, st.plungeDamage, { ghost: true }); if (g.vrai) return;
+  if (st.cloche) resonne(g, p, st, at.clone(), vus); if (st.rafale) eventails.rafale(g, p, st); if (st.rappel) ecrasee(g, p, st, at.clone(), st.damage, true, st);
+}
+
+
+
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { KIT } from '../hamlet.js';
@@ -46397,6 +46445,9 @@ export function frappeCouvercle(g, p, w) {
   if (!zone) { ride(g, p, a); b.repousse(T, w.pousse, w.assomme); b.bruit('armes/bois', { v: T.length ? 1 : 0.45, r: 0.75 }); if (T.length) b.bruit('armes/ecrase', { v: 0.45, r: 1.25 }); return; }
   for (const { e } of T) if (!e.dead && !g.moves.heavy(e) && !e.nail) g.moves.down(e, w.couche); g.shake = Math.max(g.shake, w.shake); b.bruit('decor/porte_bois', { v: 1, r: 0.7 }); b.bruit('armes/ecrase', { v: 0.8, r: 0.95 }); if (M === 'eau') g.quiver.puff(at.clone(), 'bulles', 10, 1.4, 0.4); else if (M === 'sol') { dust(g, at.clone(), 1.2, M, 9); wave(g, at, w.zone); g.waves.push(new Clods(g, at.clone(), 5, 3.6, 0.5)); }
 }
+export function encoreCouvercle(p, w, L) { 
+  const b = Bouclier.de(p), g = p.game; if (w.type === 'plat') return b.repousse([...L].map(([e, kd]) => ({ e, kd })), w.pousse, w.assomme); for (const e of L.keys()) if (!parti(e) && !g.moves.heavy(e) && !e.nail) g.moves.down(e, w.couche);
+}
 export function glisseCouvercle(g, p, st) { 
   const b = Bouclier.de(p), w = p.swingWeapon, G = st.glisse; b.vus.clear(); b.son = -9; b.bruit('decor/porte_bois', { v: 0.9, r: 0.8 }); b.bruit('armes/bois', { v: 0.9, r: 0.7 }); p.attackCd = 0;
   p.startSwing(w, { ...w, name: 'Glissade', type: 'glisse', glisse: G, damage: st.damage * G.part, facon: 'plongeon', dart: { dist: G.dist, from: 0, to: 0.92 }, swingTime: G.temps, hitAt: 2, cooldown: G.temps + 0.06, moveSlow: 0, knockback: 2, hitstop: 0.03, shake: 0.08, face: true, approach: 0 }); p.comboIdx = 2; p.comboResetT = G.temps + w.comboWindow + 0.3;
@@ -48348,7 +48399,7 @@ export const BONUSES = {
   },
   frappeFantome: {
     name: 'Frappe fantôme', icon: pico('fantome'),
-    desc: '20 % de chances de relancer le même coup une seconde fois, sans couper le combo.',
+    desc: '20 % de chances de relancer le même coup une seconde fois, avec tous les effets de l\'arme, sans couper le combo.',
     chance: 0.2, delay: 0.14,
   },
 };
@@ -48361,7 +48412,7 @@ Object.assign(BONUSES, {
   lameAffamee: { name: 'Lame affamée', icon: pico('crocs'), desc: '+1 % de dégâts par ennemi tué dans l\'étage (max +50 %).', per: 0.01, max: 0.5 },
   riposte: { name: 'Riposte', icon: pico('croisees'), desc: 'Après une parade parfaite, le coup suivant fait ×3 ; après un simple blocage, ×2.', block: 2, parry: 3, time: 4 },
   sismique: { name: 'Sismique', icon: pico('fissure'), desc: 'Le dernier coup du combo fissure le sol droit devant.', length: 7, width: 1, pct: 0.6 },
-  lameJumelle: { name: 'Lame jumelle', icon: pico('jumelles'), desc: 'Un fantôme de l\'arme frappe du côté opposé (50 % des dégâts).', pct: 0.5, delay: 0.1 },
+  lameJumelle: { name: 'Lame jumelle', icon: pico('jumelles'), desc: 'Un fantôme de l\'arme frappe du côté opposé (50 % des dégâts, tous les effets de l\'arme).', pct: 0.5, delay: 0.1 },
   boucher: { name: 'Boucher', icon: pico('viande'), desc: '15 % de chances qu\'un ennemi tué lâche un morceau de viande qui soigne.', chance: 0.15, heal: 0.06 },
   maudite: { name: 'Maudite', icon: pico('maudite'), desc: '+60 % de dégâts, mais chaque coup porté te coûte 1 PV.', dmgMult: 1.6 },
   marque: { name: 'Marque', icon: pico('viseur'), desc: 'Le premier ennemi touché est marqué : il subit +30 % de tous les dégâts jusqu\'à sa mort.', mult: 1.3 },
@@ -48468,7 +48519,7 @@ Object.assign(BONUSES, {
   surcharge: { name: 'Surcharge', icon: pico('surcharge'), desc: 'Lancer un sort à mana plein : il coûte le double, mais tes sorts font +60 % de dégâts pendant 4 s.', mult: 1.6, time: 4 },
   sangPourSang: { name: 'Sang pour sang', icon: pico('sangmana'), desc: 'Sans assez de mana, le sort part quand même : chaque point de mana manquant coûte 1 PV (jamais le dernier).' },
   siphon: { name: 'Siphon', icon: pico('spirale'), desc: 'Chaque ennemi tué par un sort rend 12 de mana, jusqu\'à 24 avec un sceptre de haut niveau.', mana: 12 },
-  echoArcanique: { name: 'Écho arcanique', icon: pico('boucle'), desc: '20 % de chances qu\'un sort dessiné (cercle ou ligne) se relance seul 1 s plus tard, gratuitement.', chance: 0.2, delay: 1 },
+  echoArcanique: { name: 'Écho arcanique', icon: pico('boucle'), desc: '20 % de chances qu\'un sort dessiné (cercle ou ligne) se relance seul 1 s plus tard, gratuitement et avec les bonus du sceptre.', chance: 0.2, delay: 1 },
   canalisation: { name: 'Canalisation', icon: pico('meditation'), desc: 'Rester immobile triple la régénération du mana.', mult: 3 },
   traceParfait: { name: 'Tracé parfait', icon: pico('plume'), desc: 'Une ligne bien droite ou un cercle bien rond : tes sorts font +40 % de dégâts pendant 4 s.', mult: 1.4, time: 4, straight: 0.97, round: 0.2 },
   resonance: { name: 'Résonance', icon: pico('cloche'), desc: 'Lancer les 3 sorts du sceptre à la suite remet la recharge du premier à zéro.' },
@@ -55533,6 +55584,7 @@ const ANNEAUX = [[0.5, 0.36, 0.05], [0.68, 0.42, 0.42], [0.86, 0.5, 0.8]];
 export class Houle {
   constructor(g, p, w) { this.g = g; this.p = p; this.w = w; this.dead = false; this.n = 0; this.t = 0; this.libre = 0; this.pas = null; this.eclat = 0; this.grains = []; this.anneaux = []; this.fil = null; this.pos = p.pos.clone(); }
   coup(step) { this.pas = step; this.libre = 0; } 
+  encore() { const q = this.pas; if (!this.dead) this.monte(); this.pas = q; } 
   monte() {
     const g = this.g, p = this.p; this.pas = null; this.t = this.w.maree.garde; this.eclat = 1; if (this.n >= 3) return; const n = ++this.n;
     g.bruits?.joue('magie/vague', p.pos, { v: 0.35 + n * 0.12, r: 1.55 - n * 0.2 });
@@ -68527,6 +68579,9 @@ function souffle(g, p, w, dir, touches, M, n) {
   ajoute(g, p, { gen: 'file', pos: new THREE.Vector3(p.pos.x + d.x * 0.7, p.pos.y + 0.5, p.pos.z + d.z * 0.7), dir: d, u: 0, V, M, _w: w, _n: n, _vus: new Set(), _touches: new Set(touches) });
   g.bruits?.joue('artguerre/souffle', null, { v: gros ? 0.75 : 0.32, r: gros ? 1.05 : 1.7, max: 3 }); if (gros) g.shake = max(g.shake, 0.16); if (M === 'eau') g.quiver.puff(B.copy(p.pos).addScaledVector(d, 1), 'bulles', gros ? 10 : 4, 0.8, 0.35);
 }
+export function encore(g, p, w, dir, L) { 
+  const M = g.moves.medium(p); if (w.geste === 'ferme') aspire(g, p, w, dir, M); else if (w.vent) souffle(g, p, w, dir, new Set(L.keys()), M, w.hitTimes?.length ?? 1);
+}
 export function rafale(g, p, st) { 
   const R = st.rafale, vus = new Set(); for (const e of g.enemies) if (hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) <= st.radius + (e.large?.(p.pos) ?? e.radius)) vus.add(e); 
   ajoute(g, p, { gen: 'cercle', pos: p.pos.clone().setY(p.pos.y + 0.4), R: R.r, V: { ...R }, M: g.moves.medium(p), _w: p.swingWeapon ? { ...p.swingWeapon, ...st } : st, _n: 1, _vus: new Set(), _touches: vus }); g.bruits?.joue('artguerre/souffle', null, { v: 0.8, r: 0.95 }); g.bruits?.joue('armes/tourbillon', null, { v: 0.5, r: 1.2 });
@@ -77026,6 +77081,7 @@ export function armeFleau(g, p, w) { let c = p.thrown instanceof Cloche && !p.th
 export function frappeFleau(g, p, w) { 
   const c = p.thrown; if (!(c instanceof Cloche)) return; if (w.geste === 'glas') c.abat(w); else if (w.geste === 'emporte') { c.tape = true; g.shake = Math.max(g.shake, 0.2); c.sonner(w, 0.35, A.set(c.pos.x, p.pos.y, c.pos.z), w.onde.rayon, w.damage * w.onde.part, w.onde.sonne); if (c.M === 'sol') dust(g, c.pos.clone().setY(p.pos.y), 0.8, c.M, 6); }
 }
+export function resonne(g, p, st, at, vus) { const O = st.onde; tinte(g, at, 0.4, g.moves.medium(p)); g.waves.push(new Onde(g, p, at, O.rayon, st, st.damage * O.part, O.sonne, new Set(vus.keys()))); } 
 export function tombeFleau(g, p, st) { 
   const O = st.onde, at = p.pos.clone(); tinte(g, at, 0.6, 'sol'); star(g, at.clone().setY(at.y + 0.5), 2.2); g.waves.push(new Clods(g, at.clone(), 7, 4.2, 0.6));
   const vus = new Set(g.enemies.filter((e) => !parti(e) && Math.hypot(e.pos.x - at.x, e.pos.z - at.z) <= st.radius + (e.large?.(at) ?? e.radius) && Math.abs(e.pos.y - at.y) < 1.2)); g.waves.push(new Onde(g, p, at, O.rayon, st, st.damage * O.part, O.sonne, vus)); p.comboIdx = 2; p.comboResetT = st.cooldown + p.swingWeapon.comboWindow + 0.2;
@@ -80575,6 +80631,7 @@ export function coulee(g, p, st) { p.attackDir = p.aimFacing; p.abat = { t: 0, R
 export function echoFouet(g, p, st, dir) { 
   const droit = st.geste !== 'taille' && st.geste !== 'fauche'; if (droit) g.effects.thrust(p.pos, dir, st, FANTOME); else g.effects.swingArc(p.pos, dir, st, FANTOME);
   g.strike(p, st, droit ? surLigne(g, p, st, dir, mur(g, p, dir, st.range)) : dansArc(g, p, st, dir), st.damage, { ghost: true });
+  const r = Math.min(st.range, mur(g, p, dir, st.range)) - 0.45, x = p.pos.x + Math.sin(dir) * r, z = p.pos.z + Math.cos(dir) * r; if (!g.vrai && r > 0.4 && libre(g, g.moves.medium(p), p.pos, VC.set(x, p.pos.y, z))) coule(g, p, st, x, z, 0.26, 2);
 }
 
 
@@ -82217,6 +82274,10 @@ export function frappeGant(g, p, w, dir) {
   } monte(g, p, w, T.length);
   if (!deux && w.geste !== 'ruee') return; VA.set(p.pos.x + S * 1.3, p.pos.y, p.pos.z + C * 1.3); if (M === 'sol') { wave(g, VA.clone(), 1.3); dust(g, VA.clone(), 0.7, M, 5); } else if (M === 'eau') g.quiver.puff(VA, 'bulles', 7, 0.8, 0.4); if (T.length) g.bruits?.joue('armes/chair_masse', VA, { v: 0.7, r: 1.15 });
 }
+export function echoGant(g, p, w, dir) { 
+  const haut = w.geste === 'uppercut', n = haut ? 3 : palier(p), k = reglages(p)?.mult?.[n] ?? 1, T = haut ? cibles(g, p, { ...w, range: w.zone }, dir, p.pos.x + Math.sin(dir) * 1.05, p.pos.z + Math.cos(dir) * 1.05) : cibles(g, p, w, dir); if (!T.length) return;
+  g.strike(p, { ...w, damage: w.damage * k }, T, w.damage * k, { ghost: true, big: haut }); if (w.brulure) { if (haut) for (const { e } of T) { if (!parti(e)) e.applyStatus(w.brulure); } else brule(w, T, n); } if (!haut) monte(g, p, w, T.length);
+}
 export function poings(g, p, st) { 
   const at = p.pos.clone(), T = g.enemies.filter((e) => !parti(e) && Math.abs(e.pos.y - at.y) < 1.3 && Math.hypot(e.pos.x - at.x, e.pos.z - at.z) <= st.radius + (e.large?.(at) ?? e.radius)).map((e) => ({ e })); brule(st, T, palier(p)); monte(g, p, st, Math.max(1, T.length));
   const n = palier(p); wave(g, at, st.radius); g.waves.push(new Pit(g, at, 0, st.radius / 1.8, 0.7)); g.waves.push(new Clods(g, at, 7, 4, 0.5)); if (n) for (let i = 0; i < 4 + n * 2; i++) { const a = i / (4 + n * 2) * PI * 2; g.quiver.puff(VA.set(at.x + Math.sin(a) * st.radius * 0.7, at.y - 0.25, at.z + Math.cos(a) * st.radius * 0.7), 'feu', 1, 0.2, 0.55); }
@@ -82894,7 +82955,7 @@ export class Gear {
       if (h >= 1) g.effects.floater(`+${Math.round(h)}`, p.pos, '#d0244a');
       for (const { e } of targets.slice(0, 3)) this.bolt(up(e.pos), up(p.pos, 0.7), 0xd0244a);
     }
-    if (this.tier('orage') >= 3 && !opts.ghost && g.styles.tick(w, (this.beat ??= {}))) {
+    if (this.tier('orage') >= 3 && (!opts.ghost || opts.plein) && g.styles.tick(w, (this.beat ??= {}))) {
       if (this.tier('orage') >= 5 && this.charge >= TH.orage.charge) { 
         this.charge = 0; g.effects.floater(`${pico('electrique')} Foudre !`, up(p.pos, 1), '#9fd8ff', true); g.effects.shockwave(p.pos, TH.orage.radius, 0x7ab8ff); g.bruits?.joue('magie/foudre_ciel', p.pos, { v: 0.8 }); g.shake = Math.max(g.shake, 0.35);
         for (const e of g.enemies) if (!e.dead && !e.raised && hd(e.pos, p.pos) < TH.orage.radius + (e.large?.(p.pos) ?? e.radius)) {
@@ -83237,7 +83298,7 @@ export class Gear {
         D.struck = true; const L = g.styles.last, st = this.lastStep ?? { ...L.w, range: 2.4, damage: L.d, swingTime: 0 }, w = this.itemOf(st) ?? st;
         const targets = g.enemies.filter((e) => !e.dead && !e.raised && hd(e.pos, D.pos) < (st.range ?? 2) + (e.large?.(D.pos) ?? e.radius) && Math.abs(e.pos.y - D.pos.y) < 1.2)
           .map((e) => { const d = hd(e.pos, D.pos) || 1; return { e, kd: { x: (e.pos.x - D.pos.x) / d, z: (e.pos.z - D.pos.z) / d } }; });
-        g.effects.shockwave(D.pos, st.range ?? 2, 0x6fd6ff); g.bruits?.joue('magie/echo_lame', D.pos); if (targets.length) { g.effects.floater(`${pico('double')} Écho`, up(D.pos, 0.9), '#6fd6ff', true); g.strike(p, st, targets, st.damage ?? w.damage ?? 8, { ghost: true }); }
+        g.effects.shockwave(D.pos, st.range ?? 2, 0x6fd6ff); g.bruits?.joue('magie/echo_lame', D.pos); if (targets.length) { g.effects.floater(`${pico('double')} Écho`, up(D.pos, 0.9), '#6fd6ff', true); g.strike(p, st, targets, st.damage ?? w.damage ?? 8, { ghost: true, ailleurs: true }); } 
       }
       if (D.t <= 0) { g.scene.remove(D.m); g.effects.sparks(up(D.pos), 0x6fd6ff, 10); this.decoy = null; }
     }
@@ -93573,6 +93634,8 @@ export default {
   "Pas pendant l'office": "Not during the service",
   "Aucune bête ne dresse l'oreille": "Not one beast pricks up its ears",
   
+  "Ombre décousue": "Unstitched Shadow",
+  
   "Il ne s'est rien passé": "Nothing happened",
   
   "Triskèle des Gorges": "Triskelion of the Gorges",
@@ -96212,7 +96275,6 @@ export default {
   "Le Léviathan vient chercher sa perle : il nage sous le sol en tournant autour de toi et renverse tout ce qu'il touche. Puis il plonge sous le plus gros ennemi, jaillit et l'avale. Appuie encore pour le lâcher tout de suite sur celui que tu vises.": "The Leviathan comes for its pearl: it swims under the ground, circling you, and knocks over everything it touches. Then it dives under the biggest enemy, bursts out and swallows it. Press again to unleash it right away on the one you're aiming at.",
   "Le Léviathan tourne autour de toi, puis avale le plus gros.": "The Leviathan circles you, then swallows the biggest one.",
   
-  "Ombre décousue": "Unstitched Shadow",
   "Une aiguille, du fil noir. Elle préférait ne plus te suivre.": "A needle, some black thread. It preferred not to follow you anymore.",
   "Ton ombre se lève et refait tout ce que tu fais, un instant plus tard, avec tes armes et les effets de tes tirs. Appuie encore : vous échangez vos places, et elle éclate là où tu étais.": "Your shadow stands up and repeats everything you do, a moment later, with your weapons and the effects of your shots. Press again: you swap places, and it bursts where you were.",
   "Ton ombre se bat, un instant après toi.": "Your shadow fights, one moment behind you.",
@@ -96574,7 +96636,7 @@ export default {
   "Enchaînement": "Chain",
   "+5 % de dégâts par coup porté sans être touché (max +100 %). Perdu quand on est blessé.": "+5% damage per hit landed without being hit (max +100%). Lost when you get hurt.",
   "Frappe fantôme": "Ghost strike",
-  "20 % de chances de relancer le même coup une seconde fois, sans couper le combo.": "20% chance to repeat the same strike a second time, without breaking the combo.",
+  "20 % de chances de relancer le même coup une seconde fois, avec tous les effets de l'arme, sans couper le combo.": "20% chance to repeat the same strike a second time, with every effect of the weapon, without breaking the combo.",
   "Exécution": "Execution",
   "Achève d'un coup les ennemis sous 15 % de vie (pas les boss).": "Finishes off enemies below 15% health in one hit (not bosses).",
   "Contagion": "Contagion",
@@ -96588,7 +96650,7 @@ export default {
   "Sismique": "Seismic",
   "Le dernier coup du combo fissure le sol droit devant.": "The last hit of the combo cracks the ground straight ahead.",
   "Lame jumelle": "Twin blade",
-  "Un fantôme de l'arme frappe du côté opposé (50 % des dégâts).": "A ghost of the weapon strikes on the opposite side (50% of the damage).",
+  "Un fantôme de l'arme frappe du côté opposé (50 % des dégâts, tous les effets de l'arme).": "A ghost of the weapon strikes on the opposite side (50% of the damage, every effect of the weapon).",
   "Boucher": "Butcher",
   "15 % de chances qu'un ennemi tué lâche un morceau de viande qui soigne.": "15% chance that a killed enemy drops a piece of meat that heals.",
   "Maudite": "Cursed",
@@ -96650,7 +96712,7 @@ export default {
   "Siphon": "Siphon",
   "Chaque ennemi tué par un sort rend 12 de mana, jusqu'à 24 avec un sceptre de haut niveau.": "Each enemy killed by a spell restores 12 mana, up to 24 with a high-level scepter.",
   "Écho arcanique": "Arcane echo",
-  "20 % de chances qu'un sort dessiné (cercle ou ligne) se relance seul 1 s plus tard, gratuitement.": "20% chance that a drawn spell (circle or line) casts itself again 1 s later, for free.",
+  "20 % de chances qu'un sort dessiné (cercle ou ligne) se relance seul 1 s plus tard, gratuitement et avec les bonus du sceptre.": "20% chance that a drawn spell (circle or line) casts itself again 1 s later, for free and with the staff's bonuses.",
   "Canalisation": "Channeling",
   "Rester immobile triple la régénération du mana.": "Standing still triples mana regeneration.",
   "Tracé parfait": "Perfect stroke",
@@ -108103,7 +108165,7 @@ export class Double {
   frappe(q, fin) {
     const g = this.g, p = g.player, w = q.step, S = this._S, r = q.tombe ? w.radius ?? 2.3 : w.range ?? 2.2, arc = q.tombe ? TAU : max(1.6, w.arc ?? 2.5), y = this.pos.y + (q.tombe ? 0 : this.haut), H = this.M === 'sol' ? 1.1 + (w.vreach ?? 0) : 2.4, L = [];
     for (const e of g.enemies) { if (!vif(e) || abs(e.pos.y - y) > H) continue; const k = e.vers?.(this.pos, sin(this.dir), cos(this.dir), cos(min(arc / 2, Math.PI))) ?? e.pos, x = k.x - this.pos.x, z = k.z - this.pos.z, l = hypot(x, z); if (l > r + (k.r ?? e.radius)) continue; if (l > (k.r ?? e.radius) + 0.4 && abs(Math.atan2(sin(atan2(x, z) - this.dir), cos(atan2(x, z) - this.dir))) > arc / 2) continue; if (arrive(g, this.M, this.pos, e.pos)) L.push({ e, kd: { x: x / (l || 1), z: z / (l || 1) } }); }
-    const n = q.degats * this.K.pct * (fin ? this.K.fin : 1), A = this.w; if (L.length) g.strike(p, { ...A, type: 'double', name: 'Double fantôme', combo: null, leg1: null, knockback: q.tombe ? 8 : w.type === 'rise' || w.juggle ? 0 : 2, big: fin, hitstop: fin ? 0.06 : 0.02, shake: fin ? 0.25 : 0.05 }, L, n, { ghost: { ton: '#8ff0ff' } });
+    const n = q.degats * this.K.pct * (fin ? this.K.fin : 1), A = this.w; if (L.length) g.strike(p, { ...A, type: 'double', name: 'Double fantôme', combo: null, leg1: null, knockback: q.tombe ? 8 : w.type === 'rise' || w.juggle ? 0 : 2, big: fin, hitstop: fin ? 0.06 : 0.02, shake: fin ? 0.25 : 0.05 }, L, n, { ghost: { ton: '#8ff0ff', plein: true }, ailleurs: true }); 
     for (const { e } of L) { S.lot.gerbe('pAme', e.pos.x, e.pos.y + 0.6, e.pos.z, 7, 4, { g: 4, vie: 0.3, tons: [0, 1, 2, 3] }); if (e.dead || g.moves.heavy(e)) continue; if (w.type === 'rise') g.moves.lift(e, AIR.lift[this.M]); else if (w.juggle && e.lift) { e.vy = max(e.vy, AIR.keep); e.lift.t = min(e.lift.t, 0.3); } }
     if (q.tombe) g.moves.slash(V.copy(this.pos).clone(), this.dir, { ...w, tint: 0x8ff0ff }, 'down'); if (fin) this.eclate();
   }
@@ -116137,13 +116199,7 @@ export class SpellCaster {
   
   
   onCast(id, w, B) {
-    const g = this.game, p = this.p, fl = (t, c) => g.effects.floater(t, p.pos, c), gesture = /:(hold|spiral|line)/.exec(id)?.[1]; g.geste?.('sort', w, p.attackDir, 0); g.stats?.plus('sorts'); g.styles.attaque(w, 1.6, g.aim.clone()); 
-    if (B.has('concentration')) this.conc = Math.min(SB.concentration.max, (this.conc ?? 0) + 1);
-    if (B.has('hate')) { this.ticking = true; for (const k in this.cd) if (k !== id) this.cd[k] -= SB.hate.sec; this.ticking = false; }
-    if (B.has('ondeChoc')) {
-      const O = SB.ondeChoc; g.effects.shockwave(p.pos.clone(), O.radius, 0xcfe8ff); g.bruits?.joue('magie/onde', p.pos);
-      for (const e of g.enemies) { if (e.dead || e.def.boss) continue; const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (d < O.radius && d > 0.01) e.kb?.set(dx / d * O.force, 0, dz / d * O.force); }
-    }
+    const g = this.game, p = this.p, fl = (t, c) => g.effects.floater(t, p.pos, c), gesture = /:(hold|spiral|line)/.exec(id)?.[1]; g.geste?.('sort', w, p.attackDir, 0); g.stats?.plus('sorts'); this.portee(id, w, B); 
     if (B.has('resonance') && gesture) {
       const seq = this.seq ??= [];
       if (seq.some((s) => s.gesture === gesture)) seq.length = 0;
@@ -116154,6 +116210,16 @@ export class SpellCaster {
     if (du === 'rendu') { this.rendu = id; const P = this.paid[id]; if (P) { p.mana = Math.min(p.maxMana, p.mana + P.c); P.c = 0; } fl('Écho !', '#c9a8ff'); g.bruits?.joue('magie/echo_lame', null, { v: 1.2, r: 1.2 }); g.effects.shockwave(p.pos.clone(), 1.4, 0xb98aff, true); }
     if (du === 'echo' || (libre && B.has('echoArcanique') && Math.random() < SB.echoArcanique.chance))
       this.echo = { du: du === 'echo', id, w, shape: this.lastShape, k: this.ampleur, world: this.world.map((v) => v.clone()), screen: [...this.screen], t: SB.echoArcanique.delay };
+  }
+  
+  portee(id, w, B) {
+    const g = this.game, p = this.p; g.styles.attaque(w, 1.6, g.aim.clone());
+    if (B.has('concentration')) this.conc = Math.min(SB.concentration.max, (this.conc ?? 0) + 1);
+    if (B.has('hate')) { this.ticking = true; for (const k in this.cd) if (k !== id) this.cd[k] -= SB.hate.sec; this.ticking = false; }
+    if (B.has('ondeChoc')) {
+      const O = SB.ondeChoc; g.effects.shockwave(p.pos.clone(), O.radius, 0xcfe8ff); g.bruits?.joue('magie/onde', p.pos);
+      for (const e of g.enemies) { if (e.dead || e.def.boss) continue; const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (d < O.radius && d > 0.01) e.kb?.set(dx / d * O.force, 0, dz / d * O.force); }
+    }
   }
   
   runEcho(w, dt) {
@@ -116202,7 +116268,7 @@ export class SpellCaster {
   
   pay(id, v, prev) {
     const sp = this.spellOf(id), nom = sp?.cooldown ?? 0, p = this.p, now = performance.now();
-    if (this.echoing) return;
+    if (this.echoing) { if (nom > 0 && v >= nom * 0.9 && v > prev + 0.2) { const w = this.arme; this.portee(id, w, staffBonuses(w)); } return; } 
     if (nom > 0 && v >= nom * 0.9 && v > prev + 0.2) {
       const g = this.game, w = this.arme, B = staffBonuses(w), fl = (t, c) => g.effects.floater(t, p.pos, c);
       let cost = this.libre ? 0 : this.costOf(id);
@@ -116737,7 +116803,7 @@ import { Amaterasu } from './volcanoMagic.js';
 import { FOURNAISE, essaieBete } from './fournaise.js';
 import { soak, SOAK_ELEC_MULT } from './foamMagic.js';
 import { Projectile, EnemyShot } from './projectile.js';
-import { tipped, tipHit, pierceEcho } from './piquier.js';
+import { tipped, tipHit, pierceEcho } from './piquier.js'; import { refait, retombe } from './coupsEnPlus.js';
 import { AimLock } from './aimLock.js';
 import { WorldMap } from './worldMap.js';
 import { Passages } from './passages.js';
@@ -117422,8 +117488,8 @@ class Game {
       if (dist > 0.9 && (dx * fx + dz * fz) / dist < cosHalf) continue;
       targets.push({ e, kd: dist > 0.01 ? { x: dx / dist, z: dz / dist } : { x: fx, z: fz } });
     }
-    this.strike(p, w, targets, w.damage, opts); if (!targets.length && !opts.ghost) this.styles.rien(w);
-    if (w.adapt && !opts.ghost) this.moves.hit(p, w, targets); 
+    this.strike(p, w, targets, w.damage, opts); if (!targets.length && !opts.ghost && !w.enPlus) this.styles.rien(w);
+    if (w.adapt && !opts.ghost && !w.enPlus) this.moves.hit(p, w, targets); 
   }
 
   
@@ -117454,10 +117520,12 @@ class Game {
       if (e.dead) continue;
       const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z;
       const dist = Math.hypot(dx, dz);
-      if (dist > w.radius + (e.large?.(p.pos) ?? e.radius) || Math.abs(e.pos.y - p.pos.y) > (p.nuee?.porte ? 2.6 : w.vreach ?? 1.0)) continue;
+      const deja = opts.ghost && w.sur?.has(e) ? 2.5 : 0; 
+      if (dist > w.radius + deja + (e.large?.(p.pos) ?? e.radius) || Math.abs(e.pos.y - p.pos.y) > Math.max(deja, p.nuee?.porte ? 2.6 : w.vreach ?? 1.0)) continue;
       targets.push({ e, kd: dist > 0.01 ? { x: dx / dist, z: dz / dist } : { x: 1, z: 0 } });
     }
     if (!opts.ghost) this.attaque(p, w); this.strike(p, w, targets, damage, { ...opts, big: true }); if (!targets.length && !opts.ghost) this.styles.rien(w);
+    return new Set(targets.map((t) => t.e));
   }
 
   
@@ -117472,6 +117540,8 @@ class Game {
     return m * this.maitrise.mult(w) * this.styles.mult(p, w, B) * this.gear.strikeMult(p, w, B, null) * (w.kind === 'magic' ? p.lanceurDe(w)?.spellMult(w, B) ?? 1 : 1);
   }
   strike(p, w, targets, baseDamage, opts = {}) {
+    if (w.enPlus && !opts.ghost) opts = { ...opts, ghost: true }; 
+    const plein = !opts.ghost || (!this.vrai && (opts.ghost === true || !!opts.ghost.plein)); 
     if (targets.some((t) => t.e.intangible)) { for (const t of targets) if (t.e.intangible) t.e.through(); targets = targets.filter((t) => !t.e.intangible); } 
     const B = activeBonuses(w);
     let mult = p.stats.damageMult * this.skills.damageMult(w) * this.maitrise.mult(w); 
@@ -117510,33 +117580,47 @@ class Game {
       }
       const tm = this.gear.targetMult(p, w, B, e), was = e.state; if (!e.struck) e.alertedBefore = !!e.alerted;
       if (tm === 'kill') { dealt += this.gear.execute(p, e, kd); this.gear.afterHit(p, w, B, e, kd, was); tue ||= e.dead && !!backstab; continue; } 
-      dmgMult *= tm * this.styles.target(p, w, B, e); if (w.heavyMult && this.moves.heavy(e)) dmgMult *= w.heavyMult;   if (w.tip && !opts.ghost && tipped(p, w, e)) { dmgMult *= w.tip.mult; tipHit(this, p, w, e); }   if (w.feast) dmgMult *= this.moves.feast(e, w, opts.ghost); 
+      dmgMult *= tm * this.styles.target(p, w, B, e); if (w.heavyMult && this.moves.heavy(e)) dmgMult *= w.heavyMult;   if (w.tip && plein && !opts.ailleurs && tipped(p, w, e)) { dmgMult *= w.tip.mult; tipHit(this, p, w, e); }   if (w.feast) dmgMult *= this.moves.feast(e, w, opts.ghost); 
       const dmg = this.damageEnemy(e, baseDamage * mult * dmgMult, kd, w.knockback, w.big || opts.big || dmgMult > 1, opts.ghost); dealt += dmg;
-      this.gear.afterHit(p, w, B, e, kd, was); this.styles.hit(p, w, B, e, kd, dmg);
-      staff?.spellHit(w, B, e);
-      if (w.leg1 && !opts.ghost) leg1.touche(this, p, w, e); 
-      if (w.leg2 && !opts.ghost) leg2.touche(this, p, w, e, !!backstab); 
-      if (w.cuts && !e.dead && !opts.ghost) this.moves.gash(p, e, w); 
-      if (w.chillOnHit && !e.dead && !e.iceBlock) chill(this, e, w.chillOnHit); 
-      if (w.soakOnHit && !e.dead) soak(this, e, w.soakOnHit); 
-      if (noirGrimoire(w) && !e.dead && !e.amaterasu) this.spells.push(new Amaterasu(this, p, reel(w), e)); 
-      tue ||= e.dead && !!backstab;
-      if (B.has('saignement') && !e.dead && Math.random() < BONUSES.saignement.chance) e.applyBleed(BONUSES.saignement);
-      if (w.dismember && !e.dead && Math.random() < w.dismember.chance) this.dismember(e, w.dismember, kd, w);
-      if (w.stun && !e.dead) { 
-        if (e.state !== 'stun') this.effects.floater('Étourdi !', e.pos.clone().setY(e.pos.y + 0.6), '#ffe86b');
-        e.state = 'stun'; e.stunT = Math.max(e.stunT ?? 0, w.stun); e.kb.set(0, 0, 0);
-      }
+      tue = this.effetsArme(p, w, B, e, kd, dmg, was, !!backstab, plein, staff) && !!backstab || tue;
     }
     this.dmgElement = null;
     if (!targets.length) return;
     
-    if (w.vanish && !opts.ghost) { if (tue) p.vanish(w.vanish.duration); else if (w.cache) p.reveal(); } else if (w.cache && !opts.ghost && !w.secondaire) p.reveal(); 
+    if (w.vanish && plein) { if (tue) p.vanish(w.vanish.duration); else if (w.cache && !opts.ghost) p.reveal(); } else if (w.cache && !opts.ghost && !w.secondaire) p.reveal(); 
 
     this.hitstop = Math.max(this.hitstop, w.hitstop ?? 0.05); 
-    this.shake = Math.max(this.shake, w.shake ?? 0.1);
-
-    
+    this.shake = Math.max(this.shake, w.shake ?? 0.1); this.apresCoup(p, w, B, targets, dealt, opts, plein);
+  }
+  
+  effetsArme(p, w, B, e, kd, dmg, was, dos, plein, staff) {
+    this.gear.afterHit(p, w, B, e, kd, was); this.styles.hit(p, w, B, e, kd, dmg);
+    staff?.spellHit(w, B, e);
+    if (w.leg1 && plein) leg1.touche(this, p, w, e); 
+    if (w.leg2 && plein) leg2.touche(this, p, w, e, dos); 
+    if (w.cuts && !e.dead && plein) this.moves.gash(p, e, w); 
+    if (w.chillOnHit && !e.dead && !e.iceBlock) chill(this, e, w.chillOnHit); 
+    if (w.soakOnHit && !e.dead) soak(this, e, w.soakOnHit); 
+    if (noirGrimoire(w) && !e.dead && !e.amaterasu) this.spells.push(new Amaterasu(this, p, reel(w), e)); 
+    const mort = e.dead;
+    if (B.has('saignement') && !e.dead && Math.random() < BONUSES.saignement.chance) e.applyBleed(BONUSES.saignement);
+    if (w.dismember && !e.dead && Math.random() < w.dismember.chance) this.dismember(e, w.dismember, kd, w);
+    if (w.stun && !e.dead) { 
+      if (e.state !== 'stun') this.effects.floater('Étourdi !', e.pos.clone().setY(e.pos.y + 0.6), '#ffe86b');
+      e.state = 'stun'; e.stunT = Math.max(e.stunT ?? 0, w.stun); e.kb.set(0, 0, 0);
+    }
+    return mort;
+  }
+  
+  porte(p, w, targets, n, method) {
+    if (!targets.length || this.vrai || this.ami) return; const B = activeBonuses(w), staff = w.kind === 'magic' && p === this.player ? p.lanceurDe(w) : null, ctx = this.hitCtx, el = this.dmgElement;
+    this.hitCtx = { weapon: w.id, uid: w.uid, weaponName: w.baseName ?? w.name, method, effet: true }; this.dmgElement = w.element ?? null; 
+    for (const { e, kd = null } of targets) if (!e.removed && !e.intangible) this.effetsArme(p, w, B, e, kd, n, e.state, false, true, staff);
+    this.dmgElement = null; if (!(this.time - this.porteA < 0.1) || this.time < this.porteA) { this.porteA = this.time; this.apresCoup(p, w, B, targets, n * targets.length, { ghost: true }, true); } 
+    this.hitCtx = ctx; this.dmgElement = el;
+  }
+  
+  apresCoup(p, w, B, targets, dealt, opts, plein) {
     if (B.has('volDeVie')) {
       const healed = p.heal(dealt * BONUSES.volDeVie.pct);
       if (healed >= 1) this.effects.floater(`+${Math.round(healed)}`, p.pos, '#6fe07a');
@@ -117550,7 +117634,7 @@ class Game {
       p.buffs.frenesie = BONUSES.frenesie.duration;
     }
     if (!opts.ghost) this.maitrise.frappe(p, w, targets, dealt); 
-    this.gear.afterStrike(p, w, B, targets, dealt, opts); this.styles.struck(p, w, B, targets, dealt, opts.ghost);
+    this.gear.afterStrike(p, w, B, targets, dealt, { ...opts, plein }); this.styles.struck(p, w, B, targets, dealt, opts.ghost, plein);
     if (B.has('repulsion')) this.forceField(p.pos, BONUSES.repulsion, 1);
     if (B.has('repulsion') && B.has('trouNoir')) this.styles.later(0.3, () => this.trouNoir(p, w)); 
     else this.trouNoir(p, w); 
@@ -117601,9 +117685,9 @@ class Game {
     for (const gh of this.ghosts) {
       gh.t -= dt;
       if (gh.t > 0) continue;
-      const p = this.player, st = { ...gh.step, bonusSlots: gh.step.bonusSlots };
+      const p = this.player, st = { ...gh.step, bonusSlots: gh.step.bonusSlots, enPlus: !this.vrai && !['ball', 'hurl'].includes(gh.step.type) }; 
       if (!p.alive) continue;
-      if (st.type === 'plunge') this.resolvePlunge(p, st, st.plungeDamage, { ghost: true });
+      if (st.type === 'plunge') retombe(this, p, st);
       else if (st.type === 'throw') this.waves.push(new Cleaver(this, p, st, gh.dir, true)); 
       else if (st.type === 'ball') this.waves.push(new Ball(this, p, st, gh.dir)); 
       else if (st.type === 'hurl') this.waves.push(new Soleil(this, p, st, gh.dir)); 
@@ -117614,11 +117698,7 @@ class Game {
       else if (st.type === 'foreuse') echoForeuse(this, p, st, gh.dir); else if (st.type === 'fouet') echoFouet(this, p, st, gh.dir); else if (st.type === 'ancre') echoAncre(this, p, st, gh.dir); 
       else if (st.type === 'perche') echoPerche(this, p, st, gh.dir); 
       else if (st.type === 'maul') this.moves.maul(p, st, gh.dir, true); else if (st.type === 'pry') this.moves.pryEcho(p, st); 
-      else {
-        if (['thrust', 'brace', 'pierce'].includes(st.type)) this.effects.thrust(p.pos, gh.dir, st, GHOST_COLOR);
-        else this.effects.swingArc(p.pos, gh.dir, st, GHOST_COLOR);
-        this.resolveMelee(p, st, gh.dir, { ghost: true });
-      }
+      else refait(this, p, st, gh.dir); 
     }
     this.ghosts = this.ghosts.filter((gh) => gh.t > 0);
   }
@@ -120117,7 +120197,7 @@ export class Maitrise {
     if (this.echoLame > 0) return; this.echoLame = 0.12; const dir = p.attackDir, L = targets.map((t) => t.e);
     g.styles.later(0.1, () => {
       if (!p.alive) return; if (w.type === 'thrust') g.effects.thrust(p.pos, dir, w, 0xffcf5a); else if (w.arc && w.range) g.effects.swingArc(p.pos, dir, w, 0xffcf5a);
-      g.bruits?.joue('magie/echo_lame', p.pos, { v: 0.45, r: 1.15, ecart: 0.18 }); for (const e of L) if (!e.dead) { g.effects.sparks(e.pos.clone().setY(e.pos.y + 0.7), 0xffcf5a, 4); g.styles.hurt(e, n * FX.echo(l), w, 'Écho'); }
+      g.bruits?.joue('magie/echo_lame', p.pos, { v: 0.45, r: 1.15, ecart: 0.18 }); const T = []; for (const e of L) if (!e.dead) { g.effects.sparks(e.pos.clone().setY(e.pos.y + 0.7), 0xffcf5a, 4); g.styles.hurt(e, n * FX.echo(l), w, 'Écho'); T.push({ e }); } g.porte(p, w, T, n * FX.echo(l), 'Écho'); 
     });
   }
 
@@ -126150,6 +126230,7 @@ export class Mountains {
 
 
 import * as THREE from 'three';
+import { BONUSES } from './data/bonuses.js'; import { activeBonuses } from './items.js';
 import { Fissure, crater } from './quake.js'; import * as leg1 from './legende1/index.js';
 import { Cuts } from './ronin.js';
 import { Rift } from './dimension.js';
@@ -126394,9 +126475,9 @@ export class Moves {
   }
   quake(p, w) {
     if (leg1.seisme(this.g, p, w)) return; 
-    const g = this.g, M = this.medium(p), at = p.pos.clone().add(V.set(Math.sin(p.attackDir) * 1.6, 0, Math.cos(p.attackDir) * 1.6)), touched = [], S = g.strike;
+    const g = this.g, M = this.medium(p), at = p.pos.clone().add(V.set(Math.sin(p.attackDir) * 1.6, 0, Math.cos(p.attackDir) * 1.6)), touched = [], S = g.strike, propre = Object.hasOwn(g, 'strike');
     g.strike = (...a) => { if (a[2]) touched.push(...a[2].map((t) => t.e)); return S.apply(g, a); }; 
-    try { g.resolveMelee(p, { ...w, crescent: null }, p.attackDir); } finally { delete g.strike; }
+    try { g.resolveMelee(p, { ...w, crescent: null }, p.attackDir); } finally { if (propre) g.strike = S; else delete g.strike; }
     this.slash(p.pos, p.attackDir, w, 'down');
     if (M === 'sol') { g.waves.push(new Fissure(g, p, w, touched)); g.quiver.puff(at.setY(p.pos.y - 0.1), 'poussiere', w.leg1?.signe === 'tempete' ? 4 : 12, 1.2, 0.8); }
     else { throwCrescent(g, p, { ...w, name: 'Vague de pression', damage: w.damage * w.crescent.pct, big: false }); const c = g.waves.at(-1); for (const e of touched) c.hit.add(e); if (M === 'eau') g.quiver.puff(at, 'bulles', 12, 1.2, 0.4); }
@@ -126442,6 +126523,7 @@ export class Moves {
     const dmg = st.damage + (st.fallBonus ?? 0) * Math.max(0, st.peakY - p.pos.y), kd = d > 0.05 ? { x: dx / d, z: dz / d } : { x: 0, z: 1 };
     p.plunge = null; p.vy = st.bounce; p.grounded = false; p.attackCd = 0.16; p.sprite.sx = 0.8; p.sprite.sy = 1.25;
     g.strike(p, st, [{ e: best, kd }], dmg); rebond(p, st, best, kd, dmg); this.slash(p.pos, p.attackDir, { ...st, range: 1.3 }, 'down');
+    const fb = BONUSES.frappeFantome; if (activeBonuses(st).has('frappeFantome') && Math.random() < fb.chance) g.queueGhost({ ...st, plungeDamage: dmg, sur: new Set([best]), ou: best.pos.clone() }, p.attackDir, fb.delay); 
   }
 
   
@@ -137414,7 +137496,7 @@ export function gestePerche(p, w, t) {
 }
 export function relancePerche(p, st) { const w = p.swingWeapon; p.comboIdx = w.combo.length - 1; p.comboResetT = st.cooldown + (w.comboWindow ?? 0.5) + 0.25; } 
 export function echoPerche(g, p, st, dir) { 
-  if (st.geste !== 'saut') { g.effects.swingArc(p.pos, dir, st, FANTOME); return g.resolveMelee(p, st, dir, { ghost: true }); } const at = p.held instanceof Saut ? p.held.vers : p.pos; g.effects.shockwave(at.clone(), st.zone, FANTOME); g.strike(p, { ...st, knockback: 0 }, cibles(g, p, st, at, st.zone), st.damage, { ghost: true, big: true });
+  if (st.geste !== 'saut') { g.effects.swingArc(p.pos, dir, st, FANTOME); const T = st.geste === 'fauche' ? cibles(g, p, st, p.pos, st.range).filter(({ e }) => { const x = e.pos.x - p.pos.x, z = e.pos.z - p.pos.z, d = hypot(x, z); return d < 0.9 || (x * sin(dir) + z * cos(dir)) / d > cos(st.arc / 2); }) : []; g.resolveMelee(p, st, dir, { ghost: true }); if (!g.vrai) renverse(g, T, st); return; } const at = p.held instanceof Saut ? p.held.vers : p.pos; g.effects.shockwave(at.clone(), st.zone, FANTOME); g.strike(p, { ...st, knockback: 0 }, cibles(g, p, st, at, st.zone), st.damage, { ghost: true, big: true });
 }
 
 export const CADRES = [{ nom: 'Aucun' }, { nom: 'Fer et or', f: fer }, { nom: 'Bois', f: bois }, { nom: 'Parchemin', f: parchemin }, { nom: 'Bandes', f: bandes }];
@@ -149174,7 +149256,7 @@ export class Player {
       this.grounded = true;
       this.attackCd = dv.step.cooldown; g.bottes?.atterrit(0, dv.from.y);
       this.sprite.sx = 1.3; this.sprite.sy = 0.7;
-      g.resolvePlunge(this, dv.step, dv.step.damage); if (!dv.step.pike) g.bruits?.joue('armes/ecrase', null, { v: 0.75, r: 1.1 });
+      const sur = g.resolvePlunge(this, dv.step, dv.step.damage); { const fb = BONUSES.frappeFantome; if (activeBonuses(dv.step).has('frappeFantome') && Math.random() < fb.chance) g.queueGhost({ ...dv.step, type: 'plunge', plungeDamage: dv.step.damage, sur, ou: this.pos.clone() }, this.aimFacing, fb.delay); } if (!dv.step.pike) g.bruits?.joue('armes/ecrase', null, { v: 0.75, r: 1.1 });
       if (dv.step.pike) landed(g, this, dv.step); else if (dv.step.adapt) { g.moves.slash(this.pos, this.attackDir, { ...dv.step, range: dv.step.radius }, 'down'); g.quiver.puff(this.pos.clone().setY(this.pos.y - 0.2), 'poussiere', 7, 0.9, 0.6); }
     }
   }
@@ -149198,7 +149280,7 @@ export class Player {
     this.attackCd = st.cooldown;
     this.sprite.sx = 1.3; this.sprite.sy = 0.7;
     if (st.grow) st.radius += Math.min(st.growMax, st.grow * fall);
-    this.game.resolvePlunge(this, st, damage); duo.plonge(this, this.swingWeapon, st, damage); this.game.bruits?.joue('armes/ecrase', null, { v: Math.min(1, 0.4 + st.radius * 0.15 + fall * 0.05) * (st.lightning || st.yellowBolt ? 0.6 : 1), r: st.radius > 2.5 ? 0.88 : 1.05 });
+    const sur = this.game.resolvePlunge(this, st, damage); duo.plonge(this, this.swingWeapon, st, damage); this.game.bruits?.joue('armes/ecrase', null, { v: Math.min(1, 0.4 + st.radius * 0.15 + fall * 0.05) * (st.lightning || st.yellowBolt ? 0.6 : 1), r: st.radius > 2.5 ? 0.88 : 1.05 });
     if (st.crater) crater(this.game, this.pos, st.radius, st);
     if (st.adapt) { 
       const g = this.game, pc = BONUSES.lameJumelle?.pct ?? 1;
@@ -149223,7 +149305,7 @@ export class Player {
     }
     const fb = BONUSES.frappeFantome;
     if (activeBonuses(st).has('frappeFantome') && Math.random() < fb.chance) {
-      this.game.queueGhost({ ...st, plungeDamage: damage }, this.aimFacing, fb.delay);
+      this.game.queueGhost({ ...st, plungeDamage: damage, sur, ou: this.pos.clone() }, this.aimFacing, fb.delay); 
     }
   }
 
@@ -159265,8 +159347,9 @@ export class Dons {
   
   foule() { const L = this.st.near(this.p.pos, 12); let b = null, m = -1; for (const e of L.length > 24 ? L.filter((_, i) => i % 2) : L) { let n = R() * 0.5; for (const o of L) if (hd(o.pos, e.pos) < 2.8) n++; if (n > m) { m = n; b = e; } } return b; }
   
-  touche(e, k, nom, { el = null, kd = null, force = 0, big = false, net = false } = {}) {
-    if (e.dead || e.removed || e.raised) return; const g = this.g, F = g.effects, f = F.floater; if (this.chiffres > 9) F.floater = rien; this.chiffres++; this.effet++; try { this.st.hurt(e, net && !e.def.boss ? e.hp * 4 + 50 : k * this.force(), this.arme(), nom, { el, kd, force, big }); } finally { this.effet--; if (F.floater === rien) F.floater = f; }
+  
+  touche(e, k, nom, { el = null, kd = null, force = 0, big = false, net = false, arme = false } = {}) {
+    if (e.dead || e.removed || e.raised) return; const g = this.g, F = g.effects, f = F.floater; if (this.chiffres > 9) F.floater = rien; this.chiffres++; this.effet++; try { this.st.hurt(e, net && !e.def.boss ? e.hp * 4 + 50 : k * this.force(), this.arme(), nom, { el, kd, force, big }); if (arme) { const m = this.p.equipment.melee; g.porte(this.p, m?.kind === 'melee' ? m : this.arme(), [{ e, kd }], k * this.force(), nom); } } finally { this.effet--; if (F.floater === rien) F.floater = f; }
   }
   zone(at, r, k, nom, o = {}) { const L = this.st.near(at, r); for (const e of L) this.touche(e, k, nom, { ...o, kd: this.st.away(e, at) }); return L; }
   soigne(part) { const p = this.p, h = p.alive ? p.heal(p.stats.maxHp * part) : 0; if (h > 0) this.rendu = (this.rendu ?? 0) + h; return h; }
@@ -159477,8 +159560,8 @@ export const EFFETS = {
       if (!L.length) return; const t = D.g.time; D.tour = (D.tour ?? 0) + dt * (c < 5 ? 3.4 : 2.6);
       if (c > 4 && D.tous('lames', d.tous, dt)) { const E = D.st.closest(P, 13); if (E.length) { D.son('magie/echo_lame', null, { v: 0.9 }); L.forEach((l, i) => { l.cible = E[i % E.length]; l.vol = 1; l.de = l.pos.clone(); l.t = -i * 0.03; }); } }
       for (const l of L) { const a = D.tour + l.i / n * TAU, hx = P.x + cos(a) * r, hz = P.z + sin(a) * r * 0.92; let rot = -a - PI / 2;
-        if (l.vol) { l.t += dt; const q = max(0, l.t) / 0.22; if (l.vol === 1) { const C = l.cible.pos; l.pos.lerpVectors(l.de, C, min(1, q)); rot = atan2(-(C.z - l.de.z), C.x - l.de.x) - PI / 2; if (q >= 1) { if (!l.cible.dead) { D.touche(l.cible, d.k, 'Lames fantômes', { kd: D.st.away(l.cible, l.de), force: 5, big: true }); D.st.ground(ring('vitesse'), l.cible.pos, 1.1, 0.25); } l.vol = 2; l.t = 0; l.de = l.pos.clone(); } } else { l.pos.set(l.de.x + (hx - l.de.x) * min(1, q * 0.6), P.y, l.de.z + (hz - l.de.z) * min(1, q * 0.6)); rot = l.t * 22; if (q >= 1.66) l.vol = 0; } }
-        else { l.pos.set(hx, P.y, hz); for (const e of D.st.near(l.pos, 0.62)) if ((l.vus.get(e) ?? -9) < t - 0.55) { l.vus.set(e, t); D.touche(e, k, 'Lames fantômes', { kd: D.st.away(e, P), force: 2 }); } }
+        if (l.vol) { l.t += dt; const q = max(0, l.t) / 0.22; if (l.vol === 1) { const C = l.cible.pos; l.pos.lerpVectors(l.de, C, min(1, q)); rot = atan2(-(C.z - l.de.z), C.x - l.de.x) - PI / 2; if (q >= 1) { if (!l.cible.dead) { D.touche(l.cible, d.k, 'Lames fantômes', { kd: D.st.away(l.cible, l.de), force: 5, big: true, arme: true }); D.st.ground(ring('vitesse'), l.cible.pos, 1.1, 0.25); } l.vol = 2; l.t = 0; l.de = l.pos.clone(); } } else { l.pos.set(l.de.x + (hx - l.de.x) * min(1, q * 0.6), P.y, l.de.z + (hz - l.de.z) * min(1, q * 0.6)); rot = l.t * 22; if (q >= 1.66) l.vol = 0; } }
+        else { l.pos.set(hx, P.y, hz); for (const e of D.st.near(l.pos, 0.62)) if ((l.vus.get(e) ?? -9) < t - 0.55) { l.vus.set(e, t); D.touche(e, k, 'Lames fantômes', { kd: D.st.away(e, P), force: 2, arme: true }); } }
         l.s.position.set(l.pos.x, l.pos.y + 0.75, l.pos.z); l.s.material.rotation = rot - (D.dessin?.tourne ?? 0); }
       if (L[0]?.vus.size > 80) for (const l of L) l.vus.clear(); },
   },
@@ -159566,7 +159649,7 @@ export const EFFETS = {
   allonge: {
     attaque(D, c, q) { if (c < 5 || q.k !== 'coup' || q.w.kind !== 'melee') return; const d = D.d('allonge'); if (!D.compte('allonge', d.tous)) return; const P = D.p.pos.clone(), x = sin(q.dir), z = cos(q.dir), bout = atan2(-z * 0.75, x) - PI / 2, de = bout + (x >= 0 ? 1.9 : -1.9);
       arme(D, (T) => { const h = d.long * 0.9 + 0.4, s = plan(T.t, h * T.w / T.h, h, 0.5, 0.04); s.material.color.set(0xfff2c8); s.position.set(P.x, P.y + 0.3, P.z); D.met(s); D.geants.push({ s, t: 0, de, a: bout, tourne: T.tourne }); }); D.son('armes/air_lourd', null, { v: 1, r: 0.6 });
-      D.tard(0.2, () => { D.g.shake = max(D.g.shake, 0.55); D.g.hitstop = max(D.g.hitstop ?? 0, 0.05); D.son('heros/onde_lourde', null, { v: 0.9 }); for (let i = 1; i * 1.6 < d.long; i++) { const at = V(P.x + x * i * 1.6, P.y, P.z + z * i * 1.6); D.st.ground(ring('terre', 9), at, d.large * 0.9, 0.4); D.g.quiver.puff(at, 'poussiere', 3, 1.4, 0.9); } for (const e of D.st.near(P, d.long + 1)) { const o = e.trait?.(P, x, z, d.long, d.large) ?? e.pos, r = o.r ?? e.radius, u = (o.x - P.x) * x + (o.z - P.z) * z, v = abs((o.x - P.x) * z - (o.z - P.z) * x); if (u > -0.6 && u < d.long + r && v < d.large + r) { D.touche(e, d.k * q.fort, 'Longue lame', { kd: { x, z }, force: 10, big: true }); D.st.stun(e, 0.8); } } }); },
+      D.tard(0.2, () => { D.g.shake = max(D.g.shake, 0.55); D.g.hitstop = max(D.g.hitstop ?? 0, 0.05); D.son('heros/onde_lourde', null, { v: 0.9 }); for (let i = 1; i * 1.6 < d.long; i++) { const at = V(P.x + x * i * 1.6, P.y, P.z + z * i * 1.6); D.st.ground(ring('terre', 9), at, d.large * 0.9, 0.4); D.g.quiver.puff(at, 'poussiere', 3, 1.4, 0.9); } for (const e of D.st.near(P, d.long + 1)) { const o = e.trait?.(P, x, z, d.long, d.large) ?? e.pos, r = o.r ?? e.radius, u = (o.x - P.x) * x + (o.z - P.z) * z, v = abs((o.x - P.x) * z - (o.z - P.z) * x); if (u > -0.6 && u < d.long + r && v < d.large + r) { D.touche(e, d.k * q.fort, 'Longue lame', { kd: { x, z }, force: 10, big: true, arme: true }); D.st.stun(e, 0.8); } } }); },
   },
   volee: {
     attaque(D, c, q) { if (q.k !== 'tir') return; const [tous, n, k] = D.v('volee'), d = D.d('volee'), g = D.g, N = q.n ?? D.force(); if (c > 4) { const at = D.vise(q, 1); if (D.st.rain.length < 90) { const w = q.w, R = averse(g, w), pas = max(1, round(d.n / 4)); for (let i = 0; i < d.n; i++) D.st.drop(at, d.r, d.k * D.force() * q.fort, w, 0.08 + i * 0.045, i % pas ? null : R); }   } if (!D.compte('volee', tous)) return; traits(D, q.w, Array.from({ length: n }, (_, i) => q.dir + (floor(i / 2) + 1) * (i % 2 ? 1 : -1) * 0.16), N * k, k); },
@@ -159594,7 +159677,7 @@ function spirale(D, T, r) {
 
 export function bouge(D, dt) {
   const g = D.g;
-  for (const o of D.vols) { const s = o.v * dt; o.pos.x += o.x * s; o.pos.z += o.z * s; o.reste -= s; o.s.position.copy(o.pos); o.s.material.opacity = min(0.95, o.reste / 1.5); const y = g.level.groundAt(o.pos.x, o.pos.z); for (const e of D.st.near({ x: o.pos.x, y: o.pos.y - 0.6, z: o.pos.z }, 0.95)) if (!o.vus.has(e)) { o.vus.add(e); D.touche(e, o.k, o.nom, { kd: { x: o.x, z: o.z }, force: 3 }); } if (o.reste <= 0 || !Number.isFinite(y) || y > o.pos.y + 0.6) { o.fini = true; D.ote(o.s); } }
+  for (const o of D.vols) { const s = o.v * dt; o.pos.x += o.x * s; o.pos.z += o.z * s; o.reste -= s; o.s.position.copy(o.pos); o.s.material.opacity = min(0.95, o.reste / 1.5); const y = g.level.groundAt(o.pos.x, o.pos.z); for (const e of D.st.near({ x: o.pos.x, y: o.pos.y - 0.6, z: o.pos.z }, 0.95)) if (!o.vus.has(e)) { o.vus.add(e); D.touche(e, o.k, o.nom, { kd: { x: o.x, z: o.z }, force: 3, arme: true }); } if (o.reste <= 0 || !Number.isFinite(y) || y > o.pos.y + 0.6) { o.fini = true; D.ote(o.s); } }
   if (D.vols.some((o) => o.fini)) D.vols = D.vols.filter((o) => !o.fini);
   for (const o of D.pierres) { o.t += dt; const k = min(1, o.t / o.T), h = 10 * (1 - k * k); o.s.position.set(o.at.x + o.dx * (1 - k), o.at.y + h + 0.4, o.at.z); o.s.material.rotation = o.t * 9; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; D.sol.p(o.at.x + cos(a) * o.r * k, o.at.y, o.at.z + sin(a) * o.r * k * 0.95, 2, i % 2 ? FEU[1] : FEU[2]); } if (k < 1) { if (R() < dt * 30) g.effects.sparks(o.s.position.clone(), 0xff9a3a, 1); continue; } o.fini = true; D.ote(o.s); D.st.ground(ring('feu', 13), o.at, o.r, 0.4); g.quiver.puff(o.at, 'feu', 5, o.r * 0.8); g.quiver.puff(o.at, 'poussiere', 3, o.r, 0.9); D.son('magie/meteore_tombe', o.at, { v: 0.6, ecart: 0.18, max: 2 }); g.shake = max(g.shake, 0.18); D.zone(o.at, o.r, o.k, 'Météores', { el: 'feu', force: 7, big: true }); }
   if (D.pierres.some((o) => o.fini)) D.pierres = D.pierres.filter((o) => !o.fini);
@@ -166197,7 +166280,7 @@ export function throwCrescent(g, p, w, i = 0) {
   const a = p.attackDir + (w.fan?.[i] ?? 0), M = g.moves.medium(p), x = Math.sin(a), z = Math.cos(a), pos = new THREE.Vector3(p.pos.x + x * 0.7, p.pos.y + HOVER, p.pos.z + z * 0.7), dir = new THREE.Vector3(x, 0, z);
   if (w.volley) { const gy = g.level.groundAt(p.pos.x, p.pos.z), h = Number.isFinite(gy) ? p.pos.y + HOVER - gy : 1.5; dir.set(x * w.volley, -Math.max(0.6, h - 0.3), z * w.volley).normalize(); }
   else if (M !== 'sol') { const t = g.moves.ahead(p, w.crescent.range, 4); if (t) dir.y = THREE.MathUtils.clamp((t.e.pos.y + 0.4 - pos.y) / Math.max(1, t.d + t.e.radius), -0.8, 0.8); dir.normalize(); }
-  const v = M === 'espace' ? g.suit.vel : M === 'zero' ? p.zv : null; if (v) { v.x -= x * KICK; v.z -= z * KICK; }
+  const v = M === 'espace' ? g.suit.vel : M === 'zero' ? p.zv : null; if (v && !w.enPlus) { v.x -= x * KICK; v.z -= z * KICK; }
   g.waves.push(new Crescent(g, p, w, pos, dir)); g.bruits?.joue('magie/echo_lame', null, { r: 0.95 });
 }
 
@@ -167992,7 +168075,7 @@ export class Styles {
   
   hurt(e, dmg, w, method, { el = null, kd = null, force = 0, big = false } = {}) {
     const g = this.g; if (e.dead) return; const was = g.dmgElement, ctx = g.hitCtx;
-    g.hitCtx = { weapon: w?.id ?? 'style', weaponName: w?.baseName ?? w?.name ?? method, method }; g.dmgElement = el;
+    g.hitCtx = { weapon: w?.id ?? 'style', weaponName: w?.baseName ?? w?.name ?? method, method, effet: true }; g.dmgElement = el;
     g.damageEnemy(e, Math.max(1, dmg), kd, force, big); g.dmgElement = was; g.hitCtx = ctx;
   }
   away(e, from) { const d = hd(e.pos, from) || 1; return { x: (e.pos.x - from.x) / d, z: (e.pos.z - from.z) / d }; }
@@ -168063,10 +168146,11 @@ export class Styles {
     this.hurt(e, e.def.hp * (e.cuir ?? 1) * (e.def.boss ? C.bossPct : C.pct), w, 'Catalyse', { big: true });
   }
   
-  struck(p, w, BN, targets, dealt, ghost = false) {
+  
+  struck(p, w, BN, targets, dealt, ghost = false, plein = !ghost) {
     const g = this.g, e = targets.find((t) => !t.e.dead)?.e ?? targets[0].e, at = e.pos.clone(), d = (dealt / targets.length) * (w.pellets ? Math.min(4, w.pellets * 0.5) : 1), el = w.element ?? null, now = g.time;
-    this.last = { d, w }; if (ghost || !this.tick(w)) return;
-    { const k = w.uid ?? w.id, i = this.partis.findIndex((o) => o.k === k); if (i >= 0) this.partis.splice(i, 1); } 
+    this.last = { d, w }; if (!plein || !this.tick(w)) return;
+    if (!ghost) { const k = w.uid ?? w.id, i = this.partis.findIndex((o) => o.k === k); if (i >= 0) this.partis.splice(i, 1); } 
     const luck = (id) => BN.has(id) && Math.random() < B[id].chance, tough = !e.dead;
     if (BN.has('statique') && this.static) { this.static = false; g.gear.skyBolt(at); if (tough) this.stun(e, B.statique.stun); this.say('Décharge !', up(at, 0.8), '#9fd8ff', true); }
     if (luck('arcElectrique')) {
@@ -168077,7 +168161,7 @@ export class Styles {
     if (BN.has('peauPierre') && this.stone < B.peauPierre.max) this.stone++;
     if (BN.has('bulle') && tough && e.soakT > 0 && Math.random() < B.bulle.chance && this.stun(e, B.bulle.time)) { this.pop(bubbleArt(), e.pos, 1.9, 1.9, B.bulle.time, { cy: 0.5, y: 0.75, loop: 5, follow: e }); this.say('Bulle', up(e.pos, 0.9), '#a8e6ff'); g.bruits?.joue('magie/bulle_souffle', e.pos); }
     if (BN.has('rafale')) { const C = B.rafale; this.fast.n = Math.min(C.max, this.fast.n + 1); this.fast.t = C.time; }
-    if (this.dance > 0 && w.kind !== 'ranged') this.dance--;
+    if (this.dance > 0 && !ghost && w.kind !== 'ranged') this.dance--;
     if (BN.has('ameArrachee') && tough && !e.leurre && Math.random() < (e.def.boss ? B.ameArrachee.bossChance : B.ameArrachee.chance)) { g.pickups.push(new SoulOrb(g, e.pos)); this.pop(wisp('ames'), at, 0.9, 1.2, 0.6, { y: 0.6, vy: 2.4, loop: 10 }); g.bruits?.joue('magie/fantome', at, { v: 0.5, r: 1.35 }); this.say('Âme arrachée', up(at, 0.8), '#8ff0ff'); }
     
     if (this.tier('vitesse') >= 5) { this.gust.n = Math.min(TH.vitesse.max, this.gust.n + 1); this.gust.t = TH.vitesse.time; }
