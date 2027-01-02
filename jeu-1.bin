@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-a7fe';</script>
+  <script>window.VERSION_JEU = '2027-01-02-16e4';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -116759,6 +116759,7 @@ import { Rendus, RENDUS } from './rendus/index.js';
 import { Voile } from './voile.js'; 
 import { Qualite } from './qualite.js'; 
 import { chargeSol } from './meadow.js';
+import { chargeDerniere } from './planetRealm.js';
 import { TestMenu } from './testMenu.js';
 import { StyleTracker } from './style.js';
 import { Progress } from './progress.js';
@@ -118788,6 +118789,7 @@ await initSave();
 const coop = await prepareCoop(); 
 if (!coop) avantInscris();
 if (loadRun()?.lobby) await chargeSol(); 
+else { const R = loadRun(); if (LEVELS[R?.level]?.floors[R.floor]?.planet === 6) await chargeDerniere(); } 
 try {
   window.game = new Game(loadRun() ?? { level: 0, floor: 0 }, coop?.salle ? null : coop); if (coop?.salle) game.safe(() => new SalleVagues(game, coop)); 
 } catch (e) { 
@@ -146493,7 +146495,9 @@ import { Prehistoire } from './planetPrehistoire.js';
 import { Glaces } from './planetGlaces.js';
 import { Orages } from './planetOrages.js';
 import { Tenebres } from './planetTenebres.js';
-import { Derniere } from './planetDerniere.js';
+
+let Derniere = null;
+export async function chargeDerniere() { for (let n = 0; !Derniere; n++) try { ({ Derniere } = await import('./planetDerniere.js')); } catch (e) { if (n > 3) throw e; await new Promise((ok) => setTimeout(ok, 700)); } }
 import { moveAndCollide } from './physics.js';
 import { tons } from './planetEau.js';
 import { LIQUIDES } from './liquides.js';
