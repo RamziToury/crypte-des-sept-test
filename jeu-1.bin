@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-2763';</script>
+  <script>window.VERSION_JEU = '2027-01-02-a3a1';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -21471,6 +21471,7 @@ export class BossBull {
   get k() { return this.D.k ?? 1; }
   get S() { return BULL.size * this.k; }
   get busy() { return this.on; }
+  get surPlanete() { return true; } 
   tick(dt) { if (!this.on) this.cd -= dt; }
   ready() {
     const g = this.g, p = g.player, R = this.M.roam; if (this.cd > 0 || !p.alive || p.held || R.busy || this.M.five.small || !['walk', 'run', 'hover'].includes(R.mode)) return false;
@@ -21534,7 +21535,7 @@ export class BossBull {
       if (this.t > 0.35 && (p.grounded || p.vy < 0) && this.touch(4.2)) return this.grab(); 
       if (this.t >= BULL.chase) this.go('unform');
     } else if (ph === 'carry') { 
-      this.turn(this.goal.d, 4, dt); this.v = damp(this.v, BULL.carrySpeed * this.k, 3, dt); if (Math.random() < dt * 20) g.effects.sparks(this.head(V).clone(), 0xffe0a0, 1);
+      this.turn(this.goal.d, 3.4, dt); this.v = damp(this.v, BULL.carrySpeed * this.k * clamp(Math.cos(this.err ?? 0), 0.3, 1), 5, dt);   if (Math.random() < dt * 20) g.effects.sparks(this.head(V).clone(), 0xffe0a0, 1);
       if (this.distTo(this.goal.d) < this.goal.r + 1.4 * S || this.t >= BULL.carry || (this.t > 0.4 && this.blocked())) return this.smash();
     } else if (ph === 'unform') { 
       const q = this.t / BULL.unform; this.v = damp(this.v, 0, 6, dt); R.alt = damp(R.alt, 0, 5, dt); this.B.uA.value = 1 - ease(q); this.D.goldCut.value = 1 - ease(q);
@@ -21552,7 +21553,7 @@ export class BossBull {
     U.y = damp(U.y, Math.sin(this.gait * Math.PI * 2 + 0.6) * 0.1 * run, 30, dt); 
     if (this.mounted) { this.D.anchor.copy(this.d).addScaledVector(V.crossVectors(this.d, this.hd), Math.sin(this.lean) * 1.5 * S / L.R).normalize(); R.alt = this.saddle() + Math.abs(Math.sin(this.gait * Math.PI * 2)) * 0.18 * S * Math.min(1, this.v / 6); R.h = L.heightAt(this.d); }
     if (this.v > 8 && Math.random() < dt * this.v * 0.8) { g.effects.sparks(this.at(V.set(rnd(-0.9, 0.6), 0.05, rnd(-0.3, 0.3))), 0xc8a070, 1); }
-    if (this.v > 8 && Math.floor(this.gait * 2) !== Math.floor((this.gait - dg) * 2)) { g.shake = Math.max(g.shake, 0.12); this.sound('hoof'); }
+    if (this.v > 8 && Math.floor(this.gait * 2) !== Math.floor((this.gait - dg) * 2)) { if (ph !== 'carry') g.shake = Math.max(g.shake, 0.12); this.sound('hoof'); } 
   }
   get mounted() { return this.ph !== 'form' && this.ph !== 'mount' && this.ph !== 'unform' || (this.ph === 'unform' && this.t < 0.05); }
   go(ph) { this.ph = ph; this.t = 0; if (ph !== 'paw') this.paw = -1; }
@@ -21597,9 +21598,9 @@ export class BossBull {
   }
   grab() { 
     const g = this.g, p = g.player, M = this.M, L = M.L; this.hurt(4); if (!p.alive) return;
-    let best = null, bs = 1e9; for (const T of this.M.F.tops ?? []) { const dist = this.distTo(T.d), front = this.tangent(T.d, V).dot(this.hd), s = dist * (front > 0.2 ? 1 : 2.2); if (dist > 6 && s < bs) { bs = s; best = T; } }
-    const o = best && L.obstacles.find((x) => x.d.angleTo(best.d) < 1e-4); this.goal = best ? { d: best.d, r: o?.r ?? 1 } : { d: this.d.clone().addScaledVector(this.hd, 30 / L.R).normalize(), r: 1 };
-    M.melee.kb = null; p.shoveV = null; p.held = this; p.invuln = 99; this.grabbed = true; g.shake = Math.max(g.shake, 0.5); g.effects.floater('EMBROCHÉ !', p.pos.clone().setY(p.pos.y + 2), '#ffd060'); this.sound('snort'); this.go('carry');
+    let best = null, bs = 1e9; for (const o of L.obstacles) { if (o.r < 0.4 || o === M.roam.rock) continue; const libre = this.distTo(o.d) - o.r, s = libre + 8 * Math.acos(clamp(this.tangent(o.d, V).dot(this.hd), -1, 1)); if (libre > 2.4 * this.S && s < bs) { bs = s; best = o; } }
+    this.goal = best ? { d: best.d, r: best.r } : { d: this.d.clone().addScaledVector(this.hd, 30 / L.R).normalize(), r: 1 };
+    M.melee.kb = null; p.shoveV = null; p.held = this; p.invuln = 99; this.grabbed = true; this.ecart = p.pos.clone().sub(this.head(V)); this.haut = null; g.shake = Math.max(g.shake, 0.3); g.effects.floater('EMBROCHÉ !', p.pos.clone().setY(p.pos.y + 2), '#ffd060'); this.sound('snort'); this.go('carry');
   }
   smash() { 
     const g = this.g, M = this.M, p = g.player, h = this.head(new THREE.Vector3()), back = this.fwd(new THREE.Vector3()).negate(); this.free(); p.pos.copy(h);
@@ -21622,7 +21623,8 @@ export class BossBull {
   holdPlayer(dt) {
     const g = this.g, p = g.player, s = p.sprite; p.vy = 0; p.group.visible = false; p.chargeBar.visible = false; p.blob.visible = false; s.sx = s.sy = 1; s.mesh.visible = true;
     s.play('hit'); s.speed = 1.3; s.flip = false; s.lean = 0.3; s.spin = 0; s.mesh.renderOrder = 7.7; if (g.suit?.look) g.suit.look.renderOrder = 7.8;
-    const h = this.head(V).clone(); h.y -= 0.35 * this.k; p.pos.copy(h); s.update(dt, h, g.camera);
+    const h = this.head(V).clone(); h.y -= 0.35 * this.k; if (this.ecart) { h.add(this.ecart.multiplyScalar(Math.exp(-13 * dt))); } 
+    h.y = this.haut = damp(this.haut ?? h.y, h.y, 12, dt); p.pos.copy(h); s.update(dt, h, g.camera); 
   }
 
   
@@ -25919,6 +25921,7 @@ export class BossTarget extends Enemy {
 }
 
 export class BossGrab {
+  get surPlanete() { return true; } 
   constructor(D, quiet = false) { 
     this.D = D; this.g = D.g; this.L = D.L; this.t = 0; this.shot = 'grab'; this.frame = 0; this.lean = 0; this.rumble = 0.2; this.done = false; this.holding = false; this.swing = 0; this.swingV = 0;
     const g = this.g, p = g.player, B = D.boss.position; D.plat();
@@ -28264,6 +28267,7 @@ export function comete(F, e) {
 
 const F0 = (c) => c.F.b;
 export class Choc {
+  get surPlanete() { return true; } 
   constructor(F) { this.F = F; this.on = false; this.last = -99; }
   
   parry() {
@@ -28580,6 +28584,7 @@ const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, span = 
 const vec = (x, y, z) => new THREE.Vector3(x, y, z), curve = (P) => new THREE.CatmullRomCurve3(P, false, 'centripetal'), inO = (x, y, z) => vec(x, y, z).add(O);
 
 export class BossPhase2 {
+  get surPlanete() { return true; } 
   constructor(M) { this.M = M; this.D = M.D; this.g = M.g; this.L = M.L; this.on = this.wanted = this.fighting = false; this.shot = ''; this.t = 0; this.w = {}; this.ck = 0; this.clasp = null; this.claspAt = new THREE.Vector3(); this.yaw = null; this.soar = false; this.feet = vec(0, 0, 0); this.p3 = new BossPhase3(this); this.p3want = false; this.flair = new FlairVol(); this.dt0 = 0; }
   
   takes(life, n, max) {
@@ -31843,6 +31848,7 @@ export class BossWhip {
   }
   get k() { return this.D.k ?? 1; }
   get busy() { return this.on; }
+  get surPlanete() { return true; } 
   boss(out) { return this.M.roam.where(out); } 
   hand(out) { return this.M.dodge.palm(out); }
   gnd(x, z) { const y = this.M.L.footprintGround(x, z, 0.3); return Number.isFinite(y) ? y : this.boss(V3).y; }
@@ -56068,9 +56074,9 @@ export class Partie {
     if (avecF.length) g.damageEnemy = (e, n, ...r) => { if (!this.brut) for (const x of avecF) n *= x.fort(this, e); return D.call(g, e, n, ...r); };
     if (avecM.length || B.length) g.damagePlayer = (n, source = null, ...r) => { for (const x of avecM) n *= x.mal(this, source); const c = g.style.coups; H.call(g, n, source, ...r); if (g.style.coups > c) for (const x of B) x.touche(this, source); };
     if (avecV.length) p.moveMult = () => avecV.reduce((m, r) => m * r.vite(this), V.call(p));
-    g.onEnemyKilled = (e) => { K.call(g, e); if (e.raised || e.dummy) return; const f = e.elite?.lien; if (e.elite && !(f && !f.e.dead && !f.e.removed)) this.elites++; for (const x of T) x.tue(this, e); }; 
+    g.onEnemyKilled = (e) => { K.call(g, e); if (e.raised || e.sansGain || e.dummy) return; const f = e.elite?.lien; if (e.elite && !(f && !f.e.dead && !f.e.removed)) this.elites++; for (const x of T) x.tue(this, e); }; 
   }
-  monstres() { const L = this.g.enemies, R = this.regles; if (L.length === this.nE) return; this.nE = L.length; for (const e of [...L, ...(this.g.cachettes?.dormeurs() ?? [])]) { if (this.vus.has(e)) continue; this.vus.add(e); if (!e.raised) for (const r of R) r.monstre?.(e); } } 
+  monstres() { const L = this.g.enemies, R = this.regles; if (L.length === this.nE) return; this.nE = L.length; for (const e of [...L, ...(this.g.cachettes?.dormeurs() ?? [])]) { if (this.vus.has(e)) continue; this.vus.add(e); if (!e.raised && !e.sansGain) for (const r of R) r.monstre?.(e); } } 
 
   
   update(dt) {
@@ -60346,11 +60352,13 @@ export class Rift {
       if (e.dead || e.parked || e.raised || e.fall || e.removed || this.marks.has(e)) continue; if (Math.hypot(e.pos.x - P.x, e.pos.z - P.z) > this.R + 14) continue;
       const q = e.vers?.(P, 0, 1, -1) ?? e.pos; if (Math.hypot(q.x - P.x, q.z - P.z) > this.R + (q.r ?? e.radius) || (Math.abs((q.y ?? e.pos.y) - P.y) > REACH && !mv.reaches(p, HAUT, e))) continue;
       const o = this.murs?.get(e); if (o > this.t) continue; if (!clear(g, this.M, P, q)) { (this.murs ??= new Map()).set(e, this.t + 0.1); continue; } 
-      this.marks.set(e, { s: this.marks.size * 5 % 6, gros: q.r ? { dx: q.x - e.pos.x, dy: (q.y ?? e.pos.y) - e.pos.y, dz: q.z - e.pos.z, h: e.radius > 1.2 ? 4 : 2.4 } : null });
+      this.marks.set(e, { s: this.marks.size * 5 % 6, gros: q.r ? this.surLui(q, e) : null });
     }
     for (const e of this.marks.keys()) if (!e.dead && !mv.heavy(e) && !still(e)) { e.state = 'stun'; e.stunT = Math.max(e.stunT ?? 0, 0.2); e.kb.set(0, 0, 0); if (e.lift) { e.vy = Math.max(e.vy, 0); e.lift.t = Math.min(e.lift.t, 0.3); } } 
   }
   
+  
+  surLui(q, e) { const dx = q.x - e.pos.x, dz = q.z - e.pos.z, L = Math.hypot(dx, dz), k = L > 0.01 ? 1 - Math.min(1.5, L) / L : 1, g = e.radius > 1.2; return { dx: dx * k, dy: (q.y ?? e.pos.y) - e.pos.y + (g ? 0.5 : 0), dz: dz * k, h: g ? 4 : 2.4 }; }
   corps(e, o) { const M = this.marks.get(e), q = M?.gros, b = e.sprite?.mesh; if (M?.mort) { o.copy(M.mort); return M.h; } if (q) { o.set(e.pos.x + q.dx, e.pos.y + q.dy + 0.4, e.pos.z + q.dz); return q.h; } if (b?.visible && Math.hypot(b.position.x - e.pos.x, b.position.z - e.pos.z) < 1.2) { o.copy(b.position); return Math.abs(b.scale.y); } o.copy(e.pos).setY(e.pos.y + Math.min(1.3, 0.4 + e.radius)); return clamp(e.radius * 2.6, 1.6, 5); } 
   trait(e, q, n, retard = 0) { 
     if (montrees() >= ENSEMBLE * Math.max(0.4, this.g.effects.part)) return; const m = sprite(), h = this.corps(e, V), c = TAILLES[h < 2.1 ? 0 : h < 3.6 ? 1 : 2];
@@ -66413,7 +66421,7 @@ class Debout {
 }
 
 
-export const admis = (e) => { const d = e.def; return !!ENEMIES[d.id] && !e.dead && !e.elite && !e.dummy && !e.fixe && !e.ritual && !e.raised && !e.parked && e.riteK === undefined && !d.boss && !d.hunter && !d.lurk && !d.passive && !d.whelp && !d.flyer && !d.hover && !d.chant && !d.boum && !d.burst && !d.cache && !d.feu && !d.soldat && !d.lure && !d.pulse && (d.pvFiche ?? d.hp) >= 24 && d.radius >= 0.38; };
+export const admis = (e) => { const d = e.def; return !!ENEMIES[d.id] && !e.dead && !e.elite && !e.dummy && !e.fixe && !e.ritual && !e.raised && !e.sansGain && !e.parked && e.riteK === undefined && !d.boss && !d.hunter && !d.lurk && !d.passive && !d.whelp && !d.flyer && !d.hover && !d.chant && !d.boum && !d.burst && !d.cache && !d.feu && !d.soldat && !d.lure && !d.pulse && (d.pvFiche ?? d.hp) >= 24 && d.radius >= 0.38; };
 
 const CSS = `.elite-nom { position: absolute; left: 0; top: 0; display: none; white-space: nowrap; text-align: center; font: 16px/1 'KenMini', monospace; will-change: transform; text-shadow: 2px 0 0 #08070b, -2px 0 0 #08070b, 0 2px 0 #08070b, 0 -2px 0 #08070b, 2px 2px 0 #08070b, -2px -2px 0 #08070b; }
 .elite-nom b { font-weight: normal; color: #fdf7ed; } .elite-nom span { margin-left: 6px; } body.cine .elite-nom { visibility: hidden; }`;
@@ -66635,7 +66643,7 @@ class Elite {
   
   partage(nc) { 
     const e = this.e, g = this.g, P = this.P, C = this.C, a = atan2(g.player.pos.x - e.pos.x, g.player.pos.z - e.pos.z) + Math.PI / 2, vie = max(1, Math.round((g.coop ? e.def.hp * P.seuil : e.hp) * P.part)), reste = max(1, min(vie, Math.round(e.hp * P.part))), d = ENEMIES[e.def.id], x = e.pos.x + sin(a) * 0.5, z = e.pos.z + cos(a) * 0.5, y = g.level.footprintGround(x, z, d.radius), ok = Number.isFinite(y) && abs(y - this.sur.y) < 0.6;
-    const o = new Enemy(g, ok ? new V3(x, e.def.swim ? e.pos.y : y, z) : e.pos.clone(), g.scaledDef(d)); o.raised = true; g.enemies.push(o); const F = C.fait(o, 'dedouble', { nom: this.nom, vu: this.vu, moitie: true, vie }); F.maison.copy(this.maison); F.lien = this; this.lien = F; this.moitie = true; 
+    const o = new Enemy(g, ok ? new V3(x, e.def.swim ? e.pos.y : y, z) : e.pos.clone(), g.scaledDef(d)); o.sansGain = true; g.enemies.push(o); const F = C.fait(o, 'dedouble', { nom: this.nom, vu: this.vu, moitie: true, vie }); F.maison.copy(this.maison); F.lien = this; this.lien = F; this.moitie = true; 
     e.def = { ...e.def, hp: vie, barY: F.e.def.barY }; e.hp = vie; if (g.coop) { e.hp = o.hp = reste; e.accord = o.accord = performance.now() + 500; } e.damageMult *= P.coup; this.force *= P.coup; e.sprite.size *= 1.05 / ELITE.taille; e.radius = this.r0; for (const [q, s] of [[e, -1], [o, 1]]) { q.kb.set(sin(a) * 8 * s, 0, cos(a) * 8 * s); q.state = 'recover'; q.t = -0.5; q.alerted = true; q.cd = s > 0 ? 1.3 : 0.5; q.sprite.sx = 0.5; q.sprite.sy = 1.25; }
     A.set(e.pos.x, e.pos.y + 0.7, e.pos.z); gerbe(g, A, P.tons, 26, { vite: 4.5, haut: 3.5, vie: 0.6, taille: 2 }); g.shake = max(g.shake, 0.3); g.hitstop = max(g.hitstop ?? 0, 0.06); this.son('magie/realite_tend', { v: 0.9, r: 1.25 }); g.effects.floater('Dédoublé !', A, P.tons[2], true); if (g.coop) { const M = g.coop.monstres; M.jumeau(o, nc); M.actes.dit(e, 'elite', ['deux', M.fiche(o)]); }
   }
@@ -93752,7 +93760,7 @@ export default {
   "Partir": "Leave",
   "Le billard": "Billiards",
   "Jeu": "Game",
-  "Contre": "Against",
+  "Contre": "Counter",
   "Mise {0}": "Bet {0}",
   "Massé": "Massé",
   "Coulé": "Follow",
@@ -118085,6 +118093,7 @@ class Game {
 
   onEnemyKilled(e) {
     if (e.raised) return; 
+    if (e.sansGain) { if (!e.elite) this.safe(() => this.bestiaire.tue(e)); return; } 
     if (this.coop?.recu) e.parAmi = true; 
     this.safe(() => this.succes.tue(e)); this.safe(() => this.bestiaire.tue(e)); this.safe(() => this.surprise.tue(e)); this.safe(() => this.stats.tue(e));
     this.safe(() => this.crimes.note(e)); 
@@ -156634,7 +156643,8 @@ export class Roule {
     for (const k of HEROS) if (p[k]) this.objet(p[k], k);
     
     
-    if (p.held && p.held !== g) this.objet(p.held, 'tient', 2); if (g.bottes?.vol) this.objet(g.bottes.vol, 'vol', 2); if (g.bottes?.sur) this.point(g.bottes.sur);
+    
+    if (p.held && p.held !== g && !p.held.surPlanete) this.objet(p.held, 'tient', 2); if (g.bottes?.vol) this.objet(g.bottes.vol, 'vol', 2); if (g.bottes?.sur) this.point(g.bottes.sur);
     for (const it of g.effects.items) if (it.v) this.objet(it.v, 'v');
     for (const f of g.effects.floaters) this.point(f.pos);
     for (const parent of [g.scene, this.L.group]) for (const o of parent.children) if (!this.sol.has(o)) this.dessin(o);
@@ -159857,7 +159867,7 @@ import { Ghost } from '../magic.js';
 
 const R = Math.random, un = (L, r = R) => L[Math.floor(r() * L.length)], hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), V3 = THREE.Vector3, TAU = Math.PI * 2;
 const auPoids = (L, p, h = R) => { let r = h() * L.reduce((s, x) => s + p(x), 0); for (const x of L) if ((r -= p(x)) < 0) return x; return L.at(-1); };
-const vif = (e) => !e.dead && !e.removed && !e.dummy && !e.raised;
+const vif = (e) => !e.dead && !e.removed && !e.dummy && !e.raised && !e.sansGain;
 const TERRE = LIEU.terre, VENGE = ['#62232f', '#da4e38', '#ee8e2e', '#facb3e'];
 
 const portes = (g) => (typeof LIEU.entrees === 'function' ? LIEU.entrees(g) : LIEU.entrees ?? []).map((E) => { if (!Array.isArray(E)) return E; const [i, j, di, dj] = E, x = (i + 0.5) * TILE, z = (j + 0.5) * TILE, y = g.level.groundAt(x, z); return { at: new V3(x, Number.isFinite(y) ? y : 0, z), out: new V3(di, 0, dj).normalize() }; });
@@ -159875,7 +159885,7 @@ export class Partie {
     
     g.payKill = () => {}; g.skills.gain = () => {}; g.loot.gold = () => {}; g.dropEnemyAmmo = () => {}; g.lacheArme = () => {}; if (g.succes) g.succes.update = () => {}; Object.defineProperty(g.progress, 'bonusCap', { configurable: true, get: () => countActiveBonuses(p) });
     this.arts = new Reliques(this, E.arts); this.dons = new Dons(this, E.dix ? E.bonus ?? [] : (E.bonus ?? []).map(([id, c]) => [id, [0, 1, 3, 4, 7][c] ?? 1]), E.secours, this.ids?.length === 1); this.butin = new Butin(this); this.equip = new Equip(this, E.equip); this.equip.pose(); this.page = E.du ? E.page ?? 0 : 0; 
-    const tue = g.onEnemyKilled; g.onEnemyKilled = (e) => { if (!e.raised && !e.sfVu) { e.sfVu = true; this.tues++; this.butin.tue(e); this.dons.tue(e); if (p.maxMana) p.mana = Math.min(p.maxMana, p.mana + S.manaTue); } this.meurt(e); tue.call(g, e); };
+    const tue = g.onEnemyKilled; g.onEnemyKilled = (e) => { if (!e.raised && !e.sansGain && !e.sfVu) { e.sfVu = true; this.tues++; this.butin.tue(e); this.dons.tue(e); if (p.maxMana) p.mana = Math.min(p.maxMana, p.mana + S.manaTue); } this.meurt(e); tue.call(g, e); };
     const pas = p.update; p.update = (dt) => { this.change(dt); return pas.call(p, dt); }; 
     if (E.pv) p.hp = Math.max(1, Math.round(p.stats.maxHp * E.pv)); this.musique(); this.ecran = new Ecran(this); this.choix = new Choix(this); this.tableau = new Tableau(this); this.arene.va(this.n, true); this.phase = 'attente'; this.t = 2.6; this.compose(this.n);
     this.sablier = new PetitSablier(this.T, this.ecran.e); this.sablier.montre(); 
@@ -159944,7 +159954,7 @@ export class Partie {
     const g = this.g, b = this.boss.find((q) => q.e === e); if (b) { 
       e.def = { ...e.def, boss: null }; g.shake = Math.max(g.shake, 0.9); g.hitstop = Math.max(g.hitstop ?? 0, 0.12); const q = e.pos.clone(); for (let k = 0; k < 3; k++) setTimeout(() => { if (this.phase === 'fin') return; g.effects.shockwave(q.clone(), 2.5 + k * 1.8, k % 2 ? 0xffd36b : 0xff7a2a, true); g.effects.sparks(q.clone().setY(q.y + 1), 0xffd36b, 14); }, k * 170);
       g.bossBarInit = false; if (this.boss.every((q) => q.e.dead)) this.ronds.vide(); return; }
-    const V = S.venge; if (!aLoi('venge', this.n) || e.elite || e.raised || e.dummy || e.fall || !e.def.damage || this.ronds.L.length > V.max || R() > V.part) return; this.ronds.pose(e, e.pos.x, e.pos.z, V.rayon, e.def.damage * V.coup, { arme: V.arme, tons: VENGE });
+    const V = S.venge; if (!aLoi('venge', this.n) || e.elite || e.raised || e.sansGain || e.dummy || e.fall || !e.def.damage || this.ronds.L.length > V.max || R() > V.part) return; this.ronds.pose(e, e.pos.x, e.pos.z, V.rayon, e.def.damage * V.coup, { arme: V.arme, tons: VENGE });
   }
   
   prepare() { const g = this.g; for (const type of new Set(this.file.map((m) => m.type))) { if ((this.connus ??= new Set()).has(type)) continue; this.connus.add(type); g.safe(() => { const e = new Enemy(g, new V3(LIEU.centre[0] * TILE, -40, LIEU.centre[1] * TILE), g.scaledDef(ENEMIES[type])); setTimeout(() => { e.dead = e.removed = true; e.retire(); }, 900); }); } }
@@ -169973,7 +169983,7 @@ export function divise(e) {
   const g = e.game, D = e.def.divise, d = ENEMIES[D.en]; if (!d || e.fall || e.voided) return;
   for (let k = 0; k < D.n; k++) {
     const a = Math.PI * 2 * (k + Math.random() * 0.5) / D.n, x = e.pos.x + Math.sin(a) * 0.5, z = e.pos.z + Math.cos(a) * 0.5, y = g.level.footprintGround(x, z, d.radius), ok = Number.isFinite(y) && Math.abs(y - e.pos.y) < 0.6, p = new Enemy(g, ok ? new V3(x, y, z) : e.pos.clone(), g.scaledDef(d));
-    p.kb.set(Math.sin(a) * 7, 0, Math.cos(a) * 7); p.alerted = true; p.state = 'stagger'; p.raised = true; g.enemies.push(p); g.effects.sparks(p.pos.clone().setY(p.pos.y + 0.3), 0x4ba747, 6); 
+    p.kb.set(Math.sin(a) * 7, 0, Math.cos(a) * 7); p.alerted = true; p.state = 'stagger'; p.sansGain = true; g.enemies.push(p); g.effects.sparks(p.pos.clone().setY(p.pos.y + 0.3), 0x4ba747, 6); 
   }
 }
 
