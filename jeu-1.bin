@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-9097';</script>
+  <script>window.VERSION_JEU = '2027-01-02-6f1e';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -3676,8 +3676,8 @@ export const poidsArc = (g) => (id) => (!g.levelDef.drops?.includes(id) ? 1 : g.
 
 export function donneArc(g, at, la = false) {
   if (g.coop && !la) return g.coop.objets.pres(at, (q) => donneArc(g, q, true)); 
-  const id = g.levelDef.drops?.find((n) => estArc(WEAPONS[n])); if (!id || g.epreuve || discovered().has(id) || g.pickups.some((q) => q.item?.id === id) || [...Object.values(g.player.equipment), ...g.player.inventory].some((q) => q?.id === id)) return false;
-  const r = g.rollRarity({ minRarity: 'peuCommun' }), it = createItem(weaponDefFor(id, r, null), { level: g.rollWeaponLevel({}), rarity: r }), from = at.clone().setY(at.y + 0.8), a = Math.random() * TAU; g.pickups.push(new WeaponPickup(g, g.findLootSpot(at, a), it, { from }), new AmmoPickup(g, g.findLootSpot(at, a + 2), 'fleche', 12, { from })); return true;
+  const a = (id) => discovered().has(id) || g.pickups.some((q) => q.item?.id === id) || [...Object.values(g.player.equipment), ...g.player.inventory].some((q) => q?.id === id), id = g.levelDef.drops?.find((n) => estArc(WEAPONS[n]) && !a(n)); if (!id || g.epreuve) return false; 
+  const r = g.rollRarity({ minRarity: 'peuCommun' }), it = createItem(weaponDefFor(id, r, null), { level: g.rollWeaponLevel({}), rarity: r }), from = at.clone().setY(at.y + 0.8), d = Math.random() * TAU; g.pickups.push(new WeaponPickup(g, g.findLootSpot(at, d), it, { from }), new AmmoPickup(g, g.findLootSpot(at, d + 2), 'fleche', 12, { from })); return true;
 }
 
 
@@ -13502,7 +13502,7 @@ const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {}), n
 export const apres = (id) => { const D = DE[id], E = ENEMIES[id]; return D?.apres ?? (LIEU[id]?.boss || E?.boss || !E ? 1 : 5); };
 export const LIEU = Object.fromEntries(PAGES.flatMap((P, p) => P.rangs.flatMap((R) => R.ids.map((id) => [id, { p, secret: !!R.secret, boss: !!R.boss, t: R.t }]))));
 export const IDS = Object.keys(LIEU);
-export const nomDe = (id) => (DE[id]?.nom ?? ENEMIES[id]?.name ?? id).replace(' — le Morph', '').replaceAll('œ', 'oe').replaceAll('Œ', 'Oe'); 
+export const nomDe = (id) => (DE[id]?.nom ?? ENEMIES[id]?.name ?? id).replaceAll('œ', 'oe').replaceAll('Œ', 'Oe'); 
 export function niveau(s, id) { const m = s.m[id], k = s.k[id] ?? 0; if (!m) return k; const n = DE[id]?.vu ? 3 : m[0] >= apres(id) ? 3 : m[0] > 0 ? 2 : 1; return Math.max(n, k); }
 
 
@@ -13540,7 +13540,7 @@ export class Bestiaire {
   mot(id) { if (!this.g.epreuve && this.g.settings.get('guides') !== false && !this.mots.includes(id)) this.mots.push(id); images(id); }
   dit() {
     const g = this.g, id = this.mots[0]; if (!id || g.time < this.motT || !images(id).pret) return; this.mots.shift(); this.motT = g.time + 2.4; let icon = ''; const R = images(id); if (R.pret) try { const c = document.createElement('canvas'); peint(c, id, 0, 32, 32); icon = c.toDataURL(); } catch {   }
-    g.loot.add({ key: `bst-${id}`, icon, name: `Bestiaire : ${nomDe(id)}`, color: '#d8c8a4', stay: 3 }); const L = g.loot.lines.at(-1); if (L?.key === `bst-${id}`) L.num.innerHTML = pico('livre');
+    g.loot.add({ key: `bst-${id}`, icon, name: `Bestiaire : ${nomDe(id).split(',')[0]}`, color: '#d8c8a4', stay: 3 }); const L = g.loot.lines.at(-1); if (L?.key === `bst-${id}`) L.num.innerHTML = pico('livre');
   }
 
   
@@ -23315,6 +23315,7 @@ export class DragonBossAttacks {
 
 
 
+
 import * as THREE from 'three';
 import { SpriteActor } from './sprites.js';
 import { EvilAura } from './evilAura.js';
@@ -23324,6 +23325,7 @@ import { moveAndCollide } from './physics.js';
 import { Boite, PALS, ease, ph, vec, gy, onFloor } from './demon/outils.js';
 import { Forme, modele } from './demon/corps.js';
 import { Mue, Agonie } from './demon/mue.js';
+import { AvantArrivee } from './demon/arrivee.js';
 import MORPH from './demon/corpsMorph.js';
 import MAGE from './demon/corpsMage.js';
 import LAME from './demon/corpsLame.js';
@@ -23344,9 +23346,9 @@ import { avec } from './defi/hasard.js';
 const FICHES = [MORPH, MAGE, LAME]; 
 
 const FORMS = [
-  { key: 'morph', sprite: 'boss_morph', name: "Le Démon de l'Éclipse — le Morph", until: 0.72, walk: 4.6, dash: 11, pal: SIPHON, tempo: [1.06, 1.28], repit: 0.16, libre: 2.6 },
-  { key: 'mage', sprite: 'boss_mage', name: "Le Démon de l'Éclipse — le Mage", until: 0.42, walk: 4.4, pal: MAELSTROM, tempo: [1.06, 1.28], repit: 0.14, libre: 2.4 },
-  { key: 'lame', sprite: 'boss_lame', name: "Le Démon de l'Éclipse — la Lame", until: 0, walk: 5.2, run: 9.5, pal: CRIMSON, shrineAt: 0.15, tempo: [1.4, 1.75], repit: 0.04, libre: 2.8 },
+  { key: 'morph', sprite: 'boss_morph', name: 'Morph', until: 0.72, walk: 4.6, dash: 11, pal: SIPHON, tempo: [1.06, 1.28], repit: 0.16, libre: 2.6 },
+  { key: 'mage', sprite: 'boss_mage', name: 'Mage', until: 0.42, walk: 4.4, pal: MAELSTROM, tempo: [1.06, 1.28], repit: 0.14, libre: 2.4 },
+  { key: 'lame', sprite: 'boss_lame', name: 'Lame', until: 0, walk: 5.2, run: 9.5, pal: CRIMSON, shrineAt: 0.15, tempo: [1.4, 1.75], repit: 0.04, libre: 2.8 },
 ];
 
 
@@ -23421,7 +23423,7 @@ export class EclipseBossAttacks {
     };
     try {
       for (const n of ['roche0', 'roche1', 'roche2', 'cristal', 'eclat', 'dalle']) B.pierres.lot(n); const corps = seul > 0 ? [] : this.actors.map((a) => [a, a.mesh.visible]); for (const [a] of corps) { a.mesh.visible = true; if (a.c) { a.c.lieu.copy(e.pos); a.c.part = 0; } } if (corps.length) this.A.update(0.016), photo(true); for (const [a, v] of corps) a.mesh.visible = v;
-      const L = []; for (const M of ['morph', 'mage', 'lame']) for (const [kind, m] of Object.entries(MOVES[M])) L.push([m.cls, m.o, kind]); L.push([ShrineOfCuts, MOVES.shrine, 'shrine'], [Mue, { de: 'lilas', vers: 'gravite', sort: 1, entre: 1 }, 'mue'], [Agonie, { pal: 'sang' }, 'agonie']);
+      const L = []; for (const M of ['morph', 'mage', 'lame']) for (const [kind, m] of Object.entries(MOVES[M])) L.push([m.cls, m.o, kind]); L.push([ShrineOfCuts, MOVES.shrine, 'shrine'], [Mue, { de: 'lilas', vers: 'gravite', sort: 1, entre: 1 }, 'mue'], [Agonie, { pal: 'sang' }, 'agonie'], ...(g.rite ? [[AvantArrivee, {}, 'arrivee']] : []));
       this.nBlanc = L.length; for (const [C, o, kind] of seul < 0 ? L : L.slice(seul - 1, seul)) { let s = null; try { this.cast = { kind, t: 0, anim: 'idle', animDur: 1, dur: 1 }; s = new C(this, { ...o }); for (let i = 0; i < 46; i++) { this.A.update(0.05); B.update(0.05); if (!s.update(0.05)) break; if ([2, 5, 9, 14, 20, 28, 40].includes(i)) { s.c?.montre?.(true); photo(s.c && i > 5); } } } catch (x) { console.warn('démon : à blanc', kind, x); } try { s?.dispose(); } catch (x) { console.warn('démon : à blanc', kind, x); } p.pos.copy(avant.pp); e.pos.copy(avant.ep); }
       B.lentille(e.pos, 1, 0.5, 0.5); B.teinte(0.5, 'sang', e.pos, 1); if (dessin && seul < 1) B.ecran.render(cam);
     } finally { MP.dispose = jette; this.blanc = false; this.cast = avant.cast; e.facing = avant.f; g.shake = avant.sh; g.hitstop = avant.hs; g.effects.floater = avant.fl; this.lockT = 0; this.aura.boost = 0; this.domain(null); B.vide(); B.ecran.update(9); B.update(0); for (const a of this.actors) if (a.c) Object.assign(a.c, { part: 0, sens: 0, bord: 0, tremble: 0, flash: 0 }); }
@@ -23577,7 +23579,7 @@ export class EclipseBossAttacks {
         this.resetCd(); this.aura.boost = 2;
         if (!this.corps) g.effects.shockwave(e.pos, 4, hex(this.F.pal[4]), true), this.parts.burst(e.pos.clone().setY(e.pos.y + 1.4), this.F.pal.slice(3), 36, 7, { life: 0.7, grav: 2 }); g.shake = Math.max(g.shake, 0.6);
         const el = document.querySelector('#bossbar .bname'); if (el) el.textContent = this.F.name;
-        g.hud.showMessage(`<b>${this.F.name.split('— ')[1].replace(/^./, (c) => c.toUpperCase())}</b>`, 2200);
+        g.hud.showMessage(`<b>${this.F.name}</b>`, 2200);
       }
       if (!this.morphT) { e.state = 'recover'; e.t = 0; }
       return;
@@ -31300,6 +31302,7 @@ export class Tableau {
 
 
 import { LEVELS } from '../levels/index.js';
+import confins from '../levels/confins.js';
 import { TETES } from '../falaise/tetes.js';
 import { loadCleared } from '../data/difficulty.js';
 
@@ -31316,7 +31319,7 @@ export const LIEUX = {
   dragon: { icone: 'dragon', run: { level: 1, floor: 2 }, etage: () => { const D = etage(1, 2); return arene(D, 0, 15, 16, 12, { relief: { mask: true, roll: 0.2, flatNorth: 17, arena: D.relief.arena } }); }, pret: eveille, mort: deLaCarte },
   druide: { icone: 'ramure', run: { level: 2, floor: 2, druideTest: 2 }, etage: () => ({ ...etage(2, 2), ...RIEN }), pret: (g) => g.druide?.etat === 'druide', mort(g, fini) { const D = g.druide; D.meurt = () => { const c = D.cible?.pos?.clone(); D.lache(); D.etat = 'mort'; for (const e of g.enemies) if (e.elem && !e.dead) e.meurs?.(); fini(c); }; } },
   kraken: { icone: 'tentacule', run: { level: 3, floor: 2 }, etage: () => { const D = etage(3, 2), la = (L) => (L ?? []).filter((o) => o[1] < 13); return arene(D, 0, 15, 22, 11, { air: la(D.air), typhoons: undefined, wrecks: la(D.wrecks), rocks: la(D.rocks), dunes: undefined, relief: { mask: true, roll: 0.32 } }); }, pret: eveille, mort: deLaCarte },
-  demon: { icone: 'eclipse', run: { level: 5, floor: 3 }, etage: () => arene(etage(5, 3), 0, 60, 23, 28), pret: (g) => { const b = g.boss(); return !!b && (b.vuJoueur || b.alerted); }, mort: deLaCarte },
+  demon: { icone: 'eclipse', run: { level: 5, floor: 2 }, etage: () => arene(confins, 0, 60, 23, 28), pret: (g) => { const b = g.boss(); return !!b && (b.vuJoueur || b.alerted); }, mort: deLaCarte },
   demiurge: { icone: 'oeilDivin', run: { level: 6, floor: 2, planet: 6 }, pret(g, S) { const D = g.planet?.biome; if (!D) return false; if (D.moves?.life) return true; if (!S.saute && D.t > 0.3 && D.skippable) { S.saute = true; D.skipIntro(); } return false; },
     mortPlusTard: true, mort(g, fini) { const D = g.planet.biome, L = D.moves.life; L.vu = true; L.fall = () => { L.down = true; L.downT = -999; L.M.down = true; D.flashK = 0.6; fini(D.boss.position); }; } },
   zeus: { icone: 'foudre', run: { level: 4, floor: 2, zeusTest: 2 }, etage: () => ({ ...etage(4, 2), ...RIEN }), pret: (g) => !!g.zeus?.combat && !g.cine, mortPlusTard: true, mort(g, fini) { const C = g.zeus.combat; sansFin(C, 'vaincu', fini, () => C.p); } },
@@ -47927,7 +47930,7 @@ export const ARTIFACTS = {
   orbe_azur: {
     id: 'orbe_azur', name: "Orbe d'azur", kind: 'Orbe',
     pal: ['#1a2c78', '#2440a8', '#2f6ee0', '#4ea6ff', '#9ad6ff', '#eaf7ff'],
-    desc: "Une orbe froide comme le fond d'un lac, prise au Démon de l'Éclipse. C'est une moitié de la Fusion violette : Balthazar le magicien du lobby la réclame.",
+    desc: "Une orbe froide comme le fond d'un lac, arrachée à Lame, au bout du rite. C'est une moitié de la Fusion violette : Balthazar le magicien du lobby la réclame.",
     effect: 'Attire vers toi les ennemis à portée, étourdis un instant.', court: 'Elle attire les ennemis vers toi.', where: 'Niveau 6 — le boss',
     cooldown: 12, radius: 9, 
   },
@@ -48076,8 +48079,8 @@ export const DE = {
   araignee: { dit: 'Elle saute de loin et mord de près. Roule sous son saut, elle atterrit derrière toi.' },
   gargouille: { dit: 'Une statue, ça ne respire pas. Celle-ci, si. À trois pas, elle saute.' },
   pantin: { dit: 'Deux coups enchaînés, et personne au bout des fils. Attends le second.' },
-  necro_rite: { dit: 'Intouchable tant qu\'il incante. Remets les six éclats, et il devra se battre comme tout le monde.', apres: 2 },
-  demon_eclipse: { dit: 'Une lame, un mage, puis autre chose. Il change de corps quand sa vie baisse : méfie-toi de chacun.' },
+  necro_rite: { dit: 'Rien ne le touche tant qu\'il incante. Ils sont six, il leur faut six éclats. Ce qu\'ils appellent les remerciera à sa façon.', apres: 2 },
+  demon_eclipse: { nom: 'Morph, Mage et Lame', dit: 'Trois corps, trois noms. Il change de corps quand sa vie baisse : méfie-toi de chacun.' },
   tirailleur: { dit: 'Il épaule, puis il tire. Tu le vois venir : change d\'abri. Il recharge : avance.', apres: 3 },
   cuirasse: { dit: 'Un fusil à pompe dans une armoire en fer. Au-delà de six pas, il ne peut rien. Deux coups, et il recharge.', apres: 3 },
   embusque: { dit: 'Son trait te trouve avant sa balle. Quand tu le vois sur toi, casse sa vue.', apres: 3 },
@@ -48855,7 +48858,9 @@ export function markCleared(level, diff) {
 
 
 
-export function markEtage(level, floor) { const e = readSave('etages', {}), k = level + '-' + floor; if (!e[k]) { e[k] = 1; writeSave('etages', e); } }
+
+export function markEtage(level, floor, secret = null) { const e = readSave('etages', {}), L = [level + '-' + floor]; if (secret) L.push(level + '-' + (secret === true ? 's' : secret)); if (L.every((k) => e[k])) return; for (const k of L) e[k] = 1; writeSave('etages', e); }
+export const secretVu = (level, quoi = 's') => !!readSave('etages', {})[level + '-' + quoi];
 export function etageVu(level, floor) {
   if (readSave('etages', {})[level + '-' + floor] || loadCleared()[level]) return true;
   const g = loadGrades(); return !!g[level + '-' + floor] || floor > 0 && !!g[level + '-' + (floor - 1)]; 
@@ -49468,7 +49473,7 @@ export const ENEMIES = {
   
   
   demon_eclipse: {
-    id: 'demon_eclipse', name: "Le Démon de l'Éclipse — le Morph", sprite: 'boss_morph',
+    id: 'demon_eclipse', name: 'Morph', sprite: 'boss_morph',
     hp: 2400, speed: 3.0, radius: 0.6,
     aggro: 30, attackRange: 0.1,
     windup: 0.5, cooldown: 1.0, damage: 20,
@@ -49679,7 +49684,7 @@ const ETAGES = {
   '2-0': [1.45, 1.4], '2-1': [1.55, 1.5], '2-2': [1.65, 1.55, 1.7], '2-s': [1.7, 1.55],
   '3-0': [2.15, 1.5], '3-1': [2.9, 2.2], '3-2': [1.95, 1.6, 1.5],                                   
   '4-0': [2.5, 1.6], '4-1': [2.7, 1.7], '4-2': [2.9, 1.8, 1.7],
-  '5-0': [3.8, 1.8], '5-1': [4.2, 1.9], '5-2': [4.6, 2], '5-3': [4.6, 2, 1.8], '5-s': [1.3, 1.15],   
+  '5-0': [3.8, 1.8], '5-1': [4.2, 1.9], '5-2': [4.6, 2, 1.8], '5-s': [1.3, 1.15],   
   '6-0': [4.6, 2], '6-1': [3.6, 2], '6-2': [3, 2.1, 2.1],
 };
 const cle = (run) => `${run?.level ?? 0}-${run?.secret ? (typeof run.secret === 'string' ? run.secret : 's') : run?.floor ?? 0}`;
@@ -51040,7 +51045,7 @@ export const PISTES = {
   graine_druide: 'Étage 3-3. Le Druide des Gorges la tient au creux de sa main.', scarabee_gres: 'Étage 3-2, dans le désert aux arches. Aide le gros scarabée à pousser sa boule jusqu\'à son terrier.', idole_devoreur: 'Un temple dort sous les sables du 3-2. Attrape un ver au lasso, et mène-le dans le grand entonnoir.', triskele: 'Étage 3-3, dans la maison du druide, derrière la grande porte.',
   bec_kraken: 'Étage 4-3. Il faut le prendre au Kraken lui-même.', conque_large: 'Dans un trésor de la Mer des Embruns. C\'est rare : plus tu fouilles profond, mieux c\'est.', trident_abysses: 'Dans un trésor de la Mer des Embruns. C\'est rare : plus tu fouilles profond, mieux c\'est.', perle_leviathan: 'Dans un trésor de la Mer des Embruns. C\'est rare : plus tu fouilles profond, mieux c\'est.', bulle_vivante: 'Étage 4-1, dans les salines. Lève trois vannes pour rendre l\'eau au bénitier.',
   doigt_souverain: 'Étage 5-3. Au doigt de Zeus. Il ne te le donnera pas.', ambre_jumeau: 'Étage 5-2, dans la salle de bal. Charge les deux danseuses de marbre en contraire.', laurier_arene: 'Étage 5-3, au mur de l\'arène. Un gladiateur la portera : bats-le.', nuee_captive: 'Étage 5-1, au fond de la volière d\'or. Détache-la, puis attrape-la trois fois.', fer_orage: 'Étage 5-1, dans le verger. Monte sur le poulain, et tiens bon trois ruades.',
-  orbe_azur: 'Au bout du niveau 6, chez le Démon de l\'Éclipse. Balthazar le magicien la réclame aussi.', ombre_decousue: 'Étage 6-2, à l\'observatoire. Ton ombre va te quitter : recouds-la trois fois.', cle_char: 'Le trou de ver du 6-1 mène aux tranchées. La clé est au dépôt d\'armes, une fois ses gardes tombés.', musette_sapeur: 'Le trou de ver du 6-1 mène aux tranchées. Ramène le sapeur blessé au poste de secours.', collier_noir: 'Étage 6-1, dans le Jardin de la lune. Approche le chat accroupi, trois fois, sans te presser.',
+  orbe_azur: 'Au bout du niveau 6, sur ce que le rite appelle. Balthazar le magicien la réclame aussi.', ombre_decousue: 'Étage 6-2, à l\'observatoire. Ton ombre va te quitter : recouds-la trois fois.', cle_char: 'Le trou de ver du 6-1 mène aux tranchées. La clé est au dépôt d\'armes, une fois ses gardes tombés.', musette_sapeur: 'Le trou de ver du 6-1 mène aux tranchées. Ramène le sapeur blessé au poste de secours.', collier_noir: 'Étage 6-1, dans le Jardin de la lune. Approche le chat accroupi, trois fois, sans te presser.',
   orbe_ecarlate: 'Au bout du niveau 7, chez le Démiurge. Balthazar le magicien la réclame aussi.', gyroscope: 'Étage 7-1, dans le laboratoire du vaisseau. Bloque les trois anneaux quand ils passent d\'aplomb.', anneaux_jumeaux: 'Étage 7-2, sur la première planète. Un anneau planté en terre mène en haut d\'une aiguille : entres-y en courant.', planetaire: 'Étage 7-2, sur la planète Les Ténèbres. Remets chaque bille dans la coupe de sa planète.', cocon_aube: 'Étage 7-1, dans la soute. Mène la phalène de lampe en lampe jusqu\'à son cocon.',
 };
 export const prixPiste = (n) => 60 + 40 * n;                                           
@@ -51060,7 +51065,7 @@ import { HOUSES } from './home.js';
 import { ARTEFACTS_NIVEAU } from './artifacts.js';
 
 const PRENOM = 'Hippolyte', CABINET = 'Devant son cabinet, à gauche de la cathédrale', TOUR = 'Au pied de sa tour penchée, au nord-ouest', BASSIN = 'Au bord du bassin, à l\'ouest', MAIRIE = 'À l\'hôtel de ville, sous le beffroi';
-const BUT = ['la sortie du 1-3', 'le Dragon des Cendres', 'le Druide des Gorges', 'le Kraken', 'l\'arène du 5-3', 'le Démon de l\'Éclipse', 'le Démiurge']; 
+const BUT = ['la sortie du 1-3', 'le Dragon des Cendres', 'le Druide des Gorges', 'le Kraken', 'l\'arène du 5-3', 'Morph, Mage et Lame', 'le Démiurge']; 
 
 export const QUETES = [
   { id: 'crypte', nom: 'Sevenfall', qui: 'Toi', look: 'knight_m', ou: 'Le portail, au centre de la ville', gain: [{ i: 'carte', t: 'Le fin mot de l\'histoire' }],
@@ -51191,7 +51196,7 @@ export const ETAGES = {
   '2-0': { p: 250 }, '2-1': { p: 270 }, '2-2': { p: 220, boss: 140 },
   '3-0': { p: 225 }, '3-1': { p: 260 }, '3-2': { p: 210, boss: 130 },
   '4-0': { p: 300 }, '4-1': { p: 250 }, '4-2': { sans: ['vitesse', 'discretion'] }, 
-  '5-0': { p: 210 }, '5-1': { p: 180 }, '5-2': { p: 320 }, '5-3': { p: 0, boss: 170 },
+  '5-0': { p: 210 }, '5-1': { p: 180 }, '5-2': { p: 320, boss: 170 },
   '6-0': null, '6-1': { p: 600, n: 200 }, '6-2': { p: 0, boss: 330 }, 
 };
 export const ETAGE = { p: 230 }; 
@@ -51341,7 +51346,7 @@ export const BOOKS = {
   '5-0': { title: 'Les Heures sans Soleil', cover: 3, desc: "Un cadran, des ombres, et la peur que le jour ne revienne pas." },
   '5-1': { title: "Psaumes de l'Éclipse", cover: 5, desc: 'À chanter le visage tourné vers le disque noir.' },
   '5-2': { title: 'Le Rite du Soleil noir', cover: 3, desc: "Les gestes sont décrits. Le prix, lui, est barré." },
-  '5-3': { title: 'Atlas des Confins', cover: 1, desc: 'Des îles qui flottent, tracées par quelqu\'un qui n\'en est pas revenu.' },
+  '5-3': {   title: 'Atlas des Confins', cover: 1, desc: 'Des îles qui flottent, tracées par quelqu\'un qui n\'en est pas revenu.' },
   '6-0': { title: 'Manuel de Bord du Vaisseau de Lumière', cover: 1, desc: 'Tuyaux, sas, consignes. La page des pannes est la plus usée.' },
   '6-1': { title: 'Sept Mondes, carnet de relevés', cover: 2, desc: 'Sols, airs, bêtes. Sept chapitres, un par planète.' },
   '6-2': { title: 'La Dernière Page', cover: 5, desc: 'Un livre entier pour une seule phrase, tout à la fin.' },
@@ -52322,7 +52327,7 @@ export const SUCCES = [
   { id: 'boss_druide', g: 'boss', t: 'Retour à la terre', i: 'ramure', ...boss(2, 2, 'le Druide des Gorges') },
   { id: 'boss_kraken', g: 'boss', t: 'La mer se calme', i: 'tentacule', ...boss(3, 2, 'le Kraken') },
   { id: 'boss_zeus', g: 'boss', t: 'Le ciel se tait', d: 'Vaincs Zeus.', i: 'foudre', rang: 1, cache: (W) => !W.T.deicide, indice: 'Un boss du niveau 5.', etat: (W) => W.T.deicide > 0 }, 
-  { id: 'boss_eclipse', g: 'boss', t: 'Le jour revient', i: 'eclipse', rang: 1, ...boss(5, dernier, 'le Démon de l\'Éclipse') },
+  { id: 'boss_eclipse', g: 'boss', t: 'Le jour revient', i: 'eclipse', rang: 1, ...boss(5, dernier, 'Morph, Mage et Lame') },
   { id: 'boss_demiurge', g: 'boss', t: 'Plus personne au-dessus', i: 'oeilDivin', rang: 2, ...boss(6, septieme, 'le Démiurge'), etat: (W) => W.C[6] > 0 || W.T.demiurge > 0 },
 
   
@@ -56215,6 +56220,164 @@ export function oteDos(p) { if (p.dos) { p.game.scene.remove(p.dos); p.dos = nul
 
 
 
+import * as THREE from 'three';
+import { Sort, vec, rnd, ph, ease, gy } from './outils.js';
+import { ONDE, FISSURE } from './mue.js';
+import { matiere as murs } from './murs.js';
+
+const TAU = Math.PI * 2, N = 14, PAS = 1 / 12, V = vec(), W1 = vec(), W2 = vec(), A1 = vec(), A2 = vec(), QR = new THREE.Quaternion(), AZ = vec(0, 0, 1), TM = new THREE.Matrix4(), lerp = THREE.MathUtils.lerp;
+const ec = (a) => Math.atan2(Math.sin(a), Math.cos(a)), SEC = (k) => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3), LOURD = (k) => Math.pow(Math.min(1, Math.max(0, k)), 3);
+
+const T = { fele: 0.95, main1: 2.35, main2: 3.15, force: 3.95, dechire: 4.75, tete: 5.05, bond: 6.05, sol: 6.5, brise: 6.95, boit: 7.55, ames: 7.8, fin: 10.9 };
+const A_COUPS = [[T.fele, 0.34, 1.1], [1.35, 0.5, 1.7], [1.72, 0.72, 2.3], [2.05, 0.9, 2.9], [T.main1 + 0.1, 0.98, 3.1], [T.main2 + 0.1, 1.06, 3.5], [T.force + 0.25, 1.14, 3.9], [T.force + 0.55, 1.2, 4.2]]; 
+
+const VUES = [[0.95, [-2.9, 3.2, 13], [0, 3.1, 0], 40], [2.3, [-1.6, 3.2, 10.2], [0, 3.3, 0], 38], [4.7, [0.6, 3.2, 7.4], [0, 3.3, 0], 38], [5.0, [0.2, 3.1, 9.6], [0, 3.1, 0.2], 40, SEC], [6.0, [0.7, 2.7, 7.6], [0, 3.0, 0.8], 38], [6.5, [-3.4, 2.5, 13], [0, 1.9, 1.2], 40, SEC], [7.4, [-2.4, 3.4, 13.6], [0, 2.1, 1.0], 40], [8.3, [0, 9.4, 18.6], [0, 1.5, 0.2], 44], [9.9, [0, 8.6, 17.6], [0, 1.6, 0.4], 43], [10.55, [-0.8, 3.0, 9.4], [0, 1.9, 1.7], 38, SEC], [T.fin, [-0.7, 2.9, 8.8], [0, 1.9, 1.7], 38]];
+
+
+const BORD = 'float d = 99.0; bool dans = false; for (int i = 0; i < 14; i++) { vec2 a = uPt[i], b = uPt[(i + 1) % 14], e = b - a, w = P.xy - a; d = min(d, length(w - e * clamp(dot(w, e) / max(dot(e, e), 0.00001), 0.0, 1.0))); if ((a.y > P.y) != (b.y > P.y) && P.x < (b.x - a.x) * (P.y - a.y) / (b.y - a.y) + a.x) dans = !dans; }';
+
+const VIDE = `${BORD}
+  if (dans) { vec3 R = normalize(W - cameraPosition); vec2 k = R.xy / max(0.2, -R.z); float b = 1.0 - clamp(d / 0.55, 0.0, 1.0), n = nz(vec3(P.xy * 0.9 + k * 2.4, T * 0.22)); v = 0.1 + 0.9 * n * n;
+    float s1 = fil(vec3((P.xy + k * 1.8) * 0.8, T * 0.13)), s2 = fil(vec3((P.xy + k * 3.6) * 0.62 + 9.0, T * 0.09)); if (s1 > 0.93) v = 1.5 + 9.0 * (s1 - 0.93); else if (s2 > 0.94) v = 1.35;
+    for (int l = 0; l < 3; l++) { float h = 1.2 + 2.3 * float(l); vec2 q = (P.xy + k * h) * (3.4 + 1.3 * float(l)), c = floor(q), o = fract(q) - 0.5; float z = hs(vec3(c, float(l) + 3.0)); if (z > 0.94 && max(abs(o.x), abs(o.y)) < 0.10 + 0.14 * step(0.985, z)) v = 3.0 + 3.5 * abs(sin(z * 91.0 + T * 1.7)); }
+    v += 3.4 * b * b * b * (0.45 + 0.9 * nz(vec3(P.xy * 4.5, T * 1.3))); if (d < 0.035) v = 7.5; else if (d < 0.085) v = 5.4; else if (d < 0.13) v = max(v, 3.4); }`;
+
+const FELURES = `float dent(float s, float g) { float m = s * 2.3 + g * 7.0, f = floor(m); return (mix(hs(vec3(f, g, 2.0)), hs(vec3(f + 1.0, g, 2.0)), fract(m)) - 0.5) * 0.62 * min(1.0, s * 2.2); }`;
+const AUTOUR = `${BORD}
+  if (!dans && uF > 0.0) { for (int i = 0; i < 14; i += 2) { vec2 a = uPt[i]; float g = float(i) + 1.0, la = length(a), L = uF * (0.45 + 0.75 * hs(vec3(g, 3.0, 1.0))); vec2 u = a / max(la, 0.001); float s = dot(P.xy, u) - la, c = u.x * P.y - u.y * P.x; if (s < -0.04 || s > L) continue; float k = s / L, w = 0.050 * (1.0 - k) + 0.009, x = abs(c - dent(s, g)); if (x < w) v = max(v, 7.4 - 4.4 * k); else if (x < w * 2.6 && k < 0.6) v = max(v, 2.6 - 3.0 * k);
+      for (int j = 0; j < 2; j++) { float s0 = L * (0.22 + 0.30 * float(j) + 0.1 * hs(vec3(g, float(j), 5.0))), q = s - s0, M = L * (0.42 - 0.12 * float(j)), sg = j == 0 ? 1.0 : -1.0; if (hs(vec3(g, 8.0, 1.0)) > 0.5) sg = -sg; if (q < 0.0 || q > M) continue; float y = abs(c - dent(s0, g) - sg * q * 0.85 - dent(q, g + 20.0 + float(j))), z = 0.034 * (1.0 - q / M) + 0.007; if (y < z) v = max(v, 6.2 - 3.6 * q / M - 1.5 * k); } }
+    float pres = 1.0 - d / (0.34 * uF + 0.01); if (pres > 0.0) { float f = fente(P.xy * 1.55 + 4.0); if (f < 0.045 * pres + 0.006) v = max(v, 1.6 + 4.6 * pres); } }
+  if (uPerd > 0.0 && v >= 0.0) { v -= 3.0 * uPerd; if (v < 0.3 || nz(vec3(P.xy * 2.0, 6.0)) * 0.6 + B * 0.4 < uPerd) v = -1.0; }`;
+
+const AME = { u: { tA: { value: null }, uE: { value: 0 }, uK: { value: 0 } }, v: 'float h = 0.5 - p.y; p.x *= 1.0 - 0.55 * uE * (0.35 + h); p.x += sin(h * 7.0 - uT * 9.0) * 0.07 * h * (1.0 + 2.0 * uE);', f: 'vec4 a = texture2D(tA, U); if (a.a > 0.5) { float l = dot(a.rgb, vec3(0.3, 0.6, 0.1)), h = 1.0 - U.y; v = 3.6 + 4.6 * sqrt(l) + 1.2 * (1.0 - h); if (nz(vec3(U * vec2(9.0, 7.0) + vec2(0.0, T * 3.0), 2.0)) < h * (0.35 + 0.5 * uE) - 0.12 || B > uK * 1.3) v = -1.0; }' };
+
+const fondu = (uPt) => ({ pal: 'lilas', avance: -2.1, u: { uPt }, f: VIDE }), fele = (u) => ({ pal: 'lilas', u, tete: FELURES, f: AUTOUR }), vague = () => ({ pal: 'lilas', ...ONDE, u: { uK: { value: 0 } } }), fente = () => ({ pal: 'lilas', ...FISSURE, u: { uK: { value: 0 }, uR: { value: 4.3 } } });
+const traine = () => ({ pal: 'lilas', avance: 0.6, u: { uK: { value: 0 } }, f: 'float n = nz(vec3(U.x * 5.0 - T * 7.0, U.y * 3.0, 2.0)), y = abs(U.y - 0.5) * 2.0; v = 2.4 + 4.4 * U.x + 1.6 * (n - 0.5) - 1.5 * y; if (y > 0.25 + 0.75 * n || B > uK * 1.4) v = -1.0;' }), ame = (map) => ({ pal: 'lilas', avance: 0.7, ...AME, u: { tA: { value: map }, uE: { value: 0 }, uK: { value: 0 } } });
+
+export class AvantArrivee extends Sort {
+  constructor(ai) { super(ai); const P = () => new THREE.PlaneGeometry(0.2, 0.2, 1, 2), uPt = { value: ai.A.commun.uTrouP.value }; for (const o of [fondu(uPt), fele({ uPt, uF: { value: 1 }, uPerd: { value: 0 } }), vague(), ame(this.g.rite?.necros[0]?.sprite.mat.map ?? null)]) this.forme(P(), o); this.sol(this.e.pos, 1, fente()); this.ruban(3, traine()).fini(); if (this.g.rite) this.forme(P(), murs({ uK: { value: 1 }, uY: { value: 0 } })); }
+  update() { return true; }
+}
+
+export class Arrivee extends Sort {
+  constructor(ai, rite, fini) {
+    super(ai); const g = this.g, e = this.e; this.rite = rite; this.fini = fini; this.C = rite.center.clone(); this.O = this.C.clone().setY(this.C.y + 3.3); this.c = ai.actors[0].c ?? null; this.F = ai.actors[0]; this.faits = new Set(); this.acc = 1; this.R = 0; this.fl = 0; this.sx = 1; this.sy = 1.1; this.prise = { d: 0, g: 0 }; this.ou = { d: vec(), g: vec() }; this.tire = 0;
+    this.X = ai.A.commun.uTrou.value.set(this.O.x, this.O.y, this.O.z, 0); this.P = ai.A.commun.uTrouP.value; this.pt = this.P.map((_, i) => ({ a: (i + rnd(-0.28, 0.28)) / N * TAU, q: i % 2 ? rnd(0.56, 0.74) : rnd(1.05, 1.36) }));
+    const uPt = { value: this.P }; this.u = { uPt, uF: { value: 0 }, uPerd: { value: 0 } };
+    this.vide = this.forme(new THREE.PlaneGeometry(8.4, 7.4), fondu(uPt)); this.autour = this.forme(new THREE.PlaneGeometry(13, 10), fele(this.u)); for (const m of [this.vide, this.autour]) { m.position.copy(this.O); m.visible = false; } this.autour.position.z += 0.02;
+    this.onde = this.forme(new THREE.CylinderGeometry(1, 1, 1, 96, 5, true).translate(0, 0.5, 0), vague()); this.onde.visible = false; this.at = this.C.clone(); this.at.z += 1.7; this.at.y = gy(g, this.at.x, this.at.z, this.C.y);
+    this.fis = this.sol(this.at, 4.4, fente()); this.fis.visible = false; this.fil = this.foudre('lilas'); this.lu = null; this.filT = 0;
+    this.ames = rite.necros.map((n, k) => { const r = this.ruban(18, traine()), m = this.forme(new THREE.PlaneGeometry(1, 1, 4, 8), ame(n.sprite.mat.map)); m.visible = r.mesh.visible = false; return { n, r, m, t0: T.ames + [0, 3, 1, 4, 2, 5][k] * 0.15, dur: 1.15 + 0.13 * [0, 3, 1, 4, 2, 5][k], bu: false, a: k / 6 * TAU }; });
+    e.pos.copy(this.C); if (this.c) { const c = this.c; c.lieu.copy(this.O).y -= 2.35; c.lieu.z -= 1.25; c.lacet = 0; c.pique = c.roulis = 0; c.part = 0; c.bord = 0; c.prend('tapi'); c.fige = true; c.marge0 = c.marge; c.marge = 3.2; c.prises = { d: null, g: null }; c.etat.nom = 'arrivee'; c.etat.t = 0; c.etat.marche = c.etat.course = 0; }
+    this.prepare();
+  }
+
+  
+  prepare() {
+    const g = this.g, pl = g.moi, C = this.C; g.cine = this; g.showBars(true); document.body.classList.add('cine'); g.cursor.visible = false; g.enemyShots.length = 0; clearTimeout(g.hud.msgTimer); g.hud.message.classList.add('hidden'); g.cinePress?.clear(); g.hud.setPrompt(false);
+    if (pl.alive) { pl.cancelDraw?.(); pl.rolling = false; pl.plunge = null; pl.leap = null; pl.swingT = -1; pl.vy = 0; pl.held = this; const dx = pl.pos.x - C.x, dz = pl.pos.z - C.z, r = Math.hypot(dx, dz); if (r < 5.2 || r > 11.5) { const a = r > 11.5 || r < 0.5 ? 0.9 + Math.random() * 1.3 : Math.atan2(dz, dx); pl.pos.x = C.x + Math.cos(a) * 6.6; pl.pos.z = C.z + Math.sin(a) * 6.6; } const y = g.level.groundAt(pl.pos.x, pl.pos.z); if (Number.isFinite(y)) pl.pos.y = y; } 
+    const cam = g.camera; this.c0 = { p: cam.position.clone(), l: vec(0, 0, -24).applyQuaternion(cam.quaternion).add(cam.position), f: cam.fov }; this.cp = this.c0.p.clone(); this.cl = this.c0.l.clone(); this.cf = this.c0.f; g.cineCam = (x) => this.filme(x);
+  }
+  holdPlayer(dt) { const g = this.g, pl = g.moi, s = pl.sprite; pl.vy = 0; pl.chargeBar.visible = false; if (pl.laser) pl.laser.visible = false; pl.blob.position.set(pl.pos.x, pl.pos.y + 0.04, pl.pos.z); s.play('idle'); s.flip = pl.pos.x > this.C.x; s.lean = s.spin = 0; s.update(dt, pl.pos, g.camera); pl.invuln = Math.max(pl.invuln ?? 0, 0.5); }
+  filme(cam) {
+    const t = this.t, C = this.C; let i = 0; while (i < VUES.length - 1 && t > VUES[i][0]) i++; const b = VUES[i], a = i ? VUES[i - 1] : null, k = (b[4] ?? ease.doux)(ph(t, a ? a[0] : 0, b[0]));
+    V.set(...b[1]).add(C); W1.set(...b[2]).add(C); if (a) { W2.set(...a[1]).add(C); this.cp.lerpVectors(W2, V, k); W2.set(...a[2]).add(C); this.cl.lerpVectors(W2, W1, k); this.cf = lerp(a[3], b[3], k); } else { this.cp.lerpVectors(this.c0.p, V, k); this.cl.lerpVectors(this.c0.l, W1, k); this.cf = lerp(this.c0.f, b[3], k); }
+    cam.position.copy(this.cp); cam.lookAt(this.cl); if (Math.abs(cam.fov - this.cf) > 0.01) { cam.fov = this.cf; cam.updateProjectionMatrix(); } const s = this.g.shake; if (s > 0) { cam.position.y += (Math.random() - 0.5) * s * 0.4; cam.position.x += (Math.random() - 0.5) * s * 0.2; } cam.updateMatrixWorld(); this.g.scene.fog.near = 60; this.g.scene.fog.far = 190;
+  }
+
+  
+  casse(R, f) { 
+    const B = this.B, O = this.O, g1 = this.R; this.R = R; this.fl = f; for (const p of this.pt) p.q = Math.max(0.5, Math.min(1.45, p.q * rnd(0.84, 1.18))); this.secoue(0.12 + 0.25 * R); B.eclair(0.10 + 0.08 * R, 0xc8aaf5);
+    for (let i = 0; i < 5 + R * 8; i++) { const p = this.P[Math.floor(Math.random() * N)], r = Math.random() < 0.6 ? 1 : 1 + Math.random() * 1.4; B.pierres.add('eclat', V.set(O.x + p.x * r, O.y + p.y * r, O.z + 0.05), W1.set(p.x * rnd(0.4, 1.6), rnd(0, 1.6), rnd(0.6, 2.6)), { t: rnd(0.06, 0.17), pal: Math.random() < 0.6 ? 'verre' : 'lilas', plus: 1.5, sol: this.C.y, vie: rnd(1, 1.7), g: 10, tour: 9 }); }
+    B.grains.gerbe(O, 14 + 20 * R, 4 + 3 * R, { pal: 'lilas', forme: 'trait', vie: 0.35, f: 3, taille: [1, 2] }); this.son('brise', O, { r: g1 ? rnd(0.72, 0.95) : 1.15, v: 0.7 + 0.3 * R }); this.son('fend_sol', O, { r: 1.5 - 0.5 * R, v: 0.4 + 0.3 * R });
+  }
+  contour() { 
+    const R = this.R, tr = this.t > T.force && this.t < T.dechire ? 0.02 : 0.004; this.pt.forEach((p, i) => { let x = Math.cos(p.a) * p.q * R * this.sx, y = Math.sin(p.a) * p.q * R * this.sy; for (const k of ['d', 'g']) { const w = this.prise[k]; if (!w) continue; const M = this.ou[k], mx = M.x - this.O.x, my = M.y - this.O.y, a = Math.atan2(y, x), q = w * Math.max(0, 1 - Math.abs(ec(Math.atan2(my, mx) - a)) / 0.62), r = Math.hypot(x, y), n = lerp(r, Math.hypot(mx, my) * (i % 2 ? 0.94 : 1.05), q); x *= n / (r || 1); y *= n / (r || 1); } this.P[i].set(x + rnd(-tr, tr), y + rnd(-tr, tr)); });
+    const on = R > 0.02; this.X.w = on ? 1 : 0; this.vide.visible = on; this.autour.visible = on || this.u.uPerd.value < 1 && this.fl > 0; this.u.uF.value = this.fl;
+  }
+
+  
+  paume(k, x, y, z = 0.14) { return this.ou[k].set(this.O.x + x, this.O.y + y, this.O.z + z); }
+  corps(d) {
+    const c = this.c, t = this.t, O = this.O; if (!c) return; const l = c.lieu, R = this.R * this.sx; l.copy(O); l.y -= 2.35; l.z -= 1.25; c.tremble = t > T.force && t < T.dechire ? 1.4 : 0;
+    if (t < T.dechire) { const r = 0.90 * R, f = ph(t, T.force, T.dechire); this.paume('g', r * 0.93, 0.30 + 0.10 * f); this.paume('d', -r * 0.93, 0.02 + 0.14 * f); l.z += 0.10 * ph(t, T.main1, T.main2); l.y += Math.sin(t * 2) * 0.03; }
+    else if (t < T.bond) { const k = SEC(ph(t, T.dechire, T.dechire + 0.3)), h = ease.doux(ph(t, T.tete, T.tete + 0.55)); this.paume('g', lerp(1.05, 2.05, k), lerp(0.4, 0.62, k) - 0.10 * h); this.paume('d', -lerp(1.05, 2.0, k), lerp(0.16, 0.34, k) + 0.06 * h); l.y += 0.62 * h; l.z += 0.28 * h; }
+    else if (t < T.sol) { const k = ph(t, T.bond, T.sol); l.y = lerp(O.y - 1.73, this.at.y, k * k) + Math.sin(k * Math.PI) * 0.55; l.z = lerp(O.z - 0.97, this.at.z, k); }
+    else l.copy(this.at);
+    c.prises.g = this.prise.g > 0 ? this.ou.g : null; c.prises.d = this.prise.d > 0 ? this.ou.d : null; c.etat.t = c.etat.nom === 'siphon' ? t - T.boit : t; c.etat.ph = 0; c.fige = false; c.ct = 9; c.update(d); c.fige = true;
+  }
+  
+  a(quand, nom, f) { if (this.t >= quand && !this.faits.has(nom)) { this.faits.add(nom); f(); } }
+  geste(pose, d, e) { this.c?.vers(pose, d, e); }
+
+  update(dt) {
+    const t = (this.t += dt), g = this.g, B = this.B, O = this.O, C = this.C, c = this.c; if (!this.lu) this.lu = B.lueur(O, 0xa883e8, 0, Infinity, 15); B.grave(0.5 * ph(t, 0, 0.8) * (1 - ph(t, T.fin - 0.5, T.fin)));
+    
+    if (t < T.dechire && (this.filT -= dt) <= 0) { this.filT = 0.07; for (const n of this.rite.necros) if ((t < 0.8 || n.pos.z < C.z + 2) && Math.random() < 0.35 + 0.4 * ph(t, 0, T.fele)) this.fil.arc(n.pos.clone().setY(n.pos.y + 1.15), O.clone().add(W2.set(rnd(-0.1, 0.1), rnd(-0.1, 0.1), 0)), { w: 0.035 + 0.03 * ph(t, 0, T.fele), vie: 0.13, jag: 0.10, gaine: false }); }
+    if (t < T.fele) { for (let i = 0; i < 2; i++) if (Math.random() < dt * 90) { const a = rnd(0, TAU), r = rnd(1.5, 4), q = V.set(O.x + Math.cos(a) * r, O.y + rnd(-2, 1.6), O.z + Math.sin(a) * r * 0.7); B.grains.add(q, W1.copy(O).sub(q).multiplyScalar(1.6), { pal: 'lilas', vie: 0.5, vers: O.clone(), k: 16, forme: 'trait', taille: 1, tons: [3, 5, 6, 7] }); } this.lu.I = 26 * ph(t, 0.2, T.fele); B.lentille(O, 1.1, 0.35 * ph(t, 0.3, T.fele), 0.4); }
+    this.a(0.05, 'souffle', () => { this.son('inspire', O, { r: 0.75, v: 1 }); });
+    A_COUPS.forEach(([q, R, f], i) => this.a(q, 'c' + i, () => this.casse(R, f)));
+    this.a(1.5, 'pouls', () => this.son('pouls', O, { v: 0.9, r: 0.8 }));
+    
+    this.a(T.main1 - 0.28, 'g1', () => { if (c) { c.ombre.visible = false; this.F.mesh.visible = true; c.ombre.visible = false; } this.geste('agrippe1', 0.26, SEC); this.son('grogne', O, { r: 0.72, v: 0.8 }); });
+    this.a(T.main1 - 0.16, 'p1', () => { this.prise.g = 0.01; }); this.a(T.main1 + 0.1, 'p1b', () => { this.prise.g = 1; this.poigne('g'); });
+    this.a(T.main2 - 0.22, 'g2', () => this.geste('agrippe2', 0.28, SEC)); this.a(T.main2 - 0.12, 'p2', () => { this.prise.d = 0.01; }); this.a(T.main2 + 0.1, 'p2b', () => { this.prise.d = 1; this.poigne('d'); });
+    this.a(T.main2 + 0.3, 'yeux', () => this.son('oeil', O, { v: 0.8, r: 0.9 }));
+    this.a(T.force, 'force', () => { this.geste('force', 0.5); this.son('rale', O, { r: 0.8, v: 1 }); this.son('tour', O, { r: 0.7, v: 0.5 }); });
+    
+    this.a(T.dechire, 'dechire', () => { this.geste('dechire', 0.2, SEC); this.casse(1.3, 5.2); this.son('explose_gros', O, { v: 1.1, r: 0.85 }); this.son('eclate_noir', O, { v: 1, r: 0.8 }); this.secoue(0.9); B.eclair(0.45, 0xd8c4ff); B.pierres.gerbe('eclat', O, 26, 10, { sol: C.y, vie: 1.6, pal: 'verre', plus: 1.5, t: [0.10, 0.34], g: 11 }); B.pierres.gerbe('eclat', O, 14, 8, { sol: C.y, vie: 1.5, pal: 'roche', t: [0.14, 0.4], g: 11 }); B.grains.gerbe(O, 90, 12, { pal: 'lilas', forme: 'trait', vie: 0.5, f: 2.5, taille: [1, 2] }); });
+    if (t > T.dechire && t < T.brise) { const k = SEC(ph(t, T.dechire, T.dechire + 0.32)); this.R = lerp(1.2, 2.0, k); this.sx = 1 + 0.06 * k; this.sy = lerp(1.1, 1.06, k); this.fl = lerp(4.4, 5.6, k); }
+    this.a(T.tete, 'tete', () => this.geste('penche', 0.55)); this.a(T.tete + 0.35, 'cri', () => { this.son('rugit', O, { r: 0.8, v: 1 }); this.secoue(0.35); });
+    
+    this.a(T.bond, 'bond', () => { this.prise.d = this.prise.g = 0; this.geste('bondit', 0.16, SEC); this.son('surgit', O, { v: 1, r: 0.9 }); });
+    this.a(T.sol, 'sol', () => { if (c) { c.ombre.visible = true; this.X.w = 0; } this.geste('atterrit', 0.08, SEC); this.son('d_pas', this.at, { v: 1.3, r: 0.7 }); this.son('fend_sol', this.at, { v: 1.1, r: 0.8 }); this.secoue(0.8); this.onde.position.copy(this.at); this.fis.visible = true; B.pierres.gerbe('dalle', V.copy(this.at).setY(this.at.y + 0.1), 12, 6, { sol: this.at.y, vie: 1.2, t: [0.2, 0.44] }); B.grains.gerbe(V.copy(this.at).setY(this.at.y + 0.15), 70, 7, { pal: 'roche', plat: true, vie: 0.9, f: 3, taille: [2, 3], tons: [5, 4, 3, 2] }); g.bossAwake = true; });
+    if (t > T.sol) { const u = t - T.sol, k = ph(u, 0, 0.7), r = 1 + 6 * ease.out(k); this.onde.visible = k < 1; this.onde.scale.set(r, 1.8 * (1 - 0.6 * k), r); this.onde.u.uK.value = k; this.fis.u.uK.value = ph(u, 0.9, 3.6); this.X.w = 0; }
+    
+    this.a(T.brise, 'brise', () => { this.son('brise', O, { r: 0.7, v: 1.1 }); this.son('explose', O, { r: 1.1, v: 0.6 }); for (let i = 0; i < 40; i++) { const p = this.P[i % N], r = Math.random(); B.pierres.add('eclat', V.set(O.x + p.x * r, O.y + p.y * r, O.z), W1.set(p.x * rnd(-0.6, 1), rnd(-1, 2.4), rnd(-2, 1.6)), { t: rnd(0.12, 0.42), pal: i % 3 ? 'roche' : 'verre', plus: i % 3 ? 0 : 1, sol: C.y, vie: rnd(1, 1.8), g: 12, tour: 7 }); } this.perd = t; });
+    if (this.perd) { const k = ph(t, this.perd, this.perd + 0.22); this.R = 2 * (1 - ease.in(k)); this.u.uPerd.value = ph(t, this.perd, this.perd + 0.5); this.fl = 5.6; if (k >= 1) this.R = 0; }
+    this.contour(); if (t > T.sol) this.X.w = 0;
+    
+    this.a(T.boit - 0.3, 'ramasse', () => this.geste('siphon0', 0.3)); this.a(T.boit, 'ouvre', () => { if (c) c.etat.nom = 'siphon'; this.geste('siphon1', 0.24, SEC); this.son('inspire', this.at, { r: 0.6, v: 1.2 }); this.son('esprit', this.at, { r: 0.7, v: 0.9 }); });
+    this.boit(dt); this.a(T.fin - 0.75, 'ferme', () => { if (c) c.etat.nom = 'repos'; this.geste('siphon2', 0.22, LOURD); }); this.a(T.fin - 0.42, 'repu', () => { this.geste('seek1', 0.18, SEC); this.son('rugit', this.at, { r: 0.68, v: 1.15 }); this.secoue(0.5); B.eclair(0.14, 0xa883e8); const p = this.coeur(); B.grains.gerbe(p, 60, 8, { pal: 'lilas', forme: 'trait', vie: 0.5, f: 2, taille: [1, 2] }); this.onde2 = t; });
+    if (this.onde2) { const k = ph(t, this.onde2, this.onde2 + 0.5), r = 0.8 + 5 * ease.out(k); this.onde.visible = k < 1; this.onde.scale.set(r, 1.5 * (1 - 0.6 * k), r); this.onde.u.uK.value = k; }
+    if ((this.acc += dt) >= PAS) { this.corps(Math.min(this.acc, 0.2)); this.acc = this.acc > PAS * 2 ? 0 : this.acc % PAS; }
+    if (this.R > 0.02) { B.lentille(O, this.R * 1.5 + 0.7, 0.22 + 0.05 * Math.sin(t * 9), 0.12); this.lu.I = 30 + 34 * this.R + 8 * Math.sin(t * 23); if (Math.random() < dt * 30 * this.R) { const p = this.P[Math.floor(Math.random() * N)]; B.grains.add(V.set(O.x + p.x, O.y + p.y, O.z + 0.1), W1.set(p.x * 0.5, rnd(0.2, 1.2), rnd(0.3, 1.5)), { pal: 'lilas', vie: rnd(0.4, 0.9), taille: Math.random() < 0.3 ? 2 : 1, f: 1, tons: [6, 5, 3, 2] }); } }
+    else if (t > T.brise) { this.lu.p.copy(this.at).setY(this.at.y + 1.6); this.lu.I = lerp(this.lu.I, t > T.boit ? 46 : 0, Math.min(1, dt * 6)); }
+    if (t >= T.fin) { this.fin(); return false; } return true;
+  }
+  poigne(k) { const p = this.ou[k], B = this.B; this.son('griffe', p, { v: 1, r: 0.75 }); this.son('brise', p, { v: 0.6, r: 1.2 }); this.secoue(0.3); B.pierres.gerbe('eclat', p, 7, 3.4, { sol: this.C.y, vie: 1.2, pal: 'verre', plus: 1.5, t: [0.06, 0.16], g: 10 }); B.grains.gerbe(p, 20, 4, { pal: 'lilas', forme: 'trait', vie: 0.3, f: 2 }); }
+  coeur() { const c = this.c; return c ? c.monde('coeur', vec()) : this.at.clone().setY(this.at.y + 1.5); }
+
+  
+  boit(dt) {
+    const t = this.t, B = this.B, cam = this.g.camera; if (t < T.boit) return; const H = this.coeur(); if (t < T.fin - 0.7) { B.lentille(H, 1.5, 0.4 * ph(t, T.boit, T.boit + 0.4), 0.5); }
+    for (const q of this.ames) {
+      const n = q.n, u = ph(t, q.t0, q.t0 + q.dur), m = q.m, s = n.sprite; if (t < q.t0 || q.bu) continue; if (!q.part) { q.part = true; n.vide = 0; q.h = s.mesh.scale.y; q.l = s.mesh.scale.x; m.u.tA.value = s.mat.map; this.son('esprit', n.pos, { r: rnd(1.1, 1.35), v: 0.55, loin: 30 }); }
+      
+      const P0 = A1.copy(n.pos).setY(n.pos.y + q.h * 0.5), sort = ease.doux(ph(u, 0, 0.34)), va = LOURD(ph(u, 0.28, 1)), cote = (q.a % Math.PI) > 1.6 ? 1 : -1, ou = (k, o) => { const e = LOURD(k), dx = H.x - P0.x, dz = H.z - P0.z; return o.set(P0.x + dx * e - dz * 0.20 * cote * Math.sin(e * Math.PI), lerp(P0.y + 1.15 * sort, H.y, e) + 0.9 * Math.sin(e * Math.PI), P0.z + dz * e + dx * 0.20 * cote * Math.sin(e * Math.PI)); };
+      const kk = ph(u, 0.28, 1); ou(kk, V); ou(Math.min(1, kk + 0.03), W1); m.visible = true; m.position.copy(V); m.u.uK.value = ph(u, 0, 0.2); m.u.uE.value = ph(u, 0.3, 0.85); QR.copy(cam.quaternion).invert(); W2.copy(W1).sub(V).applyQuaternion(QR); const inc = W2.length() > 0.002 ? Math.atan2(W2.y, W2.x) - Math.PI / 2 : 0; q.inc = lerp(q.inc ?? 0, ec(inc), Math.min(1, dt * 7) * ph(u, 0.3, 0.5)); m.quaternion.copy(cam.quaternion).multiply(QR.setFromAxisAngle(AZ, q.inc)); const fin = 1 - 0.72 * ph(u, 0.62, 1); m.scale.set(q.l * (1 - 0.35 * va) * fin, q.h * (1 + 1.1 * ph(u, 0.4, 0.85)) * fin, 1);
+      q.r.mesh.visible = u > 0.05; q.r.mesh.material.uniforms.uK.value = ph(u, 0.05, 0.25); A2.set(1, 0, 0).applyQuaternion(cam.quaternion); W2.set(0, 1, 0).applyQuaternion(cam.quaternion); for (let i = 0; i < 18; i++) { const k = i / 17; ou(kk * k, V); if (k < 0.15) V.lerp(P0, 1 - k / 0.15); const w = (0.03 + 0.20 * k) * (1 - 0.6 * ph(u, 0.8, 1)), a = q.inc + Math.sin(k * 9 - t * 8 + q.a) * 0.25, ca = Math.cos(a) * w, sa = Math.sin(a) * w; q.r.pose(i, W1.copy(V).addScaledVector(A2, -ca).addScaledVector(W2, -sa), P0B.copy(V).addScaledVector(A2, ca).addScaledVector(W2, sa)); } q.r.fini();
+      if (Math.random() < dt * 40) B.grains.add(m.position, V.set(rnd(-0.6, 0.6), rnd(-0.3, 0.8), rnd(-0.6, 0.6)), { pal: 'lilas', vie: 0.6, taille: 1, vers: H, k: 9, tons: [7, 6, 5, 3] });
+      if (u >= 1) { q.bu = true; m.visible = q.r.mesh.visible = false; this.son('pouls', H, { r: 1.15, v: 1 }); this.secoue(0.22); B.grains.gerbe(H, 22, 4, { pal: 'lilas', forme: 'trait', vie: 0.35, f: 3, taille: [1, 2] }); B.eclair(0.05, 0xa883e8); this.gorge = t; }
+    }
+    if (this.c) { const k = this.gorge ? 1 - ph(t, this.gorge, this.gorge + 0.26) : 0; this.c.teinte.setRGB(0.55, 0.32, 1.2); this.c.teinteK = 0.42 * k * k; } 
+  }
+
+  
+  fin() {
+    if (this.fini_) return; this.fini_ = true; const g = this.g, pl = g.moi, c = this.c; this.X.w = 0; if (c) { c.fige = false; c.prises = null; c.marge = c.marge0; c.tremble = 0; c.flash = c.teinteK = 0; c.etat.nom = 'repos'; c.etat.t = 0; c.lieu.copy(this.at); c.vers('repos', 0.4); } this.F.anim = ''; this.F.la = false; if (this.t < T.fin) c?.prend('repos');
+    g.cine = null; g.showBars(false); document.body.classList.remove('cine'); g.cursor.visible = true; g.input.releaseAll(); g.cinePress?.clear(); if (pl.held === this) pl.held = null; if (pl.alive) { pl.group.visible = true; pl.vy = 0; pl.invuln = Math.max(pl.invuln ?? 0, 1.4); } this.B.grave(0); this.B.lentille(this.O, 0, 0);
+    const P = this.cp.clone(), L = this.cl.clone(), f = this.cf; let k0 = 0; g.cineCam = (cam, dt) => { k0 += dt / 0.8; const k = ease.doux(Math.min(1, k0)); if (k0 >= 1) { g.cineCam = null; cam.fov = this.c0.f; cam.updateProjectionMatrix(); g.applyPixelScale(); return; } const p = cam.position.clone(), q = cam.quaternion.clone(); TM.lookAt(P, L, cam.up); QR.setFromRotationMatrix(TM); cam.position.lerpVectors(P, p, k); cam.quaternion.slerpQuaternions(QR, q, k); cam.fov = lerp(f, this.c0.f, k); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+    this.fini(this.at);
+  }
+  dispose() { if (this.lu) this.lu.mort = true; super.dispose(); }
+}
+const P0B = vec();
+
+
+
+
+
 import { corps } from '../blocs.js';
 import { lire } from '../zeusRig.js';
 
@@ -56661,6 +56824,15 @@ const POSES = {
   oeil2: { tronc: [-5, 0, 0], buste: [-13, -10, -4], tete: [-18, 8, 4], pointe: [-8, 0, 0], 'e:tronc': [-0.08, 0.5, -0.08], 'e:buste': [0.06, 0.22, 0.04], 'M:d': [-32, 146, 18], 'F:d': [0.05, 0.95, 0.25], 'N:d': [-0.35, 0.2, -0.9], 'K:d': [-1, 0, -0.35], 'G:d': [-28, -12, -24], 'M:g': [78, 56, 24], 'F:g': [0.7, 0.1, 0.65], 'N:g': [0.2, -0.95, -0.1], 'G:g': [-18, -4, -14], 'o:ouvre': [1.3, 0, 0], 'e:coeur': [0.75, 0.75, 0.4], 'd:coeur': [0, 3, 6], 'e:lames': [0.34, 0.1, 0.34], 't:ouvre': [34, 16, 6], 't:bout': [18, 12, 0], 't:long': [0.38, 0, 0], 'p:long': [0.1, 0.05, 0], 'p:leve': [2, 38, 0], 'e:yeux': [0.24, 0.24, 0.1] },
   oeil3: { pos: [0, -2, 2], tronc: [13, 4, 0], buste: [22, 12, 2], tete: [12, -8, -2], 'e:tronc': [0.12, -0.12, 0.12], 'M:d': [-24, 58, 48], 'F:d': [0.5, 0.1, 0.8], 'N:d': [-0.6, 0.7, 0.2], 'K:d': [-1, 0.5, 0], 'G:d': [66, 78, 46], 'M:g': [58, 30, 10], 'F:g': [0.4, -0.7, 0.5], 'G:g': [20, 20, 0], 'o:ouvre': [-1.1, 0, 0], 'e:coeur': [-0.4, -0.4, -0.2], 'e:lames': [0.5, 0, 0.5], 't:ouvre': [-20, 24, 18], 't:bout': [-20, 20, 0], 'e:yeux': [0.1, -0.85, 0], 'p:long': [0.08, 0, 0] },
   
+  tapi: { tronc: [6, 0, 0], buste: [12, 0, 0], tete: [12, 0, 0], 'M:2': [10, 74, 20], 'F:2': [-0.3, 0.9, 0.3], 'N:2': [0.3, 0, 0.95], 'G:2': [40, 50, 20], 'o:ouvre': [-1, 0, 0], 'e:yeux': [0, -0.94, 0], 't:ouvre': [-30, -10, 0] },
+  agrippe1: { tronc: [4, 4, 0], buste: [6, 6, -3], tete: [14, -8, 4], 'M:d': [-34, 30, -6], 'F:d': [0, -1, 0.2], 'G:d': [20, 24, 10], 'F:g': [0.72, 0.62, 0.3], 'N:g': [-0.1, 0.12, 1], 'K:g': [0.9, -0.7, -0.1], 'G:g': [34, 46, 20], 'e:main_g': [0.42, 0.42, 0.42], 'e:griffes_g': [0.35, 0.9, 0.5], 'o:ouvre': [-1, 0, 0], 'e:yeux': [0, -0.94, 0], 't:ouvre': [-30, -10, 0] },
+  agrippe2: { tronc: [2, 0, 0], buste: [4, 0, 0], tete: [6, 0, 3], 'F:2': [0.8, 0.45, 0.3], 'N:2': [-0.1, 0.12, 1], 'K:2': [0.9, -0.6, -0.1], 'G:2': [34, 46, 20], 'e:main': [0.42, 0.42, 0.42], 'e:main_g': [0.42, 0.42, 0.42], 'e:griffes_d': [0.35, 0.9, 0.5], 'e:griffes_g': [0.35, 0.9, 0.5], 'o:ouvre': [-1, 0, 0], 'e:yeux': [0.2, 0.2, 0.1], 't:ouvre': [-30, -10, 0] },
+  force: { tronc: [8, 0, 0], buste: [16, 0, 0], tete: [20, 0, -4], 'F:2': [0.85, 0.3, 0.3], 'N:2': [-0.1, 0.12, 1], 'K:2': [1, 0.3, 0], 'G:2': [44, 58, 26], 'e:main': [0.42, 0.42, 0.42], 'e:main_g': [0.42, 0.42, 0.42], 'e:griffes_d': [0.35, 0.9, 0.5], 'e:griffes_g': [0.35, 0.9, 0.5], 'e:buste': [0.1, 0, 0.1], 'o:ouvre': [-1, 0, 0], 'e:yeux': [0.1, -0.35, 0.1], 't:ouvre': [-34, -10, 0] },
+  dechire: { tronc: [-6, 0, 0], buste: [-16, 0, 0], tete: [-10, 0, 0], 'F:2': [0.9, 0.35, 0.3], 'N:2': [-0.1, 0.12, 1], 'K:2': [0.3, -1, 0], 'G:2': [30, 40, 20], 'e:main': [0.42, 0.42, 0.42], 'e:main_g': [0.42, 0.42, 0.42], 'o:ouvre': [0.9, 0, 0], 'e:coeur': [0.4, 0.4, 0.3], 'e:yeux': [0.35, 0.35, 0.1], 'e:lames': [0.4, 0.1, 0.4], 't:ouvre': [24, 6, 0] },
+  penche: { tronc: [34, 0, 0], buste: [22, 0, 0], tete: [-44, 0, 5], pointe: [-12, 0, 0], 'F:2': [0.7, 0.5, 0.5], 'N:2': [-0.1, 0.12, 1], 'K:2': [0.9, 0.5, -0.4], 'G:2': [40, 52, 22], 'e:main': [0.42, 0.42, 0.42], 'e:main_g': [0.42, 0.42, 0.42], 'o:ouvre': [-0.4, 0, 0], 'e:yeux': [0.3, 0.3, 0.1], 'e:lames': [0.3, 0.1, 0.3], 't:ouvre': [10, 10, 0] },
+  bondit: { tronc: [30, 0, 0], buste: [18, 0, 0], tete: [-34, 0, 0], 'M:2': [66, 58, -26], 'F:2': [0.6, -0.2, -0.75], 'N:2': [0.3, 0.9, 0.2], 'K:2': [0.5, 0.6, -0.5], 'G:2': [-18, -6, -12], 'e:main': [0.2, 0.2, 0.2], 'e:main_g': [0.2, 0.2, 0.2], 'p:fuit': [0.7, 0, 0], 'p:long': [-0.1, 0.1, 0], 'e:yeux': [0.2, 0.2, 0.1], 't:ouvre': [-60, -16, -10], 't:long': [0.25, 0, 0] },
+  atterrit: { pos: [0, -3, 2], tronc: [22, 0, 0], buste: [20, 0, 0], tete: [-20, 0, 0], 'e:tronc': [0.16, -0.24, 0.16], 'M:2': [46, 12, 46], 'F:2': [0.2, -0.35, 0.9], 'N:2': [0, 1, 0.3], 'K:2': [1, 0.5, -0.3], 'G:2': [-16, 10, -10], 'o:ouvre': [-0.8, 0, 0], 'p:long': [0.16, 0.1, 0], 'e:yeux': [0.2, 0.2, 0.1], 't:ouvre': [30, 0, 0] },
+  
   mort0: { tronc: [-14, 0, 6], buste: [-24, 10, 6], tete: [-24, -10, -8], 'e:tronc': [0, 0.2, 0], 'M:2': [72, 96, 14], 'F:2': [0.6, 0.7, 0.3], 'N:2': [0.5, -0.3, -0.8], 'G:2': [-28, -20, -20], 'o:ouvre': [1.3, 0, 0], 'e:coeur': [0.6, 0.6, 0.4], 'e:lames': [0.7, 0.1, 0.7], 't:ouvre': [30, 0, 0], 't:long': [0.25, 0, 0], 'p:leve': [6, 30, 0], 'e:yeux': [0.3, 0.3, 0.1] },
   mort1: { pos: [0, 2, 0], tronc: [10, 0, 0], buste: [30, 0, 0], tete: [34, 0, 0], pointe: [16, 0, 0], 'd:tete': [0, -10, 4], 'e:tronc': [-0.3, -0.1, -0.3], 'e:buste': [-0.25, -0.1, -0.2], 'e:tete': [-0.25, -0.2, -0.25], 'M:2': [8, 48, 34], 'F:2': [-0.7, 0.2, -0.3], 'N:2': [0.4, 0.3, 0.9], 'G:2': [50, 60, 20], 'o:ouvre': [0.6, 0, 0], 'e:coeur': [1.1, 1.1, 0.8], 'd:coeur': [0, 2, 6], 'e:lames': [-0.45, -0.2, -0.45], 't:ouvre': [-10, 80, 30], 't:bout': [-20, 70, 20], 't:long': [-0.35, 0, 0], 'p:long': [-0.5, -0.5, 0], 'p:leve': [40, 60, 0], 'p:vire': [30, 40, 0], 'e:yeux': [-0.2, -0.6, 0] },
 };
@@ -56711,6 +56883,9 @@ function plie(c, k, P, dx, dy, dz) {
 }
 
 
+function vise(c, k, W) { const i = c.id.buste; VA.copy(W); c.root.worldToLocal(VA).sub(c.p[i]).applyQuaternion(QA.copy(c.q[i]).invert()).divide(c.gg[i]).add(c.rest[i]).sub(BRAS[k].P); return [VA.x, VA.y, VA.z]; }
+
+
 const tourne = (c, k, x, y, z) => c.plus(k, x, y, z);
 function vie(c, t, dt) {
   const P = c.actuelle(), e = c.etat ?? { nom: 'repos', t: 0, marche: 0, course: 0, ph: 0, cote: 0 }, d = Math.max(dt, 1 / 60), g = (k) => P[k] ?? Z0; for (const q of c.dd) q.set(0, 0, 0); for (const q of c.gg) q.copy(UN);
@@ -56730,7 +56905,9 @@ function vie(c, t, dt) {
   const o = g('o:ouvre')[0] + 0.10 * s2 + 0.12 * gober; for (const [k, s] of [['volet_d', -1], ['volet_g', 1]]) { glisse(c, k, s * (o > 0 ? 6 : 10.5) * o, 0, o < 0 ? -1.5 * o : 0); tourne(c, k, 0, s * (o > 0 ? 34 : 8) * o, 0); }
   const co = 0.05 * S(t * 3.1) + 0.03 * S(t * 7.3) + 0.22 * gober; gonfle(c, 'coeur', co); AX.set(0, S(42 * RAD), C(42 * RAD)); c.lo[c.id.coeur].multiply(QA.setFromAxisAngle(AX, (t * 0.55) % TAU));
   
-  for (const [k, s, h] of [['d', -1, 0], ['g', 1, 1.9]]) { const q = P[`G:${k}`] ?? Z0, u = 5 * S(t * 1.6 + h) + 3 * S(t * 2.7 + h * 2), PP = { ...P, [`G:${k}`]: [q[0] + u, q[1] + u * 1.2 + 6 * gober, q[2] + u * 0.6] }; plie(c, k, PP, s * (1.4 * w1 * calme + bx) - ax * 0.35 + 6 * m * S(pas + (s > 0 ? Math.PI : 0)) * 0.4, 1.8 * S(t * 1.25 - 1.2 + h) * calme + by + 5 * m * Math.max(0, S(pas + (s > 0 ? Math.PI : 0))), 1.5 * w2 * calme + bz - az * 0.3 + 11 * m * C(pas + (s > 0 ? Math.PI : 0))); }
+  if (c.prises) { c.solve(); c.assoit(); }
+  
+  for (const [k, s, h] of [['d', -1, 0], ['g', 1, 1.9]]) { const q = P[`G:${k}`] ?? Z0, u = 5 * S(t * 1.6 + h) + 3 * S(t * 2.7 + h * 2), PP = { ...P, [`G:${k}`]: [q[0] + u, q[1] + u * 1.2 + 6 * gober, q[2] + u * 0.6] }; if (c.prises?.[k]) PP[`M:${k}`] = vise(c, k, c.prises[k]); plie(c, k, PP, s * (1.4 * w1 * calme + bx) - ax * 0.35 + 6 * m * S(pas + (s > 0 ? Math.PI : 0)) * 0.4, 1.8 * S(t * 1.25 - 1.2 + h) * calme + by + 5 * m * Math.max(0, S(pas + (s > 0 ? Math.PI : 0))), 1.5 * w2 * calme + bz - az * 0.3 + 11 * m * C(pas + (s > 0 ? Math.PI : 0))); }
   
   const lv = g('p:leve'), vi = g('p:vire'), lo = g('p:long'), fu = g('p:fuit')[0], vers = Math.atan2(V.x, V.z || 1e-3), lent = Math.hypot(V.x, V.z) > 0.4 ? 1 : 0;
   for (let i = 0; i < 6; i++) {
@@ -59051,8 +59228,8 @@ class Eclipse {
   pose(p, R, couronne = 1, force = 0) { this.R = R; const v = R > 0.02; this.boule.visible = v; this.cour.visible = v && couronne > 0.02; if (!v) return; this.boule.position.copy(p); this.boule.scale.setScalar(R); this.cour.position.copy(p); this.cour.scale.setScalar(R * 2.75); this.cour.versCam(); this.u.uK.value = couronne; this.u.uF.value = force; }
 }
 
-const ONDE = { u: { uK: { value: 0 } }, v: 'float a = atan(p.z, p.x); p.y *= 0.55 + 0.9 * nz(vec3(cos(a) * 5.0, sin(a) * 5.0, uT * 2.0)); p.xz *= 1.0 + 0.10 * p.y;', f: 'float a = atan(P.z, P.x), n = fil(vec3(cos(a) * 7.0, sin(a) * 7.0, U.y * 2.4 - T * 3.0)); v = 6.8 - 6.0 * U.y + 2.4 * (n - 0.6); if (U.y + 0.5 * uK + 0.25 * (B - 0.5) > 0.4 + 0.75 * n * (1.0 - uK) || dalle(W.xz) < 0.5) v = -1.0;' };
-const FISSURE = { u: { uK: { value: 0 }, uR: { value: 1 } }, f: 'float r = length(P.xz) / uR; if (r < 1.0 && dalle(W.xz) > 0.5) { float s = 1.0 - r, a = fente(P.xz * 0.62 + 3.0), b = fente(P.xz * 1.5 + 9.0), w = 0.10 * s * s + 0.012 * step(r, 0.96 - 0.3 * nz(vec3(P.xz * 1.3, 2.0))), l = min(a / max(w, 0.001), b / max(0.075 * s * s - 0.012, 0.0001)); if (l < 0.55) v = 6.8 - 6.6 * uK - 2.4 * r; else if (l < 1.0) v = 3.6 - 3.0 * uK - 1.5 * r; else if (l < 1.7 && s > 0.25) v = 0.4; if (v > -1.0 && v < 0.0) v = 0.3; if (uK > 0.5 && B < (uK - 0.5) * 2.0) v = -1.0; }' };
+export const ONDE = { u: { uK: { value: 0 } }, v: 'float a = atan(p.z, p.x); p.y *= 0.55 + 0.9 * nz(vec3(cos(a) * 5.0, sin(a) * 5.0, uT * 2.0)); p.xz *= 1.0 + 0.10 * p.y;', f: 'float a = atan(P.z, P.x), n = fil(vec3(cos(a) * 7.0, sin(a) * 7.0, U.y * 2.4 - T * 3.0)); v = 6.8 - 6.0 * U.y + 2.4 * (n - 0.6); if (U.y + 0.5 * uK + 0.25 * (B - 0.5) > 0.4 + 0.75 * n * (1.0 - uK) || dalle(W.xz) < 0.5) v = -1.0;' };
+export const FISSURE = { u: { uK: { value: 0 }, uR: { value: 1 } }, f: 'float r = length(P.xz) / uR; if (r < 1.0 && dalle(W.xz) > 0.5) { float s = 1.0 - r, a = fente(P.xz * 0.62 + 3.0), b = fente(P.xz * 1.5 + 9.0), w = 0.10 * s * s + 0.012 * step(r, 0.96 - 0.3 * nz(vec3(P.xz * 1.3, 2.0))), l = min(a / max(w, 0.001), b / max(0.075 * s * s - 0.012, 0.0001)); if (l < 0.55) v = 6.8 - 6.6 * uK - 2.4 * r; else if (l < 1.0) v = 3.6 - 3.0 * uK - 1.5 * r; else if (l < 1.7 && s > 0.25) v = 0.4; if (v > -1.0 && v < 0.0) v = 0.3; if (uK > 0.5 && B < (uK - 0.5) * 2.0) v = -1.0; }' };
 
 export class Mue extends Sort {
   constructor(ai, { de, vers, sort, entre }) {
@@ -59119,6 +59296,40 @@ export class Agonie extends Sort {
     return u < 2.7;
   }
   dispose() { if (this.lu) this.lu.mort = true; this.B.grave(0); super.dispose(); }
+}
+
+
+import * as THREE from 'three';
+import { encre, gy, rnd } from './outils.js';
+import { TILE } from '../config.js';
+
+const V3 = THREE.Vector3, TAU = Math.PI * 2;
+function crete(g, L) { 
+  const P = [], U = [], a = new V3(), b = new V3(), c = new V3(); const tri = (x, y, z, r, h) => { for (const [v, k] of [[x, h[0]], [y, h[1]], [z, h[2]]]) { P.push(v.x, v.y, v.z); U.push(r, k); } };
+  for (const [i, j0, j1] of L) for (let z = j0 * TILE - 0.2; z < (j1 + 1) * TILE + 0.2; z += rnd(0.26, 0.46)) {
+    const x = (i + 0.5) * TILE + rnd(-0.5, 0.5), y = gy(g, x, z, 0), R = rnd(0.22, 0.44), H = R * rnd(4.2, 8), px = rnd(-0.35, 0.35) * H * 0.5, pz = rnd(-0.3, 0.3) * H * 0.5, r = Math.random(), t0 = rnd(0, TAU), at = (k, rr, h) => new V3(x + px * h / H + Math.cos(t0 + k / 6 * TAU) * rr, y + h, z + pz * h / H + Math.sin(t0 + k / 6 * TAU) * rr), S = at(0, 0, H);
+    for (let k = 0; k < 6; k++) { a.copy(at(k, R, -0.3)); b.copy(at(k + 1, R, -0.3)); c.copy(at(k + 1, R * 0.78, H * 0.68)); const d = at(k, R * 0.78, H * 0.68); tri(a, d, c, r, [0, 0.7, 0.7]); tri(a, c, b, r, [0, 0.7, 0]); tri(d, S, c, r, [0.7, 1, 0.7]); }
+  }
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.computeVertexNormals(); return G;
+}
+
+export const matiere = (u) => ({ pal: 'gravite', contour: true, u, v: 'X.x = clamp(uK * 1.7 - 0.7 * uv.x, 0.0, 1.0); p.y = uY - 0.3 + (p.y - uY + 0.3) * X.x;', f: 'float g = nz(P * 2.6), w = fil(P * 1.5 + 3.0); v = 0.35 + 3.0 * L * L + (g - 0.5) * 0.9 + 0.8 * U.y * U.y; if (w > 0.955) v = 4.6 + 1.4 * sin(T * 2.0 + P.z); else if (w > 0.91) v += 1.2; if (X.x <= 0.01) v = -1.0;' });
+export class Murs {
+  constructor(g, L) { this.g = g; this.L = L; this.k = 0; this.but = 0; this.u = { uK: { value: 0 }, uY: { value: 0 } }; this.m = null; }
+  
+  dresse() {
+    const g = this.g, B = g.demon?.B; if (!B || !this.L.length) return; this.B = B; this.u.uY.value = gy(g, (this.L[0][0] + 0.5) * TILE, this.L[0][1] * TILE, 0);
+    this.m = new THREE.Mesh(crete(g, this.L), encre(B, matiere(this.u)));
+    this.m.frustumCulled = false; B.calque.scene.add(this.m);
+  }
+  ferme(on) {
+    if (this.but === +on) return; this.but = +on; const g = this.g, S = g.level.shutCells; for (const [i, j0, j1] of this.L) for (let j = j0; j <= j1; j++) on ? S.add(i + ',' + j) : S.delete(i + ',' + j); if (on && !this.m) this.dresse();
+    for (const [i, j0, j1] of this.L) { const at = new V3((i + 0.5) * TILE, 0.4, (j0 + j1 + 1) / 2 * TILE); g.bruits?.joue(on ? 'boss/fend_sol' : 'boss/brise', at, { v: 0.9, r: on ? 1 : 0.8, loin: 30 }); this.B?.grains.gerbe(at, 40, 5, { pal: 'roche', haut: true, vie: 0.8, f: 2, taille: [2, 3], tons: [5, 4, 3, 2] }); if (!on) this.B?.pierres.gerbe('eclat', at, 26, 6, { sol: at.y - 0.4, vie: 1.3, pal: 'gravite', t: [0.15, 0.4] }); }
+  }
+  update(dt) {
+    if (!this.m) return; this.k = this.but ? Math.min(1, this.k + dt * 1.8) : Math.max(0, this.k - dt * 2.6); this.u.uK.value = 1 - (1 - this.k) ** 2; this.m.visible = this.k > 0;
+    if (!this.but && !this.k) { this.m.removeFromParent(); this.m.geometry.dispose(); this.m.material.dispose(); this.m = null; }
+  }
 }
 
 
@@ -62719,19 +62930,21 @@ const lin = (h) => new THREE.Color().setHex(h, THREE.LinearSRGBColorSpace);
 const LUEURS = [0xfff6c8, 0xffb52e, 0xe8681a, 0xffe0a8, 0xf4702a, 0xa83410, 0xf0ffe0, 0x9fe08a, 0x3f8a4c, 0xffffff, 0xe8dcc0, 0xa89878, 0xe8ff9a, 0x8cc83a, 0x3c6a1e, 0xffe4da, 0xff2c46, 0x9c0c24, 0xf6efff, 0xb07cff, 0x4f2ca8, 0xf6f0ff, 0xc3a2ff, 0x6c4cae];
 
 const NOS = (n) => (n <= 36 ? 36 : 64); 
-const VS = (n) => `precision highp float; uniform mat4 uB[${n}]; uniform mat3 uS; uniform float uT; in vec4 os, poids, det, piece; in float ombre; out vec3 vN, vP, vR; out vec4 vD; out float vA; flat out ivec4 vI;
+const VS = (n) => `precision highp float; uniform mat4 uB[${n}]; uniform mat3 uS; uniform float uT; in vec4 os, poids, det, piece; in float ombre; out vec3 vN, vP, vR, vW; out vec4 vD; out float vA; flat out ivec4 vI;
 void main() { ivec4 i = ivec4(os + 0.5); vec3 P = position; if (piece.w > 23.5 && piece.w < 31.5) { float b = clamp(1.0 - P.y / 78.0, 0.0, 1.0), a = atan(P.x, P.z); P += normal * b * (1.7 * sin(a * 5.0 + P.y * 0.10 - uT * 2.3) + 1.1 * sin(a * 8.0 - P.y * 0.16 + uT * 3.1)); } // du tissu : il ondule, surtout en bas
   mat4 m = uB[i.x] * poids.x + uB[i.y] * poids.y + uB[i.z] * poids.z + uB[i.w] * poids.w;
-  vec4 q = m * vec4(P, 1.0); vN = uS * (mat3(m) * normal); vP = uS * q.xyz; vR = position; vD = det; vA = ombre; vI = ivec4(piece + 0.5); gl_Position = projectionMatrix * modelViewMatrix * q; }`;
+  vec4 q = m * vec4(P, 1.0); vN = uS * (mat3(m) * normal); vP = uS * q.xyz; vR = position; vD = det; vA = ombre; vI = ivec4(piece + 0.5); vW = (modelMatrix * q).xyz; gl_Position = projectionMatrix * modelViewMatrix * q; }`;
 
 const PART = `uniform float uPart, uSens; uniform vec2 uH;
 float manque(vec3 r) { if (uPart <= 0.0) return 9.0; float h = clamp((r.y - uH.x) / (uH.y - uH.x), 0.0, 1.0), a = bru(r / 9.0 + 5.0), b = bru(r / 2.6), o = uSens == 0.0 ? clamp((0.6 * a + 0.4 * b - 0.18) / 0.64, 0.0, 1.0) : 0.64 * (uSens > 0.5 ? h : 1.0 - h) + 0.22 * a + 0.14 * b; return (1.0 - uPart) * 1.02 - o; }`;
 const FS = `${COMMUN}
 ${PART}
-uniform float uFlash, uAllume, uTeinteK, uFil; uniform vec3 uFlashC, uTeinteC; uniform int uNum, uBord;
-in vec3 vN, vP, vR; in vec4 vD; in float vA; flat in ivec4 vI;
+uniform float uFlash, uAllume, uTeinteK, uFil; uniform vec3 uFlashC, uTeinteC; uniform int uNum, uBord; uniform vec4 uTrou; uniform vec2 uTrouP[14];
+in vec3 vN, vP, vR, vW; in vec4 vD; in float vA; flat in ivec4 vI;
+// un trou dans l'air (src/demon/arrivee.js) : ce qui est derrière lui ne se voit qu'au travers. uTrou : son milieu, et 1 s'il est ouvert ; uTrouP : ses quatorze pointes, sur le plan z = uTrou.z
+bool mure(vec3 w) { if (uTrou.w <= 0.0 || w.z >= uTrou.z) return false; vec3 c = cameraPosition; vec2 p = c.xy + (w.xy - c.xy) * (uTrou.z - c.z) / (w.z - c.z) - uTrou.xy; bool d = false; for (int i = 0; i < 14; i++) { vec2 a = uTrouP[i], b = uTrouP[(i + 1) % 14]; if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) d = !d; } return !d; }
 void main() {
-  float r = manque(vR); if (r < 0.0) discard; int jeu = vI.w % 8, flux = vI.w / 8, id = uNum + vI.x; if (id > 249) id = 130 + id % 120;
+  float r = manque(vR); if (r < 0.0 || mure(vW)) discard; int jeu = vI.w % 8, flux = vI.w / 8, id = uNum + vI.x; if (id > 249) id = 130 + id % 120;
   int em = vD.a > 0.75 ? 2 * jeu + 2 : vD.a > 0.4 ? 2 * jeu + 1 : 0; if (uAllume < 0.5) em = 0; float plus = 0.0;
   if (flux == 1) plus = (0.62 * bru(vec3(vR.x / 3.4, vR.y / 15.0 + uT * 1.9, vR.z / 3.4)) + 0.38 * bru(vec3(vR.x / 1.6, vR.y / 6.0 + uT * 3.1, vR.z / 1.6)) - 0.5) * 0.46; // le sable ruisselle
   else if (flux == 2) { float a = atan(vR.x, vR.z), d = length(vR.xz); vec2 w = vec2(a * 2.2 + uT * 3.4 + d * 0.05, vR.y / 7.0 - a * 0.55); plus = (0.64 * bru(vec3(cos(w.x) * 2.6, sin(w.x) * 2.6, w.y)) + 0.36 * bru(vec3(cos(w.x * 1.7) * 4.0, sin(w.x * 1.7) * 4.0, w.y * 2.3)) - 0.5) * 0.62; } // il tourne
@@ -62809,7 +63022,7 @@ export class Atelier {
   constructor(g) {
     this.g = g; this.scene = new THREE.Scene(); this.mesh = new THREE.Group(); g.scene.add(this.mesh); this.L = []; this.cam = new THREE.PerspectiveCamera(); this.cam.matrixAutoUpdate = this.cam.matrixWorldAutoUpdate = false; this.vise = null; this.t = 0;
     this.vide = new THREE.ShaderMaterial({ colorWrite: false, depthWrite: false, depthTest: false, vertexShader: 'void main() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }', fragmentShader: 'void main() { discard; }' });
-    this.commun = { uLampe: { value: new V3(0, 200, 160) }, uLampeC: { value: new THREE.Color(1, 0.8, 0.5) }, uLampeI: { value: 0 }, uFureur: { value: 0.3 }, uVeines: { value: 0 }, uVrai: { value: 0 }, uOrage: { value: 0 }, uT: { value: 0 }, uPx: { value: 0.6 }, tDet: { value: null } };
+    this.commun = { uLampe: { value: new V3(0, 200, 160) }, uLampeC: { value: new THREE.Color(1, 0.8, 0.5) }, uLampeI: { value: 0 }, uFureur: { value: 0.3 }, uVeines: { value: 0 }, uVrai: { value: 0 }, uOrage: { value: 0 }, uT: { value: 0 }, uPx: { value: 0.6 }, tDet: { value: null }, uTrou: { value: new THREE.Vector4() }, uTrouP: { value: Array.from({ length: 14 }, () => new THREE.Vector2()) } };
     const o = { magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, generateMipmaps: false }, Z = () => new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
     this.a = new THREE.WebGLRenderTarget(4, 4, { ...o, count: 2, depthTexture: Z() }); this.m = new THREE.WebGLRenderTarget(4, 4, { ...o, count: 2, depthTexture: Z() }); this.b = new THREE.WebGLRenderTarget(4, 4, { ...o, type: THREE.HalfFloatType, depthTexture: Z() }); 
     const VSQ = 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', T = (t) => ({ tC: { value: t.textures[0] }, tP: { value: t.textures[1] }, tZ: { value: t.depthTexture } }), prog = (uniforms, fragmentShader) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthFunc: THREE.AlwaysDepth, blending: THREE.NoBlending, uniforms, vertexShader: VSQ, fragmentShader });
@@ -68773,7 +68986,7 @@ export const TETES = [
   { cle: 'dragon', b: 0, nom: 'Le Dragon des Cendres', x: 45.6, y: 11.0, e: 0.94, vaincu: (c) => c[1] > 0 },
   { cle: 'druide', b: 1, nom: 'Le Druide des Gorges', x: 55.4, y: 11.4, e: 0.94, vaincu: (c) => c[2] > 0 },
   { cle: 'kraken', b: 2, nom: 'Le Kraken', x: 65.4, y: 11.2, e: 0.96, vaincu: (c) => c[3] > 0 },
-  { cle: 'demon', b: 4, nom: "Le Démon de l'Éclipse", x: 76.0, y: 12.8, e: 1.06, vaincu: (c) => c[5] > 0 },
+  { cle: 'demon', b: 4, nom: 'Morph, Mage et Lame', x: 76.0, y: 12.8, e: 1.06, vaincu: (c) => c[5] > 0 },
   { cle: 'demiurge', b: 5, nom: 'Le Démiurge', x: 86.6, y: 11.2, e: 0.96, vaincu: (c, t) => c[6] > 0 || t.demiurge > 0 },
   { cle: 'zeus', b: 3, nom: 'Zeus', x: 96.6, y: 11.4, e: 0.94, vaincu: (c, t) => t.deicide > 0 },
   { cle: 'huitieme', b: 6, nom: 'Le Septième', x: 106.4, y: 11.0, e: 0.94, vaincu: (c, t) => t.finA > 0 },
@@ -82158,7 +82371,7 @@ export class Gather {
 
   
   placeBook() {
-    const g = this.g, L = g.level, id = bookId(this.key); if (!id || this.town || g.secret || g.levelDef?.epreuveNue || !L.spawns || g.retour?.reste?.livre === 0) return; 
+    const g = this.g, L = g.level, id = bookId(this.key === '5-2' && Math.random() < 0.5 ? '5-3' : this.key);   if (!id || this.town || g.secret || g.levelDef?.epreuveNue || !L.spawns || g.retour?.reste?.livre === 0) return; 
     const P = L.spawns.player, A = this.anchors().filter((a) => this.free(a.x, a.z)), far = A.filter((a) => !P || Math.hypot(a.x - P.x, a.z - P.z) > 12), W = this.walkable(), open = far.filter((a) => W.has(a.x, a.z)); 
     const list = open.length ? open : far.length ? far : A;
     const a = list.length ? list[Math.floor(Math.random() * list.length)] : this.farSpot(); 
@@ -88894,7 +89107,7 @@ export class Hud {
     const dn = g.town?.active ? g.dayNight : null; this.dial.classList.toggle('hidden', !dn); 
     this.counters.classList.toggle('town', !!g.town?.active); 
     if (dn) { const k = Math.floor(dn.hour * 12); if (k !== this.dialK) { this.dialK = k; drawDayDial(this.dial, dn.hour); } }
-    this.enemycount.textContent = g.town?.active ? '' : `${this.goal.textContent ? ' · ' : ''}Ennemis : ${g.enemies.filter((e) => !e.dead && !e.dummy).length}`; 
+    this.enemycount.textContent = g.town?.active ? '' : `${this.goal.textContent ? ' · ' : ''}Ennemis : ${g.enemies.filter((e) => !e.dead && !e.dummy && !e.parked).length}`; 
   }
 
   setPrompt(show, text = '[E] Examiner', qui = '') { 
@@ -94412,9 +94625,7 @@ export default {
   "Les œufs se fendent !": "The eggs are cracking!",
   "Un œuf éclot !": "An egg is hatching!",
   
-  "Le Démon de l'Éclipse — le Morph": "The Demon of the Eclipse — the Morph",
-  "Le Démon de l'Éclipse — le Mage": "The Demon of the Eclipse — the Mage",
-  "Le Démon de l'Éclipse — la Lame": "The Demon of the Eclipse — the Blade",
+  "Lame": "Blade",
   "Sanctuaire des coupures": "Shrine of Cuts",
   "Écarte-toi des fils rouges": "Stay clear of the red threads",
   
@@ -96007,7 +96218,7 @@ export default {
   "Gros dégâts de zone à l'impact (la sphère suit sa cible).": "Heavy area damage on impact (the sphere follows its target).",
   "Orbe d'azur": "Azure Orb",
   "Orbe": "Orb",
-  "Une orbe froide comme le fond d'un lac, prise au Démon de l'Éclipse. C'est une moitié de la Fusion violette : Balthazar le magicien du lobby la réclame.": "An orb as cold as the bottom of a lake, taken from the Demon of the Eclipse. It's one half of the Violet Fusion: Balthazar the wizard, in the lobby, wants it.",
+  "Une orbe froide comme le fond d'un lac, arrachée à Lame, au bout du rite. C'est une moitié de la Fusion violette : Balthazar le magicien du lobby la réclame.": "An orb as cold as the bottom of a lake, torn from Blade at the end of the rite. It's one half of the Violet Fusion: Balthazar the wizard, in the lobby, wants it.",
   "Attire vers toi les ennemis à portée, étourdis un instant.": "Pulls enemies in range toward you and stuns them for a moment.",
   "Elle attire les ennemis vers toi.": "It pulls enemies toward you.",
   "Niveau 6 — le boss": "Level 6 — the boss",
@@ -96147,8 +96358,9 @@ export default {
   "Elle saute de loin et mord de près. Roule sous son saut, elle atterrit derrière toi.": "It jumps from afar and bites up close. Roll under its jump, it lands behind you.",
   "Une statue, ça ne respire pas. Celle-ci, si. À trois pas, elle saute.": "Statues don't breathe. This one does. Three steps away, it jumps.",
   "Deux coups enchaînés, et personne au bout des fils. Attends le second.": "Two blows in a row, and nobody at the end of the strings. Wait for the second.",
-  "Intouchable tant qu'il incante. Remets les six éclats, et il devra se battre comme tout le monde.": "Untouchable while he chants. Put the six shards back, and he will have to fight like everyone else.",
-  "Une lame, un mage, puis autre chose. Il change de corps quand sa vie baisse : méfie-toi de chacun.": "A blade, a mage, then something else. It changes bodies as its life drops: beware of each one.",
+  "Rien ne le touche tant qu'il incante. Ils sont six, il leur faut six éclats. Ce qu'ils appellent les remerciera à sa façon.": "Nothing can touch him while he chants. There are six of them, and they need six shards. What they call will thank them in its own way.",
+  "Morph, Mage et Lame": "Morph, Mage and Blade",
+  "Trois corps, trois noms. Il change de corps quand sa vie baisse : méfie-toi de chacun.": "Three bodies, three names. It changes bodies as its life drops: beware of each one.",
   "Il épaule, puis il tire. Tu le vois venir : change d'abri. Il recharge : avance.": "He aims, then he fires. You can see it coming: change cover. He reloads: move in.",
   "Un fusil à pompe dans une armoire en fer. Au-delà de six pas, il ne peut rien. Deux coups, et il recharge.": "A shotgun inside an iron wardrobe. Beyond six steps, he can't do anything. Two shots, and he reloads.",
   "Son trait te trouve avant sa balle. Quand tu le vois sur toi, casse sa vue.": "His line finds you before his bullet does. When you see it on you, break his line of sight.",
@@ -97533,7 +97745,7 @@ export default {
   "Étage 5-3, au mur de l'arène. Un gladiateur la portera : bats-le.": "Floor 5-3, on the arena wall. A gladiator will wear it: beat him.",
   "Étage 5-1, au fond de la volière d'or. Détache-la, puis attrape-la trois fois.": "Floor 5-1, at the back of the golden aviary. Untie it, then catch it three times.",
   "Étage 5-1, dans le verger. Monte sur le poulain, et tiens bon trois ruades.": "Floor 5-1, in the orchard. Climb onto the foal, and hold on through three bucks.",
-  "Au bout du niveau 6, chez le Démon de l'Éclipse. Balthazar le magicien la réclame aussi.": "At the end of level 6, with the Demon of the Eclipse. Balthazar the wizard wants it too.",
+  "Au bout du niveau 6, sur ce que le rite appelle. Balthazar le magicien la réclame aussi.": "At the end of level 6, on what the rite calls. Balthazar the wizard wants it too.",
   "Étage 6-2, à l'observatoire. Ton ombre va te quitter : recouds-la trois fois.": "Floor 6-2, at the observatory. Your shadow is going to leave you: sew it back on three times.",
   "Le trou de ver du 6-1 mène aux tranchées. La clé est au dépôt d'armes, une fois ses gardes tombés.": "The wormhole in 6-1 leads to the trenches. The key is in the armory, once its guards have fallen.",
   "Le trou de ver du 6-1 mène aux tranchées. Ramène le sapeur blessé au poste de secours.": "The wormhole in 6-1 leads to the trenches. Bring the wounded sapper back to the aid station.",
@@ -97554,7 +97766,6 @@ export default {
   "le Druide des Gorges": "the Druid of the Gorges",
   "le Kraken": "the Kraken",
   "l'arène du 5-3": "the arena in 5-3",
-  "le Démon de l'Éclipse": "the Demon of the Eclipse",
   "le Démiurge": "the Demiurge",
   "Le portail, au centre de la ville": "The portal, in the middle of town",
   "Le fin mot de l'histoire": "The whole truth",
@@ -99295,7 +99506,6 @@ export default {
   
   "Le Dragon des Cendres": "The Dragon of Ashes",
   "Le Kraken": "The Kraken",
-  "Le Démon de l'Éclipse": "The Demon of the Eclipse",
   
   "Arrêté": "Blocked",
   "Trempé": "Soaked",
@@ -101606,11 +101816,7 @@ export default {
   "devant la porte": "outside the door",
   "droit au druide": "straight to the druid",
   "sa maison": "his house",
-  "le Morph": "the Morph",
-  "le Mage": "the Mage",
-  "la Lame": "the Blade",
-  "son Sanctuaire": "his Sanctuary",
-  "Démon": "Demon",
+  "le Sanctuaire de Lame": "Blade's Sanctuary",
   "ses souvenirs": "his memories",
   "sa deuxième phase": "his second phase",
   "ses ailes": "his wings",
@@ -101654,6 +101860,7 @@ export default {
   "Clic gauche !": "Left click!",
   "Quête d'Hippolyte l'antiquaire": "Quest from Hippolyte the antiquarian",
   "Rapporte-lui la braise, en ville": "Bring him the ember, in town",
+  "Lame vaincue !": "Blade defeated!",
   "{0} vaincu !": "{0} defeated!",
   "{0} terminé !": "{0} complete!",
   "Un portail s'est ouvert": "A portal has opened",
@@ -102688,6 +102895,10 @@ export default {
   "Pas encore atteint": "Not reached yet",
   "Meilleure note": "Best rank",
   "Étage {0}": "Floor {0}",
+  "On n'y va pas par le portail : il faut retrouver le passage": "The portal doesn't lead there: you have to find the way in again",
+  "Il est caché quelque part dans ce niveau": "It's hidden somewhere in this level",
+  "Niveau secret": "Secret level",
+  "Secret": "Secret",
   "Seulement quand tu joues seul": "Only when you play alone",
   "Pas encore trouvé": "Not found yet",
   "Terminé {0}": "Completed {0}",
@@ -103354,8 +103565,6 @@ export default {
   "Rapporte-lui un éclat d'éclipse · {0} / 6": "Bring him an eclipse shard · {0} / 6",
   "Son chant s'élève": "His chant rises",
   "Éclats remis : {0} / 6": "Shards given: {0} / 6",
-  "Le portail s'ouvre": "The portal opens",
-  "Les nécromanciens se retournent contre toi !": "The necromancers turn on you!",
   "Rapporte-le à un nécromancien du cercle": "Bring it to a necromancer in the circle",
   "· {0} en main": "· {0} in hand",
   "Éclats : {0} / 6 remis{1}": "Shards: {0} / 6 given{1}",
@@ -109594,10 +109803,10 @@ export default {
   foule: 110, 
   bestiaire: { gargouille: 2, araignee: 2, pantin: 2, corbeau: 2 }, 
   echange: { ombre: ['ombre', 'ombre', 'araignee', 'pantin'] }, 
-  weaponLevels: [18, 22],
-  drops: ['arc_sang'], 
-  noCompletion: true, 
-  rite: { center: [56.5, 20.5], radius: 4.2, pieces: plan.pieces },
+  weaponLevels: [19, 24],
+  drops: ['arc_sang', 'arc_sansnom'], 
+  portal: [56, 20], 
+  rite: { center: [56.5, 20.5], radius: 4.2, pieces: plan.pieces, boss: 'demon_eclipse', murs: [[39, 19, 24], [67, 19, 23]] },
   eclipse: { islands: 18, braziers: 0.75, candles: 1, obelisks: 0.7, crystals: 0.8, tentacles: 0.9, bones: 0.9, eyes: 9, pillars: 10,
     circles: [[56.5, 20.5, 6]], altars: [[56.5, 9.5]], mirrors: [[43.5, 74.5, 1]], orb: [107.5, 69.5], ciel: { taille: 1.35 } },
   ...plan, 
@@ -109699,7 +109908,6 @@ export default {
   },
   ...plan, 
 };
-
 
 
 
@@ -109986,7 +110194,6 @@ import arene from './arene.js';
 import seuil from './seuil.js';
 import sanctuaire from './sanctuaire.js';
 import autel from './autel.js';
-import confins from './confins.js';
 import tranchees from './tranchees.js'; 
 import fosse from './fosse.js'; 
 
@@ -110048,7 +110255,7 @@ export const LEVELS = [
   {
     
     
-    name: 'Niveau 6', title: "Le Royaume de l'Éclipse", floors: [seuil, sanctuaire, autel, confins], 
+    name: 'Niveau 6', title: "Le Royaume de l'Éclipse", floors: [seuil, sanctuaire, autel], 
     secret: tranchees, 
     music: 'eclipse', 
     drops: ['griffes', 'astres', 'katana', 'kunai', 'faux', 'dague', 'hache', 'arbalete', 'sceptre_tenebres', 'sceptre_ames', 'sceptre_majin'],
@@ -116619,6 +116826,7 @@ class Game {
     const lvl = LEVELS[run.level] ?? LEVELS[0];
     const cache = !this.inLobby && run.secret ? secretDe(lvl, run.secret) : null; this.secret = !!cache; 
     this.retour = photoIci(run);         
+    if (!this.inLobby && !cache && run.floor >= lvl.floors.length) run.floor = lvl.floors.length - 1; 
     const levelDef = this.inLobby ? LOBBY : epreuve?.etage?.(run) ?? cache ?? (lvl.floors[run.floor] ?? lvl.floors[0]);
     this.difficulty = regle(difficultyOf(run.difficulty), run, levelDef.weaponLevels); 
     this.floorName = this.inLobby || this.secret ? '' : `Étage ${run.floor + 1} / ${lvl.floors.length}`;
@@ -116842,7 +117050,7 @@ class Game {
     this.safe(() => rendPrets(this)); 
     const R0 = this.run; 
     this.run = { epreuve: R0.epreuve, level: R0.level, floor: R0.floor, lobby: this.inLobby || undefined, quitte: (this.inLobby && R0.quitte) || undefined, difficulty: this.difficulty.id, player: snapshotPlayer(this.player), planet: R0.planet, bossTest: R0.bossTest, zeusTest: R0.zeusTest, druideTest: R0.druideTest, secret: R0.secret, finATest: R0.finATest, demonTest: R0.demonTest, vuHuitieme: R0.vuHuitieme, orbitT: R0.orbitT, style: R0.style, arrive: R0.arrive, kit: R0.kit, depart: R0.depart, salleT: R0.salleT, templeTest: R0.templeTest, salleV: R0.salleV, volcanTest: R0.volcanTest, salleM: R0.salleM, mineTest: R0.mineTest, salleG: R0.salleG, guerreTest: R0.guerreTest, trouTest: R0.trouTest, reliqueTest: R0.reliqueTest };
-    saveRun(this.run); if (!this.inLobby) markEtage(this.run.level, this.run.floor); 
+    saveRun(this.run); if (!this.inLobby) markEtage(this.run.level, this.run.floor, this.secret && this.run.secret); 
     document.getElementById('start').classList.add('hidden');
     this.state = 'playing'; this.input.releaseAll(); this.input.pressed.clear();
     if (this.menuMusic) { const mm = this.menuMusic; this.menuMusic = null; mm.stop(); setTimeout(() => mm.ctx?.close(), 2500); } 
@@ -116893,7 +117101,7 @@ class Game {
       + (f7 >= 0 ? ` <label>Boss final <select id="bosssel">${last7 ? '' : '<option value="" selected>—</option>'}<option value="0">depuis le début</option><option value="2" ${last7 && (+this.run.bossTest === 2 || this.run.bossTest === true) ? 'selected' : ''}>phase 2</option><option value="3" ${last7 && +this.run.bossTest === 3 ? 'selected' : ''}>phase 3</option><option value="4" ${last7 && +this.run.bossTest === 4 ? 'selected' : ''}>la fin C</option></select></label>` : '')
       + (zl ? ` <label>Zeus <select id="zeussel"><option value="">—</option><option value="1" ${this.run.zeusTest === 1 ? 'selected' : ''}>son arrivée</option><option value="2" ${this.run.zeusTest === 2 ? 'selected' : ''}>droit au combat</option><option value="3" ${this.run.zeusTest === 3 ? 'selected' : ''}>la fin B</option></select></label>` : '')
       + (dl ? ` <label>Druide <select id="druidesel"><option value="">—</option><option value="1" ${this.run.druideTest === 1 ? 'selected' : ''}>devant la porte</option><option value="2" ${this.run.druideTest === 2 ? 'selected' : ''}>droit au druide</option><option value="3" ${this.run.druideTest === 3 ? 'selected' : ''}>sa maison</option></select></label>` : '')
-      + (el ? ` <label>Démon <select id="demonsel"><option value="">—</option>${['le Morph', 'le Mage', 'la Lame', 'son Sanctuaire'].map((n, k) => `<option value="${k + 1}" ${this.run.demonTest === k + 1 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : '')
+      + (el ? ` <label>Morph <select id="demonsel"><option value="">—</option>${['Morph', 'Mage', 'Lame', 'le Sanctuaire de Lame'].map((n, k) => `<option value="${k + 1}" ${this.run.demonTest === k + 1 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : '')
       + ` <label>Fin A <select id="finasel"><option value="">—</option>${['devant la porte', 'son arrivée', 'droit au combat', 'ses souvenirs', 'sa deuxième phase', 'ses ailes', 'la fin A'].map((n, k) => `<option value="${k + 1}" ${this.run.finATest === k + 1 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`
       + ` <label>Réveil <select id="eveilsel"><option value="">—</option><option value="1" ${this.run.eveilTest ? 'selected' : ''}>la cinématique d'ouverture</option></select></label>`
       + ` <label>Volcan <select id="volcansel"><option value="">—</option>${NOMS_TEST.map((n, k) => `<option value="${k + 1}" ${this.run.volcanTest === k + 1 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`
@@ -117681,7 +117889,7 @@ class Game {
         this.secondSun = new SecondSun(this, e.pos.clone());
         T = this.secondSun.duration;
       }
-      setTimeout(() => { if (this.state === 'playing') this.hud.showMessage(`<b>${e.def.name} vaincu !</b>`, 3500); }, T * 700);
+      setTimeout(() => { if (this.state === 'playing') this.hud.showMessage(e.def.boss.eclipse ? '<b>Lame vaincue !</b>' : `<b>${e.def.name} vaincu !</b>`, 3500); }, T * 700);
       setTimeout(() => this.completeLevel(), T * 1000 + 600);
     }
     if (!e.alerted) this.skills.gain('discretion', SKILL_GAIN.stealthKill);
@@ -117805,7 +118013,7 @@ class Game {
     this.cleared = true; this.coop?.fait('fini', muet);
     const reward = this.levelDef.reward, p = this.player;
     if (reward && !muet) this.spawnReward(reward, p.pos.clone().add(new THREE.Vector3(Math.sin(p.aimFacing) * 1.5, 0, Math.cos(p.aimFacing) * 1.5)));
-    const arc = !muet && donneArc(this, p.pos); 
+    const arc = !muet && donneArc(this, p.pos); if (arc) donneArc(this, p.pos); 
     if (this.isLastFloor) { markCleared(this.run.level, this.difficulty.id); this.succes.niveau(this.run.level); this.openPortal(() => this.goLobby()); }
     const how = this.levelDef.exit; if (muet) return;
     this.hud.showMessage((this.isLastFloor ? `<b>${LEVELS[this.run.level]?.name ?? 'Niveau'} terminé !</b><br><small>Un portail s'est ouvert</small>`
@@ -118393,7 +118601,7 @@ class Game {
       else if (this.hitstop > 0) { this.hitstop -= dt; frozen = true; }
       else { this.update(dt); this.style.tick(dt); }
       if (this.state === 'dead' && (this.input.pressedOnce('KeyR') || this.input.pressedOnce('Enter'))) if (this.epreuve) this.epreuve.mort(); else { saveRun({ ...this.run, auto: true }); this.reload(); } 
-      const skip = this.finale?.on ? (this.finale.skippable ? this.finale : null) : this.planet?.biome?.skippable ? this.planet.biome : this.zeus?.skippable ? this.zeus : this.druide?.skippable ? this.druide : this.finA?.skippable ? this.finA : this.temple?.skippable ? this.temple : this.coeurV?.skippable ? this.coeurV : this.guerre?.skippable ? this.guerre : this.trou?.skippable ? this.trou : this.courant.skippable ? this.courant : this.town.scene?.skippable ? this.town.scene : null; 
+      const skip = this.finale?.on ? (this.finale.skippable ? this.finale : null) : this.planet?.biome?.skippable ? this.planet.biome : this.zeus?.skippable ? this.zeus : this.druide?.skippable ? this.druide : this.finA?.skippable ? this.finA : this.temple?.skippable ? this.temple : this.coeurV?.skippable ? this.coeurV : this.guerre?.skippable ? this.guerre : this.rite?.skippable ? this.rite : this.trou?.skippable ? this.trou : this.courant.skippable ? this.courant : this.town.scene?.skippable ? this.town.scene : null; 
       if (this.cineHold?.shown && !skip) this.cineHold.hide(); 
       if (this.state === 'playing' && this.input.pressedOnce('KeyN') && !this.inLobby) this.settings.set('mapOver', !this.settings.get('mapOver'));
       if (this.state === 'playing' && this.input.pressedOnce('KeyI')) this.openInventory();
@@ -122342,7 +122550,7 @@ import { ShipSfx } from './shipSfx.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const RAYON = 0.95;                               
 const GESTE = { leve: 0.3, frappe: 0.38, fin: 0.58 }; 
-const SANS = [[4, 2], [5, 3], [6, 2]];            
+const SANS = [[4, 2], [6, 2]];            
 
 
 const PX = 0.088, images = PIOCHES.map((P) => { const i = new Image(); i.src = `assets/ressources/${P.icone}.png`; return i; });
@@ -128618,7 +128826,7 @@ export class EclipseMusic extends DemonMusic {
   get plan() { return PLAN; }
   get departs() { return PARTIES.map(([d]) => d); }
   get apres() { return APRES; }
-  get avecBoss() { return this.etage === 3 && !this.entier; }
+  get avecBoss() { return this.etage === 2 && !this.entier; }
   
   ou(n, plan = this.plan, o = this.ouverture) {
     if (plan === PLAN && n >= APRES) { let k = (n - APRES) % 11; const [d, m] = DOUX[0]; n = k < m ? d + k : DOUX[1][0] + k - m; } else if (plan === PLAN && !this.entier) { const [, r, f] = PARTIES[this.etage]; if (n >= f) n = r + (n - f) % (f - r); }
@@ -149269,13 +149477,14 @@ export class Player {
 
 
 
+
 import { LEVELS, levelLoot, levelArmors } from './levels/index.js';
 import { versionsDuNiveau } from './data/versions.js';
 import { epreuves } from './epreuves.js';
 import { bande, clicTemps, touchesTemps, premiere, retient } from './autel/fenetre.js';
 import { ENEMY_CHARS, TILE_THEMES } from './level.js';
 import { ENEMIES } from './data/enemies.js';
-import { DIFFICULTIES, difficultyOf, loadCleared, loadGrades, bestGrade, styleGrades } from './data/difficulty.js';
+import { DIFFICULTIES, difficultyOf, loadCleared, loadGrades, bestGrade, styleGrades, secretVu } from './data/difficulty.js';
 import { difficulteDe, niveauStuff } from './data/equilibre.js';
 import { RANKS, STYLES, ETAGES } from './data/ranks.js';
 import { RARITY } from './data/rarities.js';
@@ -149286,6 +149495,7 @@ import { mobAnims } from './mobs/index.js';
 import { genAnims } from './seaCritters.js';
 import { cityAnims } from './cityCritters.js';
 import { discovered, noteOwned } from './discovery.js';
+import { readSave } from './save.js';
 import { pico } from './data/icones.js';
 import { ARTIFACTS, ARTEFACTS_NIVEAU } from './data/artifacts.js';
 import { artifactIcon } from './artifacts.js';
@@ -149296,6 +149506,9 @@ const ROMAIN = ['I', 'II', 'III', 'IV', 'V'], dit = (t) => t.replaceAll('œ', 'o
 const PACK = { goule: 'skelet_idle', gobelin: 'goblin_idle', zombie: 'tiny_zombie_idle', diablotin: 'imp_idle', chort: 'chort_idle', wogol: 'wogol_idle', grand_demon: 'big_demon_idle',
   orque: 'orc_warrior_idle', orque_masque: 'masked_orc_idle', chaman: 'orc_shaman_idle', boueux: 'muddy', cultiste: 'necromancer', abomination: 'big_zombie_idle',
   visqueux: 'swampy', deterre: 'zombie', gele: 'ice_zombie', citrouille: 'pumpkin_dude_idle', ogre: 'ogre_idle', cherubin: 'angel_idle' };
+
+const mort = (k) => !!readSave('stats', {})?.lieux?.[k], a = (...L) => (g) => L.some((id) => g.quests?.has(id));
+const PREUVES = { '0-mine': a('cle_caveau', 'cote_colosse', 'geode_mere'), '0-s': (g) => !!(g.town?.s.finA || g.town?.s.huitieme) || mort('0-s'), '1-s': (g) => a('coeur_brasier', 'couronne_cendres', 'lance_ignee')(g) || mort('1-s'), '2-s': (g) => a('idole_devoreur')(g) || mort('2-s'), '5-s': (g) => a('cle_char', 'musette_sapeur')(g) || mort('5-s') };
 const GRAND = new Set(['grand_demon', 'abomination']);
 const GEN = new Map(), genURL = (k, f) => { const key = k + f; if (!GEN.has(key)) { const a = (mobAnims(k) ?? cityAnims(k) ?? genAnims(k)).idle; GEN.set(key, a[f % a.length].image.toDataURL()); } return GEN.get(key); };
 
@@ -149353,6 +149566,12 @@ export class PortailFenetre {
     return `<li class="${ici ? 'cur' : ok ? '' : 'ferme'}"><button type="button" class="letage" data-etage="${k}" ${ok ? '' : `disabled ${bulle('Pas encore atteint')}`} aria-label="Étage ${k + 1}"><i>${ok ? k + 1 : pico('cadenas')}</i><span>${dit(f.name)}</span></button><b class="lgrade${b ? '' : ' none'}" style="color:${teinte(b)}" ${bulle(notee + styles, b ? 'Meilleure note' : '')}>${b ?? '–'}</b></li>`;
   }
 
+  
+  secrets(l, lvl) {
+    const une = (f, quoi) => { const vu = secretVu(l, quoi) || PREUVES[`${l}-${quoi}`]?.(this.g); return `<li class="secret${vu ? '' : ' ferme'}"><div class="letage" ${vu ? bulle('On n\'y va pas par le portail : il faut retrouver le passage', dit(f.name)) : bulle('Il est caché quelque part dans ce niveau', 'Niveau secret')}><i>${pico(vu ? 'etoile' : 'inconnu')}</i><span>${vu ? dit(f.name) : '???'}</span></div><b class="lsecret">Secret</b></li>`; };
+    return [...Object.entries(lvl.secrets ?? {}).map(([k, f]) => une(f, k)), ...(lvl.secret ? [une(lvl.secret, 's')] : [])].join('');
+  }
+
   render() {
     const carte = this.body.parentElement.classList; carte.toggle('epreuve', !!this.page); carte.toggle('choix', !!this.page?.touches); carte.toggle('salle', !!this.page?.salle); 
     if (this.page) { const g0 = this.g, E = this.page, b = E.bouton(g0); this.body.innerHTML = `${this.onglets()}${E.corps(this.g)}${E.salle ? bande() : ''}${g0.coop ? '<button type="button" class="lstart" disabled>Seulement quand tu joues seul</button>' : b ? `<button type="button" class="lstart">${b} <kbd>Entrée</kbd></button>` : ''}`; return; }
@@ -149377,7 +149596,7 @@ export class PortailFenetre {
         ${open ? '' : '<div class="llocked">Terminez le niveau précédent</div>'}
       </div>
       <h1 class="ltitle">${dit(lvl.title ?? lvl.name)}</h1>
-      <ul class="lfloors">${lvl.floors.map((f, k) => this.etage(l, k, f, notes)).join('')}</ul>
+      <ul class="lfloors">${lvl.floors.map((f, k) => this.etage(l, k, f, notes)).join('')}${this.secrets(l, lvl)}</ul>
       <div class="ldlabel" style="color:${D.color}">Difficulté ${ROMAIN[diff - 1]}</div>
       <div class="ltrack"><span class="lend">Facile</span><div class="lnodes">${nodes}</div><span class="lend">Difficile</span></div>
       </div><div class="lcol">
@@ -155101,14 +155320,18 @@ export function rendPrets(g) {
 
 
 
+
 import * as THREE from 'three';
-import { donneArc } from './arcs.js';
 import { tramer } from './trame.js';
 import { TILE } from './config.js';
 import { Enemy } from './enemy.js';
 import { ENEMIES } from './data/enemies.js';
-import { Portal } from './portal.js';
+import { Arrivee } from './demon/arrivee.js';
+import { photo } from './temple/retour.js';
+import { saveRun, snapshotPlayer } from './run.js';
+import { Murs } from './demon/murs.js';
 
+const V = new THREE.Vector3();
 function halo() {
   const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d');
   const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -155117,7 +155340,7 @@ function halo() {
 
 export class Rite {
   constructor(game, cfg) {
-    const g = this.g = game; this.cfg = cfg; this.given = 0; this.held = 0; this.done = false;
+    const g = this.g = game; this.cfg = cfg; this.given = 0; this.held = 0; this.done = false; this.elites = [];
     const L = g.level, cx = (cfg.center[0]) * TILE, cz = (cfg.center[1]) * TILE, cy = L.groundAt(cx, cz);
     this.center = new THREE.Vector3(cx, Number.isFinite(cy) ? cy : 0, cz);
     this.haloTex = halo(); if (g.coop) this.partage(g.coop);
@@ -155136,6 +155359,8 @@ export class Rite {
       e.spot = { pos: e.pos, necro: e }; 
     }
     
+    if (cfg.boss && !g.epreuve) { const b = this.boss = new Enemy(g, this.center.clone(), g.scaledDef(ENEMIES[cfg.boss])); g.enemies.push(b); this.cache(b); }
+    
     this.pieces = cfg.pieces.map(([i, j], k) => {
       const x = i * TILE, z = j * TILE, y = L.groundAt(x, z), at = new THREE.Vector3(x, Number.isFinite(y) ? y : 0, z);
       const grp = new THREE.Group(); grp.position.copy(at); g.scene.add(grp);
@@ -155148,9 +155373,11 @@ export class Rite {
     });
   }
 
+  cache(b) { b.parked = b.intangible = true; b.sprite.mesh.visible = b.blob.visible = b.bar.visible = false; }
+
   
   chant(dt, e) {
-    const g = this.g, s = e.sprite; e.pos.copy(e.socle); e.kb?.set(0, 0, 0); e.vy = 0; e.lift = null;
+    const g = this.g, s = e.sprite; if (e.vide !== undefined) return this.seVide(dt, e); e.pos.copy(e.socle); e.kb?.set(0, 0, 0); e.vy = 0; e.lift = null;
     s.play('idle'); s.speed = e.fed ? 1.8 : 1;
     s.flip = Math.sin(e.facing) < 0;
     s.tint(e.fed ? 0xd84a8a : 0x9a5aff, 0.7 + Math.sin(g.time * 4 + e.riteK) * 0.35);
@@ -155158,6 +155385,14 @@ export class Rite {
     e.riteBeam.material.opacity = 0.45 + Math.sin(g.time * 6 + e.riteK) * 0.2;
     s.update(dt, e.pos, g.camera);
     e.blob.position.set(e.pos.x, e.pos.y + 0.03, e.pos.z); e.bar.visible = false;
+  }
+
+  
+  seVide(dt, e) {
+    const g = this.g, s = e.sprite, t = (e.vide += dt), k = Math.min(1, t / 0.55), c = Math.min(1, Math.max(0, (t - 0.6) / 0.32)), f = Math.sin(e.facing) < 0 ? 1 : -1; if (e.riteBeam.visible) { e.riteBeam.visible = false; g.bruits?.joue('monstres/culte_mort', e.pos, { v: 0.5, r: 0.8 }); }
+    s.play('idle'); s.speed = 0; s.tint(0xc8aaf5, (1 - k) * 0.9 + 0.06); s.mat.color.setScalar(1 - 0.62 * k); s.sy = 1 + 0.08 * Math.sin(Math.min(1, t / 0.5) * Math.PI); s.couche = c > 0.55; s.spin = f * Math.PI / 2 * c * c;
+    V.copy(e.pos); if (t < 0.6) V.x += (Math.random() - 0.5) * 0.07; if (c >= 1 && !e.tombe) { e.tombe = true; g.bruits?.joue('heros/tombe', e.pos, { v: 0.5, r: 0.9 }); g.effects.sparks(e.pos.clone().setY(e.pos.y + 0.2), 0x6a5e80, 8); }
+    s.update(dt, V, g.camera); e.blob.position.set(e.pos.x, e.pos.y + 0.03, e.pos.z); e.bar.visible = false;
   }
 
   
@@ -155176,28 +155411,50 @@ export class Rite {
     e.riteBeam.material.color.set(0xff5a9a);
     g.effects.shockwave(e.pos, 1.6, 0xd84a8a, true); g.effects.sparks(e.pos.clone().setY(e.pos.y + 1.4), 0xff8ac0, 16);
     if (this.given >= 6) this.open();
-    else g.hud.showMessage(`Son chant s'élève<br><small>Éclats remis : ${this.given} / 6</small>`, 3000);
+    else if (!g.coop?.rattrape) g.hud.showMessage(`Son chant s'élève<br><small>Éclats remis : ${this.given} / 6</small>`, 3000);
   }
 
   
   open() {
-    const g = this.g; this.done = true;
-    g.shake = Math.max(g.shake, 0.8); g.bruits?.joue('decor/onde', this.center, { v: 1.4, r: 0.7, loin: 22 });
-    g.effects.shockwave(this.center, 7, 0x9a5aff, true); g.effects.sparks(this.center.clone().setY(this.center.y + 1.5), 0xc08aff, 40);
-    for (const e of this.necros) { e.ritual = null; e.alerted = true; e.state = 'chase'; e.cd = 1 + Math.random(); g.scene.remove(e.riteBeam); }
-    g.portal?.dispose?.(); g.portal = new Portal(g, this.center, () => g.descend('rift'));
-    g.cleared = true;
-    const reward = g.levelDef.reward; if (reward) g.spawnReward(reward, this.center.clone().add(new THREE.Vector3(0, 0, 2.4))); donneArc(g, this.center.clone().add(new THREE.Vector3(0, 0, 2.4)));
-    g.hud.showMessage('<b>Le portail s\'ouvre</b><br><small>Les nécromanciens se retournent contre toi !</small>', 4500);
+    const g = this.g; this.done = true; const b = this.boss; if (!b) return; if (b.dead) return this.vide(); if (g.coop?.rattrape || g.run.demonTest) return this.combat(this.sol());
+    this.chasse(); b.sprite.mesh.visible = false; this.scene = new Arrivee(b.bossAI, this, (at) => this.combat(at));
+  }
+  sol() { const at = this.center.clone(); at.z += 1.7; const y = this.g.level.groundAt(at.x, at.z); if (Number.isFinite(y)) at.y = y; return at; }
+  
+  dedans() { const p = this.g.moi.pos, C = this.center, w = this.cfg.murs ?? [], x = p.x / TILE; return w.length < 2 || x > w[0][0] + 1.4 && x < w[1][0] - 0.4 && Math.abs(p.z - C.z) < 31; }
+  
+  
+  chasse() {
+    const g = this.g, C = this.center; if (g.coop && !this.aChasser) { this.aChasser = true; return; } this.aChasser = false; if (g.coop && !g.coop.mene) return;
+    const L = g.enemies.filter((e) => !e.dead && !e.dummy && !e.raised && !e.def.boss && e.riteK === undefined && Math.hypot(e.pos.x - C.x, e.pos.z - C.z) < 36); this.fumee(L); const n = L.map((e) => e.nc).filter((k) => k !== undefined); if (n.length) g.coop?.fait('riteChasse', n);
+  }
+  fumee(L) {
+    const g = this.g; for (const e of L) { if (!e || e.dead) continue; if (e.elite) { if (!e.parked) { this.cache(e); this.elites.push(e); } continue; } if (!g.coop && g.style.sur?.includes(e)) g.style.n = Math.max(1, g.style.n - 1); this.ote(e); if (!e.parked) g.effects.sparks(e.pos.clone().setY(e.pos.y + 0.8), 0x6a4a9a, 10); } g.enemyShots.length = 0;
+  }
+  rend() { for (const e of this.elites) if (!e.dead) { e.parked = e.intangible = false; e.alerted = false; e.state = 'idle'; e.sprite.mesh.visible = e.blob.visible = true; } this.elites = []; }
+  ote(e) { const g = this.g; if (e.nc !== undefined) g.coop?.monstres.tues.add(e.nc); e.dead = e.removed = true; e.sprite.remove?.(); g.scene.remove(e.bar, e.blob); if (e.riteBeam) g.scene.remove(e.riteBeam); }
+  
+  vide() { const g = this.g; for (const e of this.necros) { if (e.removed) continue; g.safe(() => g.bestiaire.tue(e)); g.effects.sparks(e.pos.clone().setY(e.pos.y + 0.3), 0x5a4e70, 14); this.ote(e); } }
+  
+  combat(at) {
+    const g = this.g, b = this.boss, p = g.moi, s = this.scene; this.scene = null; s?.dispose(); this.chasse(); this.vide(); b.parked = b.intangible = false; b.pos.copy(at); b.vy = 0; b.facing = Math.atan2(p.pos.x - at.x, p.pos.z - at.z); b.sprite.mesh.visible = true; b.blob.visible = true; b.sprite.vise?.(0); b.bossAI.resetCd(); b.bossAI.gap = 0.5;
+    b.alerted = true; b.state = 'chase'; b.cd = 0.4; g.bossAwake = true; (this.murs ??= new Murs(g, this.cfg.murs ?? [])).ferme(true); if (!this.revenu) this.garde();
+  }
+  
+  garde() {
+    const g = this.g, p = g.player; if (g.coop || g.epreuve || g.run.demonTest || !p.alive) return; const D = { ...photo(g), ou: [this.center.x, this.center.z + 11] }, J = snapshotPlayer(p); J.hp = p.stats.maxHp; g.run.player = J; g.run.depart = D; g.run.style = D.note; saveRun(g.run);
   }
 
   
-  etat() { return { fait: this.done ? 1 : 0, main: this.held, pris: this.pieces.map((c) => (c.taken ? 1 : 0)), remis: this.necros.map((e) => (e.fed ? 1 : 0)), morts: this.necros.map((e) => (e.dead ? 1 : 0)) }; }
+  get skippable() { return !!this.scene; }
+  skipIntro() { if (!this.scene) return; this.g.coop?.fait('ritePasse'); this.scene.fin(); }
+
+  
+  etat() { return { fait: this.done ? 1 : 0, main: this.held, pris: this.pieces.map((c) => (c.taken ? 1 : 0)), remis: this.necros.map((e) => (e.fed ? 1 : 0)), boss: this.boss && !this.boss.dead ? 1 : 0 }; }
   reprend(D) {
     if (!D || !Array.isArray(D.pris) || !Array.isArray(D.remis)) return; const g = this.g; this.held = Math.max(0, Math.min(6, Math.floor(+D.main) || 0));
     this.pieces.forEach((c, k) => { if (D.pris[k]) { c.taken = true; g.scene.remove(c.grp); } }); this.necros.forEach((e, k) => { if (D.remis[k]) { e.fed = true; e.riteBeam.material.color.set(0xff5a9a); this.given++; } });
-    if (!D.fait) return; this.done = true; for (const e of this.necros) { e.ritual = null; g.scene.remove(e.riteBeam); if (D.morts?.[e.riteK]) { e.dead = e.removed = true; e.sprite.remove?.(); g.scene.remove(e.bar, e.blob); } }
-    g.portal?.dispose?.(); g.portal = new Portal(g, this.center, () => g.descend('rift'));
+    if (!D.fait) return; this.done = true; this.vide(); if (!this.boss) return; if (D.boss === 0) this.ote(this.boss); else this.aRepris = true; 
   }
 
   prend(c) {
@@ -155209,10 +155466,13 @@ export class Rite {
   
   partage(C) {
     C.declare('eclat', (k) => { const c = this.pieces[k]; if (c && !c.taken) this.prend(c); }); C.declare('remis', (k) => { const e = this.necros[k]; if (e && !e.fed && !this.done) this.donne(e); });
+    C.declare('riteChasse', (L) => this.fumee(L.map((n) => C.monstres.de(n))));
+    C.declare('ritePasse', () => this.scene?.fin());
   }
 
   update(dt) {
-    const g = this.g, p = g.player.pos, t = g.time;
+    const g = this.g, p = g.player.pos, t = g.time; if (this.aChasser) this.chasse(); if (this.murs && this.boss && !this.boss.dead) this.murs.ferme(this.dedans()); this.murs?.update(dt); this.scene?.update(dt); const b = this.boss;
+    if (this.fini || !b) {   } else if (b.dead) { this.fini = true; this.murs?.ferme(false); this.rend(); } else if (!this.done && g.run.demonTest || this.aRepris && g.player.grounded) { this.revenu = this.aRepris; this.aRepris = false; this.done = true; this.given = 6; this.held = 0; this.combat(this.sol()); if (this.revenu) b.bossAI.gap = 1.6; }
     for (const c of this.pieces) {
       if (c.taken) continue;
       c.shard.rotation.y = t * 1.4 + c.k; c.shard.position.y = c.ring.position.y = c.gl.position.y = 0.9 + Math.sin(t * 2 + c.k) * 0.12;
@@ -155222,7 +155482,7 @@ export class Rite {
       }
     }
   }
-  hudText() { return `Éclats : ${this.given} / 6 remis${this.held ? ` · ${this.held} en main` : ''}`; }
+  hudText() { return this.done ? '' : `Éclats : ${this.given} / 6 remis${this.held ? ` · ${this.held} en main` : ''}`; }
 }
 
 
@@ -159864,7 +160124,7 @@ export const when = (t) => { const d = new Date(t).toLocaleString('fr-FR', { day
 export function slotView(n) {
   const I = slotInfo(n), run = I.read('run'), done = I.has ? completion(I.read) : null;
   const start = WEAPONS[LEVELS[0].floors[0].loadout?.melee ?? STARTING_LOADOUT.melee]; 
-  const eq = run?.player?.equipment, w = eq ? eq.melee : start, L = Math.max(0, LEVELS[run?.level] ? run.level : 0), F = LEVELS[L].floors[run?.floor] ? run.floor : 0;
+  const eq = run?.player?.equipment, w = eq ? eq.melee : start, L = Math.max(0, LEVELS[run?.level] ? run.level : 0), F = LEVELS[L].floors[run?.floor] ? run.floor : run?.floor > 0 ? LEVELS[L].floors.length - 1 : 0;
   const cache = !run?.lobby && run?.secret && secretDe(LEVELS[L], run.secret); 
   const place = run?.lobby ? 'Hall des Portails' : cache ? cache.name : LEVELS[L].floors[F].name, floor = run?.lobby ? 'La ville' : cache ? LEVELS[L].title : `${LEVELS[L].title} · Étage ${F + 1}`;
   return { ...I, done, level: Math.max(0, Math.floor(+I.read('progress')?.level) || 0), weapon: w && typeof w.sprite === 'string' ? w : null, place: plain(place), floor: plain(floor) };
@@ -166614,7 +166874,7 @@ import { mmss } from '../hud.js';
 
 const nb = (n) => Math.round(n).toLocaleString('fr-FR').replace(/\s/g, ' '), duree = (s) => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`; }, jour = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 const haut = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n), s = (n) => (n > 1 ? 's' : '');
-const etage = (k) => { const [l, f] = k.split('-'), L = LEVELS[+l]; return { court: `${+l + 1}-${f === 's' ? 'secret' : +f + 1}`, nom: (f === 's' ? L?.secret?.name : L?.floors[+f]?.name) ?? '' }; };
+const etage = (k) => { const [l, f] = k.split('-'), L = LEVELS[+l]; return { court: `${+l + 1}-${f === 's' ? 'secret' : +f + 1}`, nom: (f === 's' ? L?.secret?.name : (L?.floors[+f] ?? L?.floors.at(-1))?.name) ?? '' }; };
 const ligne = (ic, t, v, d = '') => `<button type="button" class="st-l" ${bulle(d || t, d ? t : '')}>${pico(ic)}<span>${t}</span><b>${v}</b></button>`;
 const barres = (L, vide) => (L.length ? L.map(([t, v, d]) => `<button type="button" class="st-l st-barre" ${bulle(d ?? `${v} fois`, t)}><i style="width:${Math.max(6, Math.round(100 * v / L[0][1]))}%"></i><span>${t}</span><b>${nb(v)}</b></button>`).join('') : `<p class="st-vide">${vide}</p>`);
 
@@ -169287,7 +169547,7 @@ import { AutelSang, Idole, Tombe, Menteurs, Bivouac } from './surprises/lieux.js
 import { Duel, Gourmand, Dispute } from './surprises/betes.js';
 
 export const EVENEMENTS = Object.fromEntries([Voleur, AutelSang, Prisonnier, Marchand, Duel, Gourmand, Pari, Idole, Renard, Tombe, Menteurs, Bivouac, Dispute].map((E) => [E.id, Object.assign(E, SURPRISES[E.id])])); 
-const BOSS = new Set(['0-0', '1-2', '2-2', '3-2', '4-2', '5-2', '5-3']), VU = 13, A = new THREE.Vector3();
+const BOSS = new Set(['0-0', '1-2', '2-2', '3-2', '4-2', '5-2']), VU = 13, A = new THREE.Vector3();
 
 const DONS = {
   sang: { i: 'lameSang', c: '#d4213a', t: (v) => `Pacte de sang : +${Math.round(v * 100)} % de dégâts` }, veille: { i: 'ameLiee', c: '#7ae0f4', t: () => 'Une âme veille sur toi' },
@@ -171902,7 +172162,7 @@ export function apres(g, D) {
   const S = g.map.seen; let k = 0, v = 0; for (const t of String(D.vu ?? '').split('.')) { if (!t) continue; const n = parseInt(t, 36) || 0; if (v) S.fill(1, k, k + n); k += n; v ^= 1; }
   if (D.idole) { const A = ARTIFACTS.idole_devoreur; g.annonce = () => { g.bruits?.joue('boss/tresor', null, { r: 1.2, v: 0.9 }); g.loot?.artifact(A.id); g.hud.showMessage(g.quests.dit(A.id), 5000); }; delete D.idole; }
   if (D.porte && g.level.doorClosed) { g.level.doorClosed = false; g.decor.openDoor(); } g.rite?.reprend(D.rite);
-  g.style.n = Number(D.note?.n) || g.style.n; if (D.fini) { g.cleared = true; g.resultsDone = !!D.noteDite; if (g.isLastFloor && !g.portal) setTimeout(() => g.openPortal(() => g.goLobby()), 0); } 
+  g.style.n = Math.max(0, (Number(D.note?.n) || 0) - g.enemies.filter((e) => !e.dead && !e.dummy && !e.ritual && !e.def.boss).length);   if (D.fini) { g.cleared = true; g.resultsDone = !!D.noteDite; if (g.isLastFloor && !g.portal) setTimeout(() => g.openPortal(() => g.goLobby()), 0); } 
 }
 
 
@@ -180391,7 +180651,7 @@ export class WorldMap {
     for (const e of g.exits) add(e.pos, D.doorExit ? 'porte' : D.exit ? 'plongee' : 'echelle', D.doorExit ? 'Grande porte' : D.exit ? 'Plonger' : 'Échelle');
     if (g.portal && !this.ville) add(g.portal.pos, 'portail', 'Portail', { sure: true });
     const b = g.boss?.(), dr = this.L.door;
-    if (b && !b.dead && (dr ? this.seenAt((dr.i + 0.5) * TILE, (dr.j + 1.5) * TILE) : this.seenAt(b.pos.x, b.pos.z))) out.push({ ...(g.bossAwake || !dr ? { x: b.pos.x, z: b.pos.z } : { x: (dr.i + 0.5) * TILE, z: (dr.j + 0.5) * TILE }), icon: 'boss', name: b.def.name });
+    if (b && !b.dead && !b.parked && (dr ? this.seenAt((dr.i + 0.5) * TILE, (dr.j + 1.5) * TILE) : this.seenAt(b.pos.x, b.pos.z))) out.push({ ...(g.bossAwake || !dr ? { x: b.pos.x, z: b.pos.z } : { x: (dr.i + 0.5) * TILE, z: (dr.j + 0.5) * TILE }), icon: 'boss', name: b.def.name });
     for (const [p, nom] of g.town?.rdv?.marques() ?? []) add(p, 'rdv', nom, { sure: true }); 
     for (const q of g.journal?.marques() ?? []) add(q, q.attend ? 'attend' : 'quete', q.name, { sure: true }); 
     { const q = cloche(g); if (q) add(q, 'cloche', 'Ta cloche', { sure: true }); }
@@ -191244,6 +191504,8 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
 .lfloors .letage:not([disabled]):hover { color: var(--ink); background: #ffffff10; }
 .lfloors li.cur { background: linear-gradient(90deg, #ffd66a30, #ffd66a00 80%); box-shadow: inset 3px 0 0 var(--gold); } #levelpanel .lfloors li.cur .letage, .lfloors li.cur .letage i { color: var(--gold); }
 .lfloors li.ferme { opacity: .5; } .lfloors li.ferme .letage { cursor: default; }
+ 
+.lfloors div.letage { cursor: default; } #levelpanel .lfloors li.secret { color: #a98fd0; } .lfloors li.secret .letage i { color: #a98fd0; } .lfloors .lsecret { padding: 3px 6px 1px; background: #0b090d; box-shadow: inset 0 0 0 2px #2c2630, 0 0 0 2px #050406; font: 18px/1 'KenMini', monospace; font-weight: normal; color: #a98fd0; text-shadow: var(--edge); }
 .lfloors .lgrade { width: 30px; height: 26px; display: grid; place-items: center; padding-top: 2px; background: #0b090d; box-shadow: inset 0 0 0 2px #2c2630, 0 0 0 2px #050406; font: 22px/1 'KenHigh', monospace; font-weight: normal; text-shadow: var(--edge); }
 .lfloors .lgrade.none { color: #4a4450 !important; }
 
