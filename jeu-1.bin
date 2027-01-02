@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-a3a1';</script>
+  <script>window.VERSION_JEU = '2027-01-02-7c9f';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -1508,12 +1508,12 @@ export class Allege {
     const trace = this.trace = R.renderBufferDirect; this.groupes = new Groupes(this); R.renderBufferDirect = (cam, scene, geo, mat, obj, grp) => { if (scene === game.scene && this.groupes.prend(cam, scene, mat, obj)) return; if (this.pret.has(mat) || scene !== game.scene || !this.souple || this.passe(mat, obj)) trace(cam, scene, geo, mat, obj, grp); };
     R.render = (scene, camera) => {
       if (scene === game.scene && this.file.length && !R.getRenderTarget()) this.demande(this.file.splice(0));
-      const G = this.groupes; if (scene === game.scene && !this.pose) { G.debut(); G.grains.debut(); G.grains.fin(); }
+      const G = this.groupes; if (scene === game.scene && !this.pose) { G.debut(); G.grains.debut(); G.grains.fin(); G.plats.debut(); G.plats.fin(); }
       if (scene !== game.scene || !this.on) return rend(scene, camera);
-      if (this.pose) { const L0 = G.ouverts; G.ouverts = []; this.retire(); try { return rend(scene, camera); } finally { G.ouverts = L0; for (const L of this.lots) if (L.tout) L.o.children = L.out; } } 
+      if (this.pose) { const L0 = G.ouverts; G.ouverts = []; this.retire(); G.plats.montre(false); try { return rend(scene, camera); } finally { G.plats.montre(true); G.ouverts = L0; for (const L of this.lots) if (L.tout) L.o.children = L.out; } } 
       let ok = false; try { ok = this.trie(camera); } catch (e) { this.on = false; console.error(e); for (const L of this.lots) this.rends(L); }
       if (!ok) return rend(scene, camera);
-      G.grains.fin(); this.pose = 1; try { return rend(scene, camera); } finally { this.pose = 0; this.retire(true); }
+      G.grains.fin(); G.plats.fin(); this.pose = 1; try { return rend(scene, camera); } finally { this.pose = 0; this.retire(true); }
     };
   }
 
@@ -1635,12 +1635,12 @@ export class Allege {
     if (la) { const L = this.lots.find((l) => l.o === this.g.scene); if (L) L.out.length = L.k = this.pierre.paquets(L.out, L.k); } for (const L of this.lots) L.o.children = L.out; return true;
   }
   filtre(L, marge, ph) {
-    const C = L.tout = L.o.children, n = C.length, vifs = L.vifs && !L.dehors ? this.pierre : null, grains = L.o === this.g.scene ? this.groupes.grains : null; if (L.mobile) L.mobile--; 
+    const C = L.tout = L.o.children, n = C.length, vifs = L.vifs && !L.dehors ? this.pierre : null, grains = L.o === this.g.scene ? this.groupes.grains : null, plats = grains && this.groupes.plats; if (L.mobile) L.mobile--; 
     let p0 = P; if (L.inv) { p0 = PL; const w = L.W; for (let k = 0; k < 20; k += 4) { const a = P[k], b = P[k + 1], d = P[k + 2]; PL[k] = a * w[0] + b * w[1] + d * w[2]; PL[k + 1] = a * w[4] + b * w[5] + d * w[6]; PL[k + 2] = a * w[8] + b * w[9] + d * w[10]; PL[k + 3] = a * w[12] + b * w[13] + d * w[14] + P[k + 3]; } } 
     const out = L.out; if (L.mobile) { for (let i = 0; i < n; i++) out[i] = C[i]; out.length = L.k = n; if (L.mobile === 1) { L.ref.length = 0; L.inf = new WeakMap(); } return; }
     let R = L.ref; if (R.length !== n) this.accorde(L); let e = L.e, c = L.c, k = 0;
     for (let i = 0; i < n; i++) {
-      const o = C[i]; if (o !== R[i]) { this.accorde(L); R = L.ref; e = L.e; c = L.c; } if (o.grain && grains?.prend(o)) continue;
+      const o = C[i]; if (o !== R[i]) { this.accorde(L); R = L.ref; e = L.e; c = L.c; } if (o.grain && grains?.prend(o) || o.plat && plats?.prend(o)) continue;
       if (e[i] === FIXE) {
         const j = i * 4, x = c[j], y = c[j + 1], z = c[j + 2], r = -c[j + 3] - marge;
         const d = Math.min(p0[0] * x + p0[1] * y + p0[2] * z + p0[3], p0[4] * x + p0[5] * y + p0[6] * z + p0[7], p0[8] * x + p0[9] * y + p0[10] * z + p0[11], p0[12] * x + p0[13] * y + p0[14] * z + p0[15], p0[16] * x + p0[17] * y + p0[18] * z + p0[19]);
@@ -66731,7 +66731,7 @@ export class Enemy {
 
     this.sprite = new SpriteActor(game.scene, def.sprite);
     this.sprite.t = Math.random() * 2; 
-    this.blob = makeBlob(game.scene, def.radius);
+    this.blob = makeBlob(game.scene, def.radius); this.blob.plat = 1; this.blob.rayon = def.radius; 
 
     
     this.bar = new THREE.Group();
@@ -66741,7 +66741,7 @@ export class Enemy {
     this.fill = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({ color: 0xd24a3c, depthTest: false, transparent: true }));
     this.fill.position.set(-0.43, 0, 0.001);
     bg.renderOrder = 10; this.fill.renderOrder = 11;
-    this.bar.add(bg, this.fill);
+    this.bar.add(bg, this.fill); this.bar.plat = 2;
     this.bar.visible = false;
     if (def.boss) { this.bar.scale.set(2.2, 1.6, 1); this.bossAI = def.boss.eclipse ? new EclipseBossAttacks(game, this) : def.boss.kraken ? new KrakenBossAttacks(game, this) : def.boss.dragon ? new DragonBossAttacks(game, this) : new BossAttacks(game, this); } 
 
@@ -84542,6 +84542,7 @@ export class Couture {
 
 
 
+
 import * as THREE from 'three';
 
 const SERIES = 32, TIROIRS = 48, PAR = 16, MAX = 512; 
@@ -84555,7 +84556,7 @@ export class Groupes {
     this.A = A; this.g = A.g; this.R = A.R; this.on = true; this.pret = false; this.ouverts = []; this.series = new Map(); this.jumelles = new Map(); this.n = 0; this.envois = 0; this.pals = new Map(); this.mats = new Map(); this.uT = { value: 0 }; this.uP = { value: Array.from({ length: PALS * 9 }, () => new THREE.Color()) }; this.sortes = new WeakMap(); this.variantes = new Map(); this.vus = new Map(); this.libres = [];
     
     const F = this.fin = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false, depthWrite: false, depthTest: false })); F.frustumCulled = false; F.renderOrder = 1e9; F.layers.enableAll(); F.raycast = () => {}; F.name = 'fin des groupes'; this.g.scene.add(F);
-    this.grains = new Grains(this);
+    this.grains = new Grains(this); this.plats = new Plats(this);
   }
   
   ouvre() {
@@ -84647,6 +84648,40 @@ const FLAMMES = [
   { de: null, fs() { return change(this.de, [['uniform float uTime, uSeed, uOpacity, uPal, uPix; uniform vec3 uTint;', 'uniform float uTime; flat varying vec4 vA, vB;\n#define uSeed vA.x\n#define uOpacity vA.y\n#define uPix vA.z\n#define uPal vA.w\n#define uTint vB.xyz\n']]); } },
 ];
 export const flammeReunie = (k, fs) => { FLAMMES[k].de = fs; }; 
+
+
+
+class Plats {
+  constructor(P) {
+    this.on = true; this.ombres = []; this.barres = []; const S = P.g.scene, fait = (geo, L, mat, nom, ordre, vs, fs) => {
+      const G = new THREE.InstancedBufferGeometry(); G.index = geo.index; G.attributes.position = geo.attributes.position; G.attributes.normal = geo.attributes.normal; G.instanceCount = 0;
+      mat.onBeforeCompile = (sh) => { sh.vertexShader = change(sh.vertexShader, vs); sh.fragmentShader = change(sh.fragmentShader, fs); }; mat.customProgramCacheKey = () => nom; mat.name = nom;
+      const m = new THREE.Mesh(G, mat); m.frustumCulled = false; m.raycast = () => {}; m.name = nom; m.renderOrder = ordre; S.add(m); const s = { m, G, L, cap: 0, A: {} }; this.taille(s, 128); return s;
+    };
+    this.O = fait(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), [['gP', 4], ['gC', 1]], new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false }), 'ombres rondes', -0.5,
+      [['#include <common>', '#include <common>\nattribute vec4 gP; attribute float gC; flat varying float vG;'], ['#include <begin_vertex>', 'vec3 transformed = position * gP.w + gP.xyz; vG = gC;']],
+      [['uniform float opacity;', 'uniform float opacity; flat varying float vG;'], ['vec4( diffuse, opacity )', 'vec4( diffuse, vG )']]);
+    this.B = fait(new THREE.PlaneGeometry(1, 1), [['gP', 4], ['gS', 2], ['gC', 4]], new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false }), 'barres de vie', 10,
+      [['#include <common>', '#include <common>\nattribute vec4 gP; attribute vec2 gS; attribute vec4 gC; flat varying vec4 vG;'], ['#include <begin_vertex>', '#include <begin_vertex>\nvG = gC;'], ['#include <project_vertex>', 'vec4 mvPosition = viewMatrix * vec4(gP.xyz, 1.0); mvPosition.xy += position.xy * gS + vec2(gP.w, 0.0); gl_Position = projectionMatrix * mvPosition;']],
+      [['uniform float opacity;', 'uniform float opacity; flat varying vec4 vG;'], ['vec4( diffuse, opacity )', 'vG']]);
+  }
+  taille(s, n) { if (s.cap) s.G.dispose(); s.cap = n; for (const [k, q] of s.L) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * q), q); a.setUsage(THREE.DynamicDrawUsage); s.A[k] = a; s.G.setAttribute(k, a); } s.G._maxInstanceCount = undefined; }
+  debut() { this.ombres.length = this.barres.length = 0; }
+  
+  prend(o) {
+    if (!this.on || o.layers.mask !== 1) return false; if (!o.visible) return true; if (o.plat === 2) { if (o.children.length !== 2) return false; this.barres.push(o); return true; }
+    const q = o.quaternion; if (q.x || q.y || q.z || o.scale.x !== o.scale.z) return false; if (o.material.visible) this.ombres.push(o); return true;
+  }
+  fin() {
+    const O = this.ombres, B = this.barres, o = this.O, b = this.B; if (O.length > o.cap) this.taille(o, O.length * 2); if (B.length * 2 > b.cap) this.taille(b, B.length * 4);
+    { const P = o.A.gP.array, C = o.A.gC.array; for (let i = 0; i < O.length; i++) { const m = O[i], p = m.position, j = i * 4; P[j] = p.x; P[j + 1] = p.y; P[j + 2] = p.z; P[j + 3] = m.rayon * m.scale.x; C[i] = m.material.opacity; } }
+    { const P = b.A.gP.array, T = b.A.gS.array, C = b.A.gC.array, n = B.length; for (let i = 0; i < n; i++) { 
+      const g = B[i], p = g.position, s = g.scale, f = g.children[1], k = f.scale.x, c = f.material.color; for (const [q, w, h, x, r, v, u, a] of [[i, 0.9, 0.12, 0, 0, 0, 0, g.children[0].material.opacity], [n + i, 0.86 * k, 0.07, 0.43 * (k - 1), c.r, c.g, c.b, 1]]) {
+        const j = q * 4; P[j] = p.x; P[j + 1] = p.y; P[j + 2] = p.z; P[j + 3] = x * s.x; T[q * 2] = w * s.x; T[q * 2 + 1] = h * s.y; C[j] = r; C[j + 1] = v; C[j + 2] = u; C[j + 3] = a; } } }
+    for (const [s, n] of [[o, O.length], [b, B.length * 2]]) { s.G.instanceCount = n; if (n) for (const [k, q] of s.L) { const a = s.A[k]; a.clearUpdateRanges(); a.addUpdateRange(0, n * q); a.needsUpdate = true; } }
+  }
+  montre(oui) { this.O.m.visible = this.B.m.visible = oui; } 
+}
 
 
 class Grains {
