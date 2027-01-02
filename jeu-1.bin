@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-3d72';</script>
+  <script>window.VERSION_JEU = '2027-01-02-5e50';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -12858,7 +12858,7 @@ export function wall(g, M, x, z, y, step) {
   if (L.dehors?.(x, z)) return 2;   const gy = M === 'sol' ? L.shotGround(x, z) : L.groundAt(x, z); return gy === Infinity || gy > y + step ? 2 : 0; 
 }
 
-function clear(g, M, a, b) {
+export function clear(g, M, a, b) {
   const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.5); let h = a.y;
   for (let i = 1; i < n; i++) {
     const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n; if (M !== 'sol') { if (wall(g, M, x, z, a.y + 0.5, 0) === 2) return false; continue; }
@@ -40481,7 +40481,7 @@ export class Allie {
     };
     for (const [k, v] of Object.entries(own)) Object.defineProperty(m, k, { value: v, writable: true, configurable: true, enumerable: true });
     Object.defineProperty(m, 'shake', { configurable: true, get: () => g.shake, set: (v) => { if (v > g.shake) g.shake = Math.max(g.shake, v * 0.3); } }); 
-    for (const k of ['timeFx', 'timeFxState', 'rift', 'riftScreen']) Object.defineProperty(m, k, { configurable: true, get: () => g[k], set: (v) => { g[k] = v; } });
+    for (const k of ['timeFx', 'timeFxState', 'rift']) Object.defineProperty(m, k, { configurable: true, get: () => g[k], set: (v) => { g[k] = v; } });
     if (!g.levelDef?.planets) m.scene.add = (...L) => { for (const o of L) if (o?.grain) { o.ami = this; g.scene.add(o); } else THREE.Object3D.prototype.add.call(m.scene, o); return m.scene; }; 
     g.scene.add(m.scene); m.scene.remove = (...L) => { for (const o of L) if (o?.parent === g.scene) g.scene.remove(o); else THREE.Object3D.prototype.remove.call(m.scene, o); return m.scene; };
     m.effects = Object.create(g.effects, { palette: { value: null, writable: true }, floater: { value: rien }, screenFlash: { value: rien }, g: { value: m, writable: true }, game: { value: m, writable: true } });
@@ -53286,10 +53286,10 @@ export const WEAPONS = {
         name: 'Katana du gardien', sprite: 'assets/shade-weapons/frames/iron_katana_parade', spriteTurn: DIAG,
         
         moves: 'ronin1faille2', element: 'tenebres',
-        comboNote: 'L\'Iai traverse les ennemis, coupés une seconde plus tard ; la Coupe dimensionnelle fend ensuite le monde vers le curseur.',
+        comboNote: 'L\'Iai traverse les ennemis, coupés une seconde plus tard ; la Coupe dimensionnelle fend ensuite l\'espace sur chaque ennemi autour de toi.',
         combo: [...RONIN,
           { name: 'Coupe dimensionnelle', type: 'rift', damage: 54, arc: Math.PI * 0.9, swingTime: 0.72, hitAt: 0.62, cooldown: 1, knockback: 8, hitstop: 0.12, shake: 0.4, big: true, moveSlow: 0.15,
-            rift: { range: 11, width: 0.6, hold: 0.55, gap: 6, kick: 2.4 } }], 
+            rift: { rayon: 6, coupures: 3, part: 0.185, duree: 0.5, geste: 0.72 } }], 
         
         
         parry: { blockPct: 0.6, window: 0.25, pressCooldown: 0.5, critMult: 2, moveSlow: 0.45,
@@ -60187,13 +60187,15 @@ export class DialogBox {
 
 
 
+
 import * as THREE from 'three';
-import { wall, star } from './batter.js';
+import { clear, star } from './batter.js';
 import { TEXELS_PER_UNIT } from './sprites.js';
 
 const MEDIA = { sol: 1, eau: 0.95, zero: 1.25, espace: 1.4 };        
-const REACH = 2.4, PULL = { range: 2.8, speed: 3 };                  
-const V = new THREE.Vector3(), W = new THREE.Vector3(), S = new THREE.Vector2(), { clamp, lerp } = THREE.MathUtils;
+const REACH = 2.4, VITE = 0.35;                                      
+const ENSEMBLE = 110, MOITIES = 12, CICATRICES = 6;                  
+const V = new THREE.Vector3(), HAUT = { type: 'whirl', vreach: REACH }, { clamp } = THREE.MathUtils, TAU = Math.PI * 2;
 const still = (e) => e.ritual || e.dummy || e.iceBlock || e.nail;
 
 
@@ -60205,12 +60207,13 @@ function tex(key, w, h, draw) {
 }
 const rnd = (s) => () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
 
-const splitTex = (n, f) => tex(`s${n}${f}`, 13, 32, (px) => {
-  const r = rnd(n * 91 + 7); let c = 6; const top = [22, 13, 5, 0, 0, 0][f], wide = f === 4 ? 1 : 0;
-  for (let j = 31; j >= 0; j--) {
-    if (r() < 0.42) c = clamp(c + (r() < 0.5 ? -1 : 1), 4, 8); if (j < top) continue; const gone = f === 5 && (j * 7 + n) % 5 < 3; if (gone) continue;
-    px(c - 2 - wide, j, j % 3 ? '#8c1420' : '#d8281e'); px(c + 2 + wide, j, j % 4 ? '#1f9aa8' : '#58e0e0'); for (let i = -1 - wide; i <= 1 + wide; i++) px(c + i, j, i === 0 || f > 2 ? '#ffffff' : '#d9ffff');
-    if (j === top && f < 3) px(c, j - 1, '#ffffff');
+const TAILLES = [40, 68, 104];
+const entaille = (n, f, c) => tex(`e${n}_${f}_${c}`, c, c, (px) => {
+  const a = (n + 0.5) * Math.PI / 6, dx = Math.cos(a), dy = Math.sin(a), L = c / 2 - 1.5, W = [1.2, 2.1, 2.7, 2.2, 1.2, 0.7][f] * (c / 40) ** 0.7, creux = c * 0.07 * (n % 2 ? 1 : -1), bout = [0.1, 1, 1, 1, 1, 1][f], r = rnd(n * 91 + f * 7 + 5);
+  for (let j = 0; j < c; j++) for (let i = 0; i < c; i++) {
+    const X = i + 0.5 - c / 2, Y = j + 0.5 - c / 2, s = (X * dx + Y * dy) / L; if (s < -1 || s > bout) continue; const k = (1 - s * s), v = -X * dy + Y * dx - creux * k, w = W * k ** 0.8, d = Math.abs(v); if (d > w + 1.1 * k ** 0.4) continue;
+    if (f > 3 && (i * 7 + j * 13) % 10 < (f - 3) * 3.2 && d > 0.6) continue; if (f === 5 && r() < 0.35) continue; 
+    px(i, j, d > w ? (v < 0 ? (f > 2 ? '#8c1420' : '#d8281e') : (f > 2 ? '#1f9aa8' : '#58e0e0')) : f >= 2 && f < 4 && d < w - 1.3 ? '#08080c' : f > 3 || d > w - 0.7 ? '#d9ffff' : '#ffffff');
   }
 });
 
@@ -60237,8 +60240,8 @@ class Scar {
 }
 
 class Halves { 
-  constructor(g, e) {
-    this.g = g; this.t = 0; this.dead = false; this.pos = e.sprite.mesh.position.clone(); this.mesh = new THREE.Group(); const m = e.sprite.mesh, w = Math.abs(m.scale.x), h = m.scale.y, flip = m.scale.x < 0; this.low = h * 0.5;
+  constructor(g, e, tient = 0) {
+    this.g = g; this.t = -tient; this.dead = false; this.pos = e.sprite.mesh.position.clone(); this.mesh = new THREE.Group(); const m = e.sprite.mesh, w = Math.abs(m.scale.x), h = m.scale.y, flip = m.scale.x < 0; this.low = h * 0.5;
     this.parts = [-1, 1].map((s) => {
       const geo = new THREE.PlaneGeometry(w / 2, h), uv = geo.attributes.uv, a = s < 0 !== flip ? 0 : 0.5; for (let i = 0; i < uv.count; i++) { const u = uv.getX(i); uv.setX(i, a + (flip ? 1 - u : u) * 0.5); }
       const o = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: e.sprite.mat.map, color: 0x9a8a92, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, depthWrite: false })); o.position.x = s * w / 4; o.renderOrder = 6; this.mesh.add(o); return { o, s, x: s * w / 4 };
@@ -60246,114 +60249,81 @@ class Halves {
     this.mesh.position.copy(this.pos); this.body = m; g.scene.add(this.mesh); this.update(0);
   }
   update(dt) {
-    if (this.dead) return; this.t += dt; const k = this.t / 0.85; if (k >= 1) return this.end(); this.body.visible = false; this.mesh.position.copy(this.pos); this.mesh.quaternion.copy(this.g.camera.quaternion);
-    for (const { o, s, x } of this.parts) { const q = Math.max(0, k - 0.12) / 0.88; o.position.x = x + s * (0.06 + 0.45 * q); o.position.y = -this.low * 0.7 * q * q; o.rotation.z = -s * 1.1 * q * q; o.material.opacity = Math.ceil((1 - Math.max(0, q - 0.45) / 0.55) * 4) / 4; o.material.color.setScalar(0.62 - 0.4 * q); }
+    if (this.dead) return; this.t += dt; const entier = this.t < 0, k = Math.max(0, this.t) / 0.85; if (k >= 1) return this.end(); this.body.visible = false; this.mesh.position.copy(this.pos); this.mesh.quaternion.copy(this.g.camera.quaternion);
+    for (const { o, s, x } of this.parts) { if (entier) { o.position.x = x; o.material.color.setScalar(0.85); continue; } const q = Math.max(0, k - 0.12) / 0.88; o.position.x = x + s * (0.06 + 0.45 * q); o.position.y = -this.low * 0.7 * q * q; o.rotation.z = -s * 1.1 * q * q; o.material.opacity = Math.ceil((1 - Math.max(0, q - 0.45) / 0.55) * 4) / 4; o.material.color.setScalar(0.62 - 0.4 * q); }
   }
   end() { this.dead = true; this.g.scene.remove(this.mesh); for (const { o } of this.parts) { o.geometry.dispose(); o.material.dispose(); } }
 }
 
 
+const LIBRES = [], EN_COURS = new Set(); 
+const montrees = () => { let n = 0; for (const r of EN_COURS) n += r.L.length; return n; };
+const sprite = () => LIBRES.pop() ?? Object.assign(new THREE.Sprite(new THREE.SpriteMaterial({ map: entaille(0, 0, TAILLES[0]), transparent: true, depthTest: false, depthWrite: false, fog: false })), { renderOrder: 9 });
+const TEMPS = [0.015, 0.05, 0.1, 0.15, 0.2, 0.26]; 
+
+
 export class Rift {
   constructor(g, p, step) {
-    this.g = g; this.p = p; this.step = step; this.F = step.rift; this.dead = false; this.phase = 'draw'; this.t = 0; this.trail = 0; this.marks = new Map(); this.echoes = []; this.pos = p.pos.clone(); this.dir = new THREE.Vector3(0, 0, 1); this.model = p.weaponModel; this.veil(0.3);
+    this.g = g; this.p = p; this.step = step; this.F = step.rift; this.dead = false; this.phase = 'draw'; this.t = 0; this.trail = 0; this.n = 0; this.marks = new Map(); this.L = []; this.echoes = []; this.pos = p.pos.clone(); this.model = p.weaponModel; this.veil(0.3);
   }
   veil(k) { this.model?.traverse((o) => { const m = o.material; if (!m?.color) return; m.userData.clair ??= m.color.clone(); m.color.copy(m.userData.clair).lerp(V3C, k); if (m.emissive) { m.userData.lueur ??= m.emissiveIntensity; m.emissiveIntensity = m.userData.lueur * (1 - k * 0.9); } }); } 
 
   cut(a) { 
-    if (this.phase !== 'draw' || this.dead) return; const g = this.g, p = this.p, mv = g.moves, M = this.M = mv.medium(p), dir = this.dir.set(Math.sin(a), 0, Math.cos(a)); this.phase = 'open'; this.t = 0; this.pos.copy(p.pos);
-    const far = this.F.range * MEDIA[M]; let slope = 0; if (M !== 'sol') { const was = p.attackDir; p.attackDir = a; const t = mv.ahead(p, far, 5); p.attackDir = was; if (t) slope = clamp((t.e.pos.y - p.pos.y) / Math.max(1.5, t.d + t.e.radius), -0.8, 0.8); } 
-    this.h = [0]; let y = p.pos.y; const N = Math.round(far / 0.5);
-    for (let i = 1; i <= N; i++) { 
-      const x = p.pos.x + dir.x * i * 0.5, z = p.pos.z + dir.z * i * 0.5; if (wall(g, M, x, z, y, 1.7)) break; if (M === 'sol') { const gy = g.level.shotGround(x, z); if (Number.isFinite(gy) && gy > y - 2.5) y += clamp(gy - y, -0.8, 0.8); } else y = p.pos.y + slope * i * 0.5; this.h.push(y - p.pos.y);
-    }
-    this.L = Math.max(1.5, (this.h.length - 1) * 0.5); g.rift = this; g.bruits?.joue('magie/dechirure', p.pos); g.shake = Math.max(g.shake, 0.3); g.hitstop = Math.max(g.hitstop ?? 0, 0.035); g.makeNoise(p.pos, 7, { ring: false });
-    const v = M === 'espace' ? g.suit.vel : M === 'zero' ? p.zv : null; if (v) { v.x -= dir.x * this.F.kick; v.z -= dir.z * this.F.kick; } 
-    mv.slash(p.pos, a, { ...this.step, range: 2.8, arc: Math.PI * 0.9, tint: 0x3a0610 }, 'flat', -1); this.sweep(0);
+    if (this.phase !== 'draw' || this.dead) return; const g = this.g, p = this.p, w = this.step, mv = g.moves; this.M = mv.medium(p); this.phase = 'open'; this.t = 0; this.pos.copy(p.pos); this.R = this.F.rayon * MEDIA[this.M];
+    this.v = clamp(w.swingTime / this.F.geste, VITE, 1); this.hold = this.F.duree * this.v; g.rift = this; 
+    for (const r of EN_COURS) if (r.dead || !r.g.waves.includes(r)) { r.end(); EN_COURS.delete(r); } EN_COURS.add(this); 
+    g.bruits?.joue('magie/dechirure', p.pos); g.shake = Math.max(g.shake, 0.3 * this.v); g.makeNoise(p.pos, 7, { ring: false });
+    mv.slash(p.pos, a, { ...w, range: 3, arc: TAU * 0.97, tint: 0x3a0610 }, 'flat', -1); this.sweep(0);
   }
-  y(s) { return this.pos.y + this.h[clamp(Math.round(s / 0.5), 0, this.h.length - 1)]; }
-  sweep(dt) { 
-    const g = this.g, mv = g.moves, d = this.dir, n = Math.hypot(d.x, d.z) || 1, dx = d.x / n, dz = d.z / n;
+  
+  sweep(dt) {
+    const g = this.g, mv = g.moves, p = this.p, P = this.pos;
     for (const e of g.enemies) {
-      if (e.dead || e.parked || e.raised || e.fall) continue; const q = e.trait?.(this.pos, dx, dz, this.L, this.F.width) ?? e.pos, r = q.r ?? e.radius, x = q.x - this.pos.x, z = q.z - this.pos.z, s = x * dx + z * dz, v = x * dz - z * dx; if (s < -0.3 - r || s > this.L + r || Math.abs(e.pos.y - this.y(s)) > REACH) continue;
-      const light = !mv.heavy(e) && !still(e);
-      if (Math.abs(v) > this.F.width + r) { if (dt > 0 && this.M !== 'sol' && light && Math.abs(v) < PULL.range) { const k = Math.sign(v) * PULL.speed * dt; mv.shift(e, -dz * k, dx * k); } continue; }
-      if (!this.marks.has(e)) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: splitTex(0, 0), transparent: true, depthTest: false, depthWrite: false, fog: false })); m.renderOrder = 9; g.scene.add(m); this.marks.set(e, { m, n: this.marks.size % 2, t: 0, v }); }
+      if (e.dead || e.parked || e.raised || e.fall || e.removed || this.marks.has(e)) continue; if (Math.hypot(e.pos.x - P.x, e.pos.z - P.z) > this.R + 14) continue;
+      const q = e.vers?.(P, 0, 1, -1) ?? e.pos; if (Math.hypot(q.x - P.x, q.z - P.z) > this.R + (q.r ?? e.radius) || (Math.abs((q.y ?? e.pos.y) - P.y) > REACH && !mv.reaches(p, HAUT, e))) continue;
+      const o = this.murs?.get(e); if (o > this.t) continue; if (!clear(g, this.M, P, q)) { (this.murs ??= new Map()).set(e, this.t + 0.1); continue; } 
+      this.marks.set(e, { s: this.marks.size * 5 % 6, gros: q.r ? { dx: q.x - e.pos.x, dy: (q.y ?? e.pos.y) - e.pos.y, dz: q.z - e.pos.z, h: e.radius > 1.2 ? 4 : 2.4 } : null });
     }
-    for (const [e, q] of this.marks) {
-      q.t += dt; q.m.visible = !e.dead; if (e.dead) continue; const b = e.sprite.mesh; q.m.position.copy(b.position); const h = b.scale.y * 1.2; q.m.scale.set(h * 13 / 32, h, 1); q.m.material.map = splitTex(q.n, Math.min(3, Math.floor(q.t / 0.07)));
-      if (!mv.heavy(e) && !still(e)) { e.state = 'stun'; e.stunT = Math.max(e.stunT ?? 0, 0.2); e.kb.set(0, 0, 0); if (e.lift) { e.vy = Math.max(e.vy, 0); e.lift.t = Math.min(e.lift.t, 0.3); } } 
-    }
+    for (const e of this.marks.keys()) if (!e.dead && !mv.heavy(e) && !still(e)) { e.state = 'stun'; e.stunT = Math.max(e.stunT ?? 0, 0.2); e.kb.set(0, 0, 0); if (e.lift) { e.vy = Math.max(e.vy, 0); e.lift.t = Math.min(e.lift.t, 0.3); } } 
+  }
+  
+  corps(e, o) { const M = this.marks.get(e), q = M?.gros, b = e.sprite?.mesh; if (M?.mort) { o.copy(M.mort); return M.h; } if (q) { o.set(e.pos.x + q.dx, e.pos.y + q.dy + 0.4, e.pos.z + q.dz); return q.h; } if (b?.visible && Math.hypot(b.position.x - e.pos.x, b.position.z - e.pos.z) < 1.2) { o.copy(b.position); return Math.abs(b.scale.y); } o.copy(e.pos).setY(e.pos.y + Math.min(1.3, 0.4 + e.radius)); return clamp(e.radius * 2.6, 1.6, 5); } 
+  trait(e, q, n, retard = 0) { 
+    if (montrees() >= ENSEMBLE * Math.max(0.4, this.g.effects.part)) return; const m = sprite(), h = this.corps(e, V), c = TAILLES[h < 2.1 ? 0 : h < 3.6 ? 1 : 2];
+    const k = n ? h * 0.16 : 0; this.L.push({ m, e, n: (q.s + n * 2 + (n > 2 ? 1 : 0)) % 6, c, t: -retard, x: (Math.random() - 0.5) * k, y: (Math.random() - 0.5) * k * 1.4, at: V.clone() }); m.scale.setScalar(c / TEXELS_PER_UNIT); m.visible = false; this.g.scene.add(m);
+  }
+  vifs() { const T = [], P = this.pos; for (const [e] of this.marks) if (!e.dead && !e.fall && !e.removed) { const x = e.pos.x - P.x, z = e.pos.z - P.z, d = Math.hypot(x, z); T.push({ e, kd: d > 0.01 ? { x: x / d, z: z / d } : { x: 0, z: 1 } }); } return T; }
+  
+  tombent(T) { for (const { e } of T) if (e.dead && !e.def.boss && !e.bossAI && e.sprite?.mesh) { const q = this.marks.get(e); if (q.mort) continue; q.h = this.corps(e, V); q.mort = V.clone(); if ((this.moities = (this.moities ?? 0) + 1) <= MOITIES * Math.max(0.3, this.g.effects.part)) this.g.waves.push(new Halves(this.g, e, this.phase === 'open' ? Math.max(0, this.hold - this.t) : 0)); } }
+  coupure() { 
+    const g = this.g, w = this.step, i = this.n++, T = this.vifs(); for (const [e, q] of this.marks) if (!e.dead || q.mort) this.trait(e, q, i, Math.random() * 0.025); if (!T.length) return;
+    g.bruits?.joue('magie/echo_lame', this.pos, { v: 0.55, r: 1.25 + i * 0.12, max: 14 }); const d = w.damage * this.F.part; g.strike(this.p, { ...w, comboIndex: null, damage: d, knockback: 0, hitstop: 0, shake: 0.08 * this.v, big: false }, T, d); this.tombent(T); this.p.swingHits = Math.max(this.p.swingHits ?? 0, T.length);
   }
   close() { 
-    const g = this.g, w = this.step, d = this.dir, a = Math.atan2(d.x, d.z); this.phase = 'close'; this.t = 0; g.bruits?.joue('magie/echo_lame', this.pos, { v: 1.2, r: 0.8 }); g.bruits?.joue('magie/ombre_eclat', this.pos, { v: 0.8 });
-    const T = [...this.marks].filter(([e]) => !e.dead && !e.fall).map(([e, q]) => ({ e, kd: { x: d.z * (q.v < 0 ? -1 : 1), z: -d.x * (q.v < 0 ? -1 : 1) } }));
-    for (const { e } of T) { const at = V.copy(e.sprite.mesh.position).clone(); star(g, at, 2.4, 0.24); g.effects.sparks(at, 0x8ff4f4, 8); g.quiver.puff(e.pos.clone().setY(e.pos.y + 0.1), 'ombre', 5, 0.8, 0.5); }
-    if (T.length) { g.strike(this.p, w, T, w.damage); for (const s of this.echoes) g.strike(this.p, s, T.filter(({ e }) => !e.dead), s.damage, { ghost: true }); g.moves.knockOff(T, w, this.M); for (const { e } of T) if (e.dead && !e.def.boss && !e.bossAI) g.waves.push(new Halves(g, e)); }
-    this.p.swingHits = Math.max(this.p.swingHits ?? 0, T.length); g.shake = Math.max(g.shake, 0.45);
-    if (this.M === 'sol') for (let i = 1, s = 1.2; s < this.L; i++, s += 1.2) { 
-      const x = this.pos.x + d.x * s, z = this.pos.z + d.z * s, gy = g.level.groundAt(x, z); if (Number.isFinite(gy) && Math.abs(gy - this.y(s)) < 0.9 && !g.moves.lavaAt(x, z, gy) && !g.holeAt(V.set(x, gy, z))) g.waves.push(new Scar(g, x, gy, z, a, i));
-    } else for (let s = 1; s < this.L; s += 0.9) g.quiver.puff(new THREE.Vector3(this.pos.x + d.x * s, this.y(s) + 0.1, this.pos.z + d.z * s), this.M === 'eau' ? 'bulles' : 'ombre', 2, 0.6, 0.45);
+    const g = this.g, w = this.step; this.phase = 'close'; this.t = 0; const T = this.vifs(), reste = w.damage * (1 - this.F.part * this.F.coupures); g.bruits?.joue('magie/echo_lame', this.pos, { v: this.marks.size ? 1.2 : 0.6, r: 0.8 }); const C = [...this.marks].filter(([e, q]) => q.mort || !e.dead && !e.fall && !e.removed); if (!C.length) return; g.bruits?.joue('magie/ombre_eclat', this.pos, { v: 0.8 });
+    C.forEach(([e, q], i) => { this.trait(e, q, 3); this.trait(e, q, 4); this.corps(e, V); const at = V.clone(); if (i < 16) star(g, at, 2.2, 0.22); g.effects.sparks(at, 0x8ff4f4, C.length > 12 ? 4 : 8); if (i < 12) g.quiver.puff(e.pos.clone().setY(e.pos.y + 0.1), 'ombre', 4, 0.8, 0.5); });
+    if (T.length) { const fin = { ...w, damage: reste, hitstop: (w.hitstop ?? 0) * this.v, shake: (w.shake ?? 0) * this.v }; g.strike(this.p, fin, T, reste); for (const s of this.echoes) this.echo(s); g.moves.knockOff(T, w, this.M); this.p.swingHits = Math.max(this.p.swingHits ?? 0, T.length); this.tombent(T); }
+    if (this.M === 'sol') C.slice(0, CICATRICES).forEach(([e], i) => { const { x, z } = e.pos, gy = g.level.groundAt(x, z); if (Number.isFinite(gy) && Math.abs(gy - e.pos.y) < 0.9 && !g.moves.lavaAt(x, z, gy) && !g.holeAt(V.set(x, gy, z))) g.waves.push(new Scar(g, x, gy, z, i * 2.1 + 0.5, i)); }); 
   }
+  echo(st) { if (this.phase !== 'close') return void this.echoes.push(st); const T = this.vifs(); if (T.length) this.g.strike(this.p, st, T, st.damage, { ghost: true }); } 
 
   update(dt) {
     if (this.dead || dt <= 0) return; const g = this.g, p = this.p; this.t += dt;
+    for (const q of this.L) { 
+      q.t += dt; if (q.t < 0) continue; const f = TEMPS.findIndex((v) => q.t < v); if (f < 0) { this.ote(q); continue; } const m = q.m; if (!q.e.dead && !q.e.removed) this.corps(q.e, q.at); m.position.set(q.at.x + q.x, q.at.y + q.y, q.at.z); m.material.map = entaille(q.n, f, q.c); m.visible = true;
+    }
+    if (this.L.some((q) => !q.m)) this.L = this.L.filter((q) => q.m);
     if (this.phase === 'draw') {
       if (p.swingStep !== this.step || p.swingT < 0 || !p.alive) return this.end(); this.pos.copy(p.pos); this.veil(Math.min(1, 0.3 + this.t * 6));
       if ((this.trail -= dt) <= 0) { this.trail = 0.03; const a = p.attackDir + 2 + Math.random(), r = 0.4 + Math.random() * 1.1; g.quiver.puff(V.set(p.pos.x + Math.sin(a) * r, p.pos.y - 0.1, p.pos.z + Math.cos(a) * r).clone(), 'ombre', 1, 0.4, 0.5); }
-    } else if (this.phase === 'open') { this.veil(1); this.sweep(dt); if (this.t >= this.F.hold) this.close(); }
-    else {
-      this.veil(Math.max(0, 1 - this.t / 0.2)); for (const [e, q] of this.marks) { q.m.visible = this.t < 0.16; q.m.material.map = splitTex(q.n, this.t < 0.08 ? 4 : 5); q.m.position.copy(e.sprite.mesh.position); } if (this.t >= 0.34) this.end();
-    }
+    } else if (this.phase === 'open') {
+      if (p.alive) this.pos.copy(p.pos); this.veil(1); this.sweep(dt); const N = this.F.coupures; while (this.n < N && this.t >= this.hold * (this.n + 0.25) / (N + 0.25)) this.coupure(); if (this.t >= this.hold) this.close();
+    } else { this.veil(Math.max(0, 1 - this.t / 0.2)); if (this.t >= 0.34) this.end(); }
   }
-  end() {
-    if (this.dead) return; this.dead = true; this.veil(0); for (const { m } of this.marks.values()) { this.g.scene.remove(m); m.material.dispose(); } if (this.g.rift === this) this.g.rift = null; if (this.p.rift === this) this.p.rift = null;
-  }
+  ote(q) { if (!q.m) return; this.g.scene.remove(q.m); q.m.visible = false; LIBRES.push(q.m); q.m = null; }
+  end() { if (this.dead) return; this.dead = true; this.veil(0); for (const q of this.L) this.ote(q); this.L = []; EN_COURS.delete(this); if (this.g.rift === this) this.g.rift = null; if (this.p.rift === this) this.p.rift = null; }
 }
 const V3C = new THREE.Color(0x2c0208);
-
-
-const FS = `
-  uniform sampler2D tMap; uniform vec2 uRes, uA, uB; uniform float uS, uGap, uSlide, uGrey, uFlash, uStrip, uLine, uT, uRed; varying vec2 vUv;
-  float b2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
-  float bayer(vec2 a) { return b2(0.5 * a) * 0.25 + b2(a) + 0.03125; }
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  float noise(vec2 p) { vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y); }
-  void main() {
-    vec2 cell = floor(gl_FragCoord.xy / uS), q = (cell + 0.5) * uS, ab = uB - uA; float L = max(length(ab), 1.0), dith = bayer(cell); vec2 d = ab / L, n = vec2(-d.y, d.x), r = q - uA; float s = dot(r, d) / L, v = dot(r, n) / uS, l = L / uS;
-    float k = s < 0.0 || s > 1.0 ? 0.0 : pow(max(0.0, sin(3.14159 * pow(s, 0.75))), 0.6), jag = (noise(vec2(s * l / 5.0, 3.0)) - 0.5) * 5.0 * k + (noise(vec2(s * l / 1.7, 9.0)) - 0.5) * 2.0 * k;
-    float w = v + jag, side = w > 0.0 ? 1.0 : -1.0, aw = abs(w), gap = uGap * k, fall = exp(-max(0.0, aw - gap) / 60.0);
-    vec2 off = (n * side * gap + d * side * uSlide * k) * fall; vec3 c = texture2D(tMap, (floor(gl_FragCoord.xy) + 0.5 - floor(off + 0.5) * uS) / uRes).rgb; // chaque moitié s'écarte et glisse le long de la ligne
-    float g = dot(c, vec3(0.3, 0.59, 0.11)), hi = smoothstep(0.02, 0.62, g);
-    if (uFlash > 0.5) { float far = smoothstep(20.0, 150.0, abs(v) + max(0.0, abs(s - 0.5) - 0.5) * l); c = vec3(hi > 0.5 + (dith - 0.5) * 0.35 ? 0.04 : mix(0.68, 0.22, floor(far * 5.0 + dith) / 5.0)); } // l'éclair : clair et sombre échangés, moins fort loin de la ligne (pas d'écran tout blanc)
-    else if (uStrip > 0.0) { float band = floor(gl_FragCoord.x / uRes.x * 7.0 + hash(vec2(floor(uT * 20.0), 1.0))); c = mod(band, 2.0) < 0.5 ? vec3(0.34 - hi * 0.3) : vec3(hi * 0.95 + 0.08, hi * 0.16, hi * 0.18); } // bandes rouges et grises
-    else {
-      if (uGrey > dith) c = vec3(hi * 0.78 + 0.03);
-      float zone = gap + uRed * k * (0.75 + 0.5 * noise(vec2(s * l / 9.0, side * 7.0))); if (k > 0.0 && aw < zone - dith * 10.0) c = vec3(hi * 1.05 + 0.16, hi * 0.3 + 0.01, hi * 0.28 + 0.03); // rouge au bord de la faille
-      if (gap > 0.6 && aw < gap) { // l'autre côté : cyan, profond, qui file le long de la ligne
-        vec2 u = vec2(s * l / 13.0 - uT * 5.0, w / 2.6); float m = noise(u) * 0.65 + noise(u * 2.3 + 4.0) * 0.35 + (1.0 - aw / gap) * -0.28 + (dith - 0.5) * 0.16;
-        c = m > 0.62 ? vec3(0.86, 1.0, 1.0) : m > 0.46 ? vec3(0.28, 0.86, 0.88) : m > 0.3 ? vec3(0.07, 0.5, 0.58) : m > 0.14 ? vec3(0.02, 0.19, 0.26) : vec3(0.01, 0.04, 0.08);
-      } else if (gap > 0.6 && aw < gap + 1.0) c = vec3(1.0); else if (gap > 0.6 && aw < gap + 2.2) c = vec3(0.1, 0.0, 0.02);
-    }
-    if (uLine > 0.0 && aw < uLine * k) c = vec3(1.0); // elle se referme : un trait blanc
-    gl_FragColor = vec4(c, 1.0);
-  }`;
-export class Screen {
-  constructor(game) {
-    this.g = game; this.tex = null; const U = this.u = { tMap: { value: null }, uRes: { value: new THREE.Vector2() }, uA: { value: new THREE.Vector2() }, uB: { value: new THREE.Vector2() } }; for (const k of ['uS', 'uGap', 'uSlide', 'uGrey', 'uFlash', 'uStrip', 'uLine', 'uT', 'uRed']) U[k] = { value: 0 };
-    this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.scene = new THREE.Scene(); const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: FS, depthTest: false, depthWrite: false })); q.frustumCulled = false; this.scene.add(q);
-  }
-  render() { 
-    const g = this.g, R = g.rift, r = g.renderer, u = this.u; if (!R || R.phase === 'draw') return; r.getDrawingBufferSize(S);
-    if (!this.tex || this.tex.image.width !== S.x || this.tex.image.height !== S.y) { this.tex?.dispose(); this.tex = new THREE.FramebufferTexture(S.x, S.y); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; u.tMap.value = this.tex; }
-    r.copyFramebufferToTexture(this.tex); u.uRes.value.copy(S); const cam = g.camera, on = (p, o) => { p.project(cam); o.set((p.x + 1) / 2 * S.x, (p.y + 1) / 2 * S.y); };
-    on(V.copy(R.pos).setY(R.pos.y + 0.6), u.uA.value); on(W.set(R.pos.x + R.dir.x * R.L, R.y(R.L) + 0.6, R.pos.z + R.dir.z * R.L), u.uB.value);
-    const view = 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * g.camOffset.length(), t = R.t, open = R.phase === 'open', e = 1 - (1 - Math.min(1, t / 0.14)) ** 3, flashes = g.settings?.get('flashes') !== false; u.uS.value = Math.max(1, Math.round(S.y / view / TEXELS_PER_UNIT)); u.uT.value = g.time % 100;
-    u.uFlash.value = open && flashes && t < 0.02 ? 1 : 0; u.uStrip.value = open && flashes && t >= 0.02 && t < 0.11 ? 1 : 0;
-    const shut = Math.max(0, 1 - t / 0.06); u.uGap.value = open ? R.F.gap * e * (1 + 0.08 * Math.sin(t * 40)) : R.F.gap * shut; u.uSlide.value = open ? 3 + 9 * Math.min(1, t / R.F.hold) : 12 * shut; u.uRed.value = open ? 30 * e : 30 * Math.max(0, 1 - t / 0.25);
-    u.uGrey.value = open ? Math.min(1.1, 0.5 + t * 6) : Math.max(0, 1.05 - t / 0.3); u.uLine.value = open ? 0 : t < 0.12 ? 2.4 : Math.max(0, 1.8 - (t - 0.12) * 12);
-    const ac = r.autoClear; r.autoClear = false; r.render(this.scene, this.cam); r.autoClear = ac;
-  }
-}
 
 
 import { readSave, writeSave } from './save.js';
@@ -70467,7 +70437,7 @@ export function lignes(item, player) {
   if (item.adapt) lines.push(['Combo', item.combo.map((s) => `${s.name} (${(s.hitTimes?.length ?? s.split) ? (s.hitTimes?.length ?? s.split) + ' × ' : ''}${s.damage})`.replace(' (null)', '')).join(' → ') + (item.comboNote ? `. ${item.comboNote}` : '')]);
   if (item.wound) lines.push(['Plaies', `${item.wound.max} au plus par ennemi, ${Math.max(1, Math.round(item.damage * item.wound.pct))} dégât(s)/s chacune pendant ${item.wound.time} s ; Curée : +${Math.round(item.combo[3].feast * 100)} % de dégâts par plaie`, court('plaieVive', 'Plaies')]);
   const rift = item.combo?.find((s) => s.rift);
-  if (rift) lines.push([rift.name, `fin du combo : la lame se voile de noir, puis fend le monde sur ${fr(rift.rift.range)} m vers le curseur, jusqu'au premier mur. Les ennemis sur la ligne sont figés (sauf les boss), puis tous coupés (${rift.damage}) quand la faille se referme`, court('trounoir', rift.name)]);
+  if (rift) lines.push([rift.name, `fin du combo : la lame se voile de noir, puis l'espace se fend sur chaque ennemi à moins de ${fr(rift.rift.rayon)} m de toi, sauf derrière un mur. Ils sont figés (sauf les boss) et coupés ${rift.rift.coupures + 1} fois : ${rift.rift.coupures} × ${Math.round(rift.damage * rift.rift.part)}, puis ${Math.round(rift.damage * (1 - rift.rift.part * rift.rift.coupures))}. Plus tu frappes vite, plus elle est rapide`, court('trounoir', rift.name)]);
   const sol = item.combo?.find((s) => s.then?.sun)?.then; 
   if (sol) lines.push([sol.name, `fin du combo : il gonfle au-dessus de toi, part vers le curseur, brûle et emporte les ennemis qu'il touche (${Math.round(sol.damage * sol.sun.graze)}), puis éclate (${sol.damage}, zone ${fr(sol.sun.blast)} m). Il s'arrête contre un mur ou un ennemi trop lourd, et ne te blesse jamais`, court('attiser', sol.name)]);
   const homer = item.combo?.find((s) => s.type === 'homer'), metal = item.combo?.find((s) => s.ball);
@@ -73579,7 +73549,7 @@ export class Miroir {
       ignore: non, isBehind: (p, e, c) => { let d = Math.atan2(p.pos.x - e.pos.x, p.pos.z - e.pos.z) - (e.facing + Math.PI); d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) <= c.angle; },
     };
     for (const [k, v] of Object.entries(own)) Object.defineProperty(m, k, { value: v, writable: true, configurable: true, enumerable: true });
-    for (const k of ['shake', 'hitstop', 'timeFx', 'timeFxState', 'rift', 'riftScreen']) Object.defineProperty(m, k, { configurable: true, get: () => g[k], set: (v) => { g[k] = v; } }); 
+    for (const k of ['shake', 'hitstop', 'timeFx', 'timeFxState', 'rift']) Object.defineProperty(m, k, { configurable: true, get: () => g[k], set: (v) => { g[k] = v; } }); 
     g.scene.add(m.scene); m.scene.remove = (...L) => { for (const o of L) if (o?.parent === g.scene) g.scene.remove(o); else THREE.Object3D.prototype.remove.call(m.scene, o); return m.scene; }; 
     m.effects = Object.create(g.effects, { palette: { value: null, writable: true }, floater: { value: rien }, g: { value: m, writable: true }, game: { value: m, writable: true } }); 
     m.moves = new Moves(m); m.quiver = new QuiverFx(m);
@@ -74156,7 +74126,6 @@ class Visee extends THREE.Object3D {
 
 import * as THREE from 'three';
 import { Effects } from '../effects.js';
-import { Screen } from '../dimension.js';
 import { TimeStopPass } from '../timeMagic.js';
 import { Miroir, Manette } from './miroir.js';
 import { Cerveau } from './cerveau.js';
@@ -74171,7 +74140,7 @@ export class Repetition {
     g0.scene.traverseVisible((o) => { if (o.isLight) { const l = o.clone(); l.castShadow = o.castShadow; S.add(l); } }); 
     const corps = () => neutre({ mesh: new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial()), mat: new THREE.MeshBasicMaterial({ map: P0.sprite.mat.map }), sx: 1, sy: 1, spin: 0, speed: 1, flip: false, sink: 0, anims: H.corps.anims ?? {}, def: { scale: 1 } });
     const pos = new V3(c.x + 6, 0, c.z + 4), p = this.p = Object.create(P0); for (const [k, value] of Object.entries({ pos, held: null, alive: true, rolling: false, grounded: true, entrave: 1, vy: 0, hp: 1e9, shoveV: null, sprite: corps(), group: new THREE.Group(), blob: new THREE.Group(), chargeBar: new THREE.Group(), laser: new THREE.Group(), cancelDraw: rien, takeDamage: rien, facing: 0 })) Object.defineProperty(p, k, { value, writable: true, configurable: true });
-    const g = this.g = Object.create(g0), own = { coop: null, scene: S, player: p, moi: p, input: new Manette(), projectiles: [], enemyShots: [], enemies: [], spells: [], shake: 0, hitstop: 0, timeFx: neutre({}), timeFxState: null, rift: null, riftScreen: null, tempsArrete: false, damagePlayer: rien, makeNoise: rien, crimes: neutre({}), bruits: neutre({}) }; for (const [k, value] of Object.entries(own)) Object.defineProperty(g, k, { value, writable: true, configurable: true, enumerable: true });
+    const g = this.g = Object.create(g0), own = { coop: null, scene: S, player: p, moi: p, input: new Manette(), projectiles: [], enemyShots: [], enemies: [], spells: [], shake: 0, hitstop: 0, timeFx: neutre({}), timeFxState: null, rift: null, tempsArrete: false, damagePlayer: rien, makeNoise: rien, crimes: neutre({}), bruits: neutre({}) }; for (const [k, value] of Object.entries(own)) Object.defineProperty(g, k, { value, writable: true, configurable: true, enumerable: true });
     Object.defineProperty(g, 'effects', { value: new Effects(g), writable: true, configurable: true }); g.effects.floater = g.effects.screenFlash = rien;
     const h = this.H = Object.create(H), q = { co: null, g, pos: new V3(c.x - 2, 0, c.z + 4), corps: neutre({ ...corps(), epee: neutre({ garde: (o) => o, pointe: (o) => o }) }), bruits: neutre({}), sangs: neutre({}), lame: neutre({}), etat: 'combat', enScene: false, phase: 2, cible: { hp: 1, def: { hp: 100 } }, coups: null, envol: null, blesse: () => false, touche: rien, ombres: rien, fou: rien, remonte: rien, choisit: () => false, maree: { noie: 0, niveau: H.maree.niveau, reflue: rien } }; for (const [k, value] of Object.entries(q)) Object.defineProperty(h, k, { value, writable: true, configurable: true });
     h.miroir = undefined; Object.defineProperty(h, 'miroir', { value: this.M = new Miroir(h), writable: true, configurable: true }); Object.defineProperty(h, 'lui', { value: this.M.B, writable: true, configurable: true }); this.K = new Cerveau(h); Object.defineProperty(h, 'cerveau', { value: this.K, writable: true, configurable: true });
@@ -74179,7 +74148,7 @@ export class Repetition {
   }
   
   ecrans() {
-    const g = this.vrai, r = this.r, avant = r.getRenderTarget(); try { g.timeFx ??= new TimeStopPass(g); const s = (g.riftScreen ??= new Screen(g)); r.setRenderTarget(this.rt); r.compile(g.scene, g.camera); r.setRenderTarget(null); r.compile(s.scene, s.cam); r.compile(g.timeFx.qscene, g.timeFx.qcam); this.pret = () => { g.timeFx.render(0.5, 0); r.render(s.scene, s.cam); }; } catch { this.pret = null; } finally { r.setRenderTarget(avant); }
+    const g = this.vrai, r = this.r, avant = r.getRenderTarget(); try { g.timeFx ??= new TimeStopPass(g); r.setRenderTarget(this.rt); r.compile(g.scene, g.camera); r.setRenderTarget(null); r.compile(g.timeFx.qscene, g.timeFx.qcam); this.pret = () => g.timeFx.render(0.5, 0); } catch { this.pret = null; } finally { r.setRenderTarget(avant); }
   }
   suivant() { 
     this.i++; this.t = 0; const c = COMBOS[this.i], M = this.M, B = M.B; M.vide(); this.K.arsenal.vide(); this.K.fin(); if (!c) return this.fin(); B.pos.copy(this.lieu); B.vy = 0; B.grounded = true; this.p.pos.copy(this.depart); this.p.held = null; this.K.joue(this.K.arsenal.combo(c.etapes), { nom: c.nom });
@@ -98994,7 +98963,7 @@ export default {
   "Iai court": "Short iai",
   "Plongeon": "Plunge",
   "Katana du gardien": "Guardian's katana",
-  "L'Iai traverse les ennemis, coupés une seconde plus tard ; la Coupe dimensionnelle fend ensuite le monde vers le curseur.": "Iai passes through enemies, cut one second later; Dimensional cut then splits the world toward the cursor.",
+  "L'Iai traverse les ennemis, coupés une seconde plus tard ; la Coupe dimensionnelle fend ensuite l'espace sur chaque ennemi autour de toi.": "Iai passes through enemies, cut one second later; Dimensional cut then splits space open on every enemy around you.",
   "Coupe dimensionnelle": "Dimensional cut",
   "Contre dans le dos": "Back counter",
   "Katana des âmes": "Soul katana",
@@ -99762,7 +99731,7 @@ export default {
   "{0} : bond puis frappe plongeante ({1}, zone {2})": "{0}: leap, then a plunging strike ({1}, area {2})",
   "Combo": "Combo",
   "{0} au plus par ennemi, {1} dégât(s)/s chacune pendant {2} s ; Curée : +{3} % de dégâts par plaie": "{0} at most per enemy, {1} damage/s each for {2} s; Feeding frenzy: +{3}% damage per wound",
-  "fin du combo : la lame se voile de noir, puis fend le monde sur {0} m vers le curseur, jusqu'au premier mur. Les ennemis sur la ligne sont figés (sauf les boss), puis tous coupés ({1}) quand la faille se referme": "end of the combo: the blade is veiled in black, then splits the world over {0} m toward the cursor, up to the first wall. Enemies on the line are frozen in place (except bosses), then all cut ({1}) when the rift closes",
+  "fin du combo : la lame se voile de noir, puis l'espace se fend sur chaque ennemi à moins de {0} m de toi, sauf derrière un mur. Ils sont figés (sauf les boss) et coupés {1} fois : {2} × {3}, puis {4}. Plus tu frappes vite, plus elle est rapide": "end of the combo: the blade is veiled in black, then space splits open on every enemy within {0} m of you, unless a wall is in the way. They are frozen in place (except bosses) and cut {1} times: {2} × {3}, then {4}. The faster you attack, the quicker it is",
   "fin du combo : il gonfle au-dessus de toi, part vers le curseur, brûle et emporte les ennemis qu'il touche ({0}), puis éclate ({1}, zone {2} m). Il s'arrête contre un mur ou un ennemi trop lourd, et ne te blesse jamais": "end of the combo: it swells above you, flies toward the cursor, burns and carries off the enemies it touches ({0}), then bursts ({1}, {2} m area). It stops against a wall or an enemy that is too heavy, and never hurts you",
   "Ennemi envoyé": "Launched enemy",
   "{0} dégâts à chaque ennemi qu'il renverse, {1} de plus pour lui contre un mur ; boss et ennemis trop lourds : ils ne décollent pas, mais le coup fait ×{2} dégâts": "{0} damage to each enemy it knocks down, {1} more to itself against a wall; bosses and enemies too heavy: they don't leave the ground, but the hit deals ×{2} damage",
@@ -116862,7 +116831,6 @@ import { Ball } from './batter.js';
 import { echoFouet } from './fouet.js';
 import { echoForeuse } from './foreuse.js'; import { echoAncre } from './ancre.js'; import { echoPerche } from './perche.js';
 import { Soleil } from './soleil.js';
-import { Screen } from './dimension.js';
 import { ZeusEntree } from './zeusEntree.js';
 import { Druide } from './druide.js';
 import { FinA } from './finA.js';
@@ -117623,7 +117591,7 @@ class Game {
       else if (st.type === 'ball') this.waves.push(new Ball(this, p, st, gh.dir)); 
       else if (st.type === 'hurl') this.waves.push(new Soleil(this, p, st, gh.dir)); 
       else if (st.type === 'homer' && this.moves.echo(p, st, gh.dir)) {   }
-      else if (st.type === 'rift') this.rift?.echoes.push(st); 
+      else if (st.type === 'rift') this.rift?.echo(st); 
       else if (st.type === 'iai') this.moves.cuts?.echoes.push(st); 
       else if (st.type === 'pierce' && pierceEcho(this, p, st)) {   }
       else if (st.type === 'foreuse') echoForeuse(this, p, st, gh.dir); else if (st.type === 'fouet') echoFouet(this, p, st, gh.dir); else if (st.type === 'ancre') echoAncre(this, p, st, gh.dir); 
@@ -118806,7 +118774,6 @@ class Game {
     this.hud.update(); this.suit?.hud(); this.rendu.cale(); this.zeus?.dessine(); this.druide?.dessine(); this.triskele?.dessine(); this.grandsSorts?.dessine(); this.demon?.dessine(); this.dragon?.dessine(); this.kraken?.dessine();
     if (this.timeFx && this.timeFxState) this.timeFx.render(this.timeFxState.radius, this.timeFxState.mode); 
     else this.renderer.render(this.scene, this.camera);
-    if (this.rift) (this.riftScreen ??= new Screen(this)).render(); 
     this.allege.garde(); 
     this.player.bete?.apres(); this.demon?.apres(); this.dragon?.apres(); 
     this.fusionG?.apres(); this.zeus?.apres(); 
