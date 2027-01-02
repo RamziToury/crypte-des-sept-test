@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-7882';</script>
+  <script>window.VERSION_JEU = '2027-01-02-7e7f';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -51839,6 +51839,7 @@ export const HUMEURS = [
 
 
 
+
 export const justeDe = (w) => DEPART.juste[w.id] ?? DEPART.juste[w.kind === 'ranged' ? 'tir' : w.kind === 'magic' ? 'magie' : (w.hands ?? 1) > 1 ? 'deuxMains' : 'uneMain'];
 export const DEPART = {
   niveau: 15, rarete: 'epique',                      
@@ -51846,11 +51847,12 @@ export const DEPART = {
   potions: 3,                                        
   progres: 9, carac: 8,                              
   
-  juste: { uneMain: 2.2, deuxMains: 1.1, tir: 1.7, magie: 1, rapiere: 2.9, dague: 2, fouet: 1.25, griffes: 1.9, gantelets: 1.5, arc: 2.2, arbalete: 2.4, harpon: 2.4, arbalete_poing: 2, arbalete_rafale: 2.2, arc_ressorts: 2.2, arc_corail: 2.2, arc_sang: 2.2, arc_linceul: 2, arc_liane: 2, arc_os: 1.3, boomerang: 1.3, arc_lanterne: 1.2, arc_lunes: 1.1, sceptre_sylves: 1.5 },
+  juste: { uneMain: 2.2, deuxMains: 1.1, tir: 1.7, magie: 1, rapiere: 2.9, dague: 2, fouet: 1.25, griffes: 1.9, gantelets: 1.5, arc: 2.2, arbalete: 2.4, harpon: 2.4, arbalete_poing: 2, arbalete_rafale: 2.2, arc_ressorts: 2.2, arc_corail: 2.2, arc_sang: 2.2, arc_linceul: 2, arc_liane: 2, arc_os: 1.3, boomerang: 1.3, arc_lanterne: 1.2, arc_lunes: 1.1, arc_chene: 2.6, arc_orbites: 2.2, arc_sansnom: 2, laser: 0.5, dephaseur: 0.9, sceptre_sylves: 1.5 }, 
+  ames: { debut: 40, mini: 20, fantomes: 3, tous: 3 }, 
   corps: 0.35,                                       
-  melee: ['epee', 'dague', 'rapiere', 'couvercle', 'fouet', 'hache', 'faux', 'espadon', 'katana', 'batte', 'marteau', 'fleau', 'eventails', 'griffes', 'astres', 'gantelets', 'ancre', 'lance', 'perche', 'foreuse'],
-  tir: ['javelot', 'kunai', 'harpon', 'boomerang', 'essaim', 'arbalete', 'arbalete_poing', 'arbalete_rafale', 'arc', 'arc_linceul', 'arc_os', 'arc_ressorts', 'arc_lave', 'arc_dragon', 'arc_liane', 'arc_echos', 'arc_corail', 'arc_courants', 'arc_lanterne', 'arc_messager', 'arc_lyre', 'arc_paratonnerre', 'arc_lunes', 'arc_murmures', 'arc_sang'],
-  magie: ['sceptre_tenebres', 'sceptre_lumiere', 'sceptre_brillance', 'sceptre_feu', 'sceptre_volcan', 'baguette_feu', 'sceptre_foudre', 'sceptre_arcs', 'baguette_eclair', 'sceptre_marees', 'baguette_givre', 'sceptre_seisme', 'sceptre_sables', 'sceptre_sylves', 'baguette_ecume'],
+  melee: ['epee', 'dague', 'rapiere', 'couvercle', 'fouet', 'hache', 'faux', 'espadon', 'katana', 'batte', 'marteau', 'fleau', 'eventails', 'griffes', 'astres', 'gantelets', 'ancre', 'lance', 'perche', 'foreuse', 'couperet'],
+  tir: ['javelot', 'kunai', 'harpon', 'boomerang', 'essaim', 'arbalete', 'arbalete_poing', 'arbalete_rafale', 'arc', 'arc_linceul', 'arc_os', 'arc_ressorts', 'arc_lave', 'arc_dragon', 'arc_liane', 'arc_echos', 'arc_corail', 'arc_courants', 'arc_lanterne', 'arc_messager', 'arc_lyre', 'arc_paratonnerre', 'arc_lunes', 'arc_murmures', 'arc_sang', 'arc_chene', 'arc_sansnom', 'arc_rayon', 'arc_orbites', 'arc_sept', 'laser', 'balise', 'reducteur', 'dephaseur'],
+  magie: ['sceptre_tenebres', 'sceptre_lumiere', 'sceptre_brillance', 'sceptre_feu', 'sceptre_volcan', 'baguette_feu', 'sceptre_foudre', 'sceptre_arcs', 'baguette_eclair', 'sceptre_marees', 'baguette_givre', 'sceptre_seisme', 'sceptre_sables', 'sceptre_sylves', 'baguette_ecume', 'sceptre_majin', 'sceptre_ames', 'sceptre_asmodee', 'grimoire'],
 };
 
 
@@ -70576,7 +70578,8 @@ export function lignes(item, player) {
     else if (item.reduit) lines.push(['Passif : Rétrécir', `le premier monstre touché devient tout petit pendant ${item.reduit.temps} s : il frappe ${Math.round(1 / item.reduit.force)} fois moins fort, et tu l'écrases en marchant dessus. Un élite écrasé perd ${Math.round(item.reduit.elite * 100)} % de sa vie ; un boss rétrécit à peine`, court('botte', 'Rétrécit')]);
     else if (item.dephase) lines.push(['Passif : Traversée', `le mur que tu vises s'ouvre ${item.dephase.temps} s, jusqu'à ${item.dephase.fond * 2} m d'épaisseur : toi et tous les tirs y passez, pas les monstres. Il ne s'ouvre que vers un endroit où tu peux déjà aller`, court('fantome', 'Traverse les murs')]);
     else lines.push(['Passif : Rayon', `il arrive tout de suite, traverse tous les ennemis (${item.damage} dégâts à chacun) et s'arrête au premier mur`, court('percante', 'Traverse tout')]);
-    if (item.balise) lines.push(['Batterie', `${item.mag ?? item.magSize} / ${item.magSize} tirs. Vide, elle revient dans ta main : ${player.game.input.binds.labelOf('recharger')} maintenu glisse une batterie chargée dans son ventre (${player.game.besace?.count(item.pile) ?? 0} dans ta besace), puis elle grille`]);
+    if (player.game.epreuve?.piles) lines.push(['Batterie', `${item.mag ?? item.magSize} / ${item.magSize} tirs. Vide, elle se recharge toute seule`]);
+    else if (item.balise) lines.push(['Batterie', `${item.mag ?? item.magSize} / ${item.magSize} tirs. Vide, elle revient dans ta main : ${player.game.input.binds.labelOf('recharger')} maintenu glisse une batterie chargée dans son ventre (${player.game.besace?.count(item.pile) ?? 0} dans ta besace), puis elle grille`]);
     else lines.push(['Batterie', `${item.mag ?? item.magSize} / ${item.magSize} tirs. À vide, ${player.game.input.binds.labelOf('recharger')} maintenu glisse une batterie chargée dans la crosse (${player.game.besace?.count(item.pile) ?? 0} dans ta besace) : ${item.magSize} tirs, puis elle grille`]);
   } else if (item.magSize) lines.push(['Chargeur', `${item.mag ?? item.magSize} / ${magOf(item)} · rechargement ${+(item.reloadTime * reloadMult(item)).toFixed(2)} s (R)`]);
   if (item.pellets) lines.push([item.trait ? 'Traits' : 'Plombs', `${item.pellets} × ${item.damage} à bout portant (cône de ${Math.round(item.spread * 180 / Math.PI)}°), ${Math.round(item.falloff * 100)} % à portée max`]);
@@ -82209,7 +82212,7 @@ export class GameBar {
     const a = gun?.ammo && AMMO[gun.ammo], n = a && p.loadedAmmo(gun) ? p.ammo[gun.ammo] ?? 0 : 0; 
     put(S.ammo, a ? (a.sprite ? spriteURL(a.sprite) : barIcon('arrow')) : '', a ? n : '', a && !n ? ' none off' : '');
     const prix = gun && p.game.arcs?.affiche(gun, p); if (prix) put(S.ammo, spriteURL(prix.image), prix.n); 
-    if (gun?.pile) { const b = this.g.besace?.count(gun.pile) ?? 0; put(S.ammo, resIcon(gun.pile), b, b ? '' : ' none off'); } 
+    if (gun?.pile) { const b = this.g.epreuve?.piles ? '∞' : this.g.besace?.count(gun.pile) ?? 0; put(S.ammo, resIcon(gun.pile), b, b ? '' : ' none off'); } 
     put(S.potion, barIcon('potion'), p.potions, p.potions ? '' : ' none off'); S.potion.key.textContent = binds.labelOf('potion');
     spells.forEach(([o, i]) => {
       const s = S[`s${i}`], t = Math.ceil(o.cd); put(s, spellIcon(o.w ?? (i > 2 ? gauche : melee), o.kind, o.mode), o.mana || o.jet || '', o.cd > 0 || o.poor ? ' off' : ''); s.el.classList.toggle('poor', !!o.poor);
@@ -91334,10 +91337,10 @@ export class InventoryUI {
     }
     
     const aid = p.ammoSlot, n = aid ? p.ammo[aid] ?? 0 : 0, first = AMMO[p.quiverTypes()[0]]?.sprite;
-    const pile = p.equipment.ranged?.pile, np = pile ? this.game.besace?.count(pile) ?? 0 : 0; 
+    const pile = p.equipment.ranged?.pile, np = pile ? this.game.epreuve?.piles ? '∞' : this.game.besace?.count(pile) ?? 0 : 0; 
     this.ammoEl.innerHTML = (pile ? `<img${np ? '' : ' class="ghost"'} src="${resIcon(pile)}" alt="" draggable="false">${np ? `<span class="count">${np}</span>` : ''}` : aid && n > 0 ? ammoIconHTML(aid, n) : `<img class="ghost" src="${first ? spriteURL(first) : barIcon('arrow')}" alt="" draggable="false">`)
       + `<div class="qmini">${p.quiverStacks().filter((id) => id !== aid).map((id) => `<img src="${spriteURL(AMMO[id].sprite ?? 'weapon_arrow')}" alt="" draggable="false">`).join('')}</div>`;
-    this.ammoEl.classList.toggle('filled', !!aid && n > 0 || np > 0);
+    this.ammoEl.classList.toggle('filled', !!aid && n > 0 || !!np);
     this.ammoEl.classList.toggle('selected', !!aid && this.selected?.ammoId === aid);
     if (aid && n > 0) delete this.ammoEl.dataset.bulle; else { this.ammoEl.dataset.bulleTitre = p.quiverTypes().length ? p.quiverName() : pile ? 'Batteries chargées' : 'Munitions'; this.ammoEl.dataset.bulle = p.quiverTypes().length ? 'Vide. Ramasse ou achète des munitions.' : pile ? 'Il marche avec : une batterie chargée remplit ses cellules, puis elle grille. Elles restent dans ta besace.' : p.equipment.ranged?.harpon ? 'Le harpon n\'en a pas besoin : sa corde le ramène.' : p.equipment.ranged?.javelot ? 'Le javelot n\'en a pas besoin : la foudre le ramène.' : p.equipment.ranged?.boomerang ? 'Le boomerang n\'en a pas besoin : il revient.' : p.equipment.ranged?.essaim ? 'L\'essaim n\'en a pas besoin : ses lames reviennent.' : 'Porte une arme à distance : ses munitions viennent ici toutes seules.'; }
     if (this.selected?.ammoId && !(p.ammo[this.selected.ammoId] > 0)) this.selected = null;
@@ -99880,6 +99883,7 @@ export default {
   "il arrive tout de suite, traverse tous les ennemis ({0} dégâts à chacun) et s'arrête au premier mur": "it lands instantly, goes through every enemy ({0} damage to each) and stops at the first wall",
   "Traverse tout": "Pierces all",
   "Batterie": "Battery",
+  "{0} / {1} tirs. Vide, elle se recharge toute seule": "{0} / {1} shots. Once empty, it recharges by itself",
   "{0} / {1} tirs. Vide, elle revient dans ta main : {2} maintenu glisse une batterie chargée dans son ventre ({3} dans ta besace), puis elle grille": "{0} / {1} shots. When empty, it comes back to your hand: hold {2} to slide a charged battery into its belly ({3} in your satchel), which then burns out",
   "{0} / {1} tirs. À vide, {2} maintenu glisse une batterie chargée dans la crosse ({3} dans ta besace) : {4} tirs, puis elle grille": "{0} / {1} shots. When empty, hold {2} to slide a charged battery into the grip ({3} in your satchel): {4} shots, then it burns out",
   "Chargeur": "Magazine",
@@ -107002,7 +107006,8 @@ import { loadTexture, spriteURL } from '../sprites.js';
 import { pico } from '../data/icones.js';
 import { sons } from './sons.js';
 
-const pretee = (p) => p !== p.game.player || !!p.game.range?.on; 
+export const libre = (g) => !!g.epreuve?.piles; 
+const pretee = (p) => p !== p.game.player || !!p.game.range?.on || libre(p.game); 
 export const reserve = (p, w) => (pretee(p) ? 9 : p.game.besace?.count(w.pile) ?? 0);
 export const aCharger = (w) => (w.mag ?? 0) <= 0;
 export const cellules = (w) => w.cellules ?? w.magSize;
@@ -148239,7 +148244,7 @@ export class Player {
     const wasScoping = this.scoping;
     this.scoping = !!gun.scope && input.mouse.right && gun.mag > 0 && this.swingT < 0;
     const trigger = gun.scope ? (wasScoping && !input.mouse.right) : gun.auto ? input.mouse.right : rightPressed;
-    const wantReload = this.veutRecharger || (rightPressed && gun.mag <= 0 && !gun.pile); this.veutRecharger = false; if (gun.pile && rightPressed && !wantReload && gun.mag <= 0) return pile.clique(this, gun); 
+    const wantReload = this.veutRecharger || (gun.mag <= 0 && (gun.pile ? pile.libre(g) : rightPressed)); this.veutRecharger = false; if (gun.pile && rightPressed && !wantReload && gun.mag <= 0) return pile.clique(this, gun); 
     
     if (wantReload && gun.mag < magOf(gun) && !(this.burstLeft > 0)) {
       if (gun.pile && (!pile.aCharger(gun) || reserve() <= 0)) return pile.aCharger(gun) ? pile.clique(this, gun) : undefined;
@@ -159160,7 +159165,7 @@ import { createItem } from '../items.js';
 import { nombres, nbHTML, traits } from '../fiche.js';
 import { spellInfo } from '../magic.js';
 import { spellIcon } from '../spellIcons.js';
-import { voix } from '../grimoire.js';
+import { voix, coudre, GESTES, SCEPTRES } from '../grimoire.js';
 import { pico } from '../data/icones.js';
 import { bulle } from '../bulle.js';
 import { ironKit } from '../ironKit.js';
@@ -159183,8 +159188,10 @@ export function tirage(graine) {
 
 export const versions = (id) => (WEAPONS[id].variants ?? []).filter((v) => (RARITY[v.minRarity]?.rank ?? 0) <= RARITY[DEPART.seule.rarete].rank).map((v) => v.id);
 
-export function forge(id, seule = false, version = null) {
-  const q = seule ? DEPART.seule.rarete : DEPART.rarete, it = createItem(weaponDefFor(id, q, seule ? version : null), { level: DEPART.niveau, rarity: q });
+const pages = (it, graine) => { const L = bat(SCEPTRES, suite(`${graine}|grimoire`)); GESTES.forEach((x, i) => coudre(it, x, L[i].id)); };
+
+export function forge(id, seule = false, version = null, graine = '') {
+  const q = seule ? DEPART.seule.rarete : DEPART.rarete, it = createItem(weaponDefFor(id, q, seule ? version : null), { level: DEPART.niveau, rarity: q }); if (it.pages) pages(it, graine);
   for (const s of it.bonusSlots ?? []) { s.options = []; s.chosen = null; } return it; 
 }
 
@@ -159196,7 +159203,7 @@ const GENRE = { melee: ['croisees', 'Mêlée'], ranged: ['arc', 'Distance'], mag
 export class Armes {
   
   constructor(g, graine, fini) {
-    this.g = g; this.graine = graine; this.fini = fini; this.ids = tirage(graine); this.pris = []; this.page = this.vers = null; this.L = this.ids.map((id) => { const V = versions(id); return { id, it: forge(id), seule: forge(id, true, V.length === 1 ? V[0] : null), formes: V.length > 1 ? V.map((v) => ({ id: v, it: forge(id, true, v) })) : [] }; });
+    this.g = g; this.graine = graine; this.fini = fini; this.ids = tirage(graine); this.pris = []; this.page = this.vers = null; this.L = this.ids.map((id) => { const V = versions(id); return { id, it: forge(id, false, null, graine), seule: forge(id, true, V.length === 1 ? V[0] : null, graine), formes: V.length > 1 ? V.map((v) => ({ id: v, it: forge(id, true, v) })) : [] }; });
     const e = this.e = document.createElement('div'); e.id = 'sfarmes'; e.className = 'sf-voile hidden'; document.body.appendChild(e); e.addEventListener('click', (v) => { const b = v.target.closest('button'); if (!b) return; if (b.dataset.k) this.touche(+b.dataset.k); else if (b.dataset.va) this.va(); else if (b.dataset.retour) this.retour(); });
   }
   
@@ -159214,7 +159221,7 @@ export class Armes {
   
   vue(it, k, { la = false, une = false, de = null, formes = 0, page = false } = {}) {
     const base = page ? new Set(this.lignes(this.page.it).map((t) => t.n)) : null, T = this.lignes(it); if (base) T.sort((a, b) => base.has(a.n) - base.has(b.n)); 
-    const B = k !== null, p = this.g.player, G = GENRE[it.kind], ref = de ? Object.fromEntries(nombres(de, p).map((n) => [n.id, ['degats', 'dps'].includes(n.id) ? { ...n, t: Math.round(n.n * justeDe(de)) } : n])) : {}, f = (RARITY[it.rarity].rank >= RARITY[DEPART.seule.rarete].rank ? DEPART.seule.degats : 1) * justeDe(it), nb = nombres(it, p).slice(0, it.kind === 'melee' ? 3 : 4).map((n) => (['degats', 'dps'].includes(n.id) ? { ...n, n: n.n * f, t: Math.round(n.n * f), u: '', etat: '' } : { ...n, u: n.id === 'dps' ? '' : n.u, etat: '' }));
+    const B = k !== null, p = this.g.player, G = GENRE[it.kind], ref = de ? Object.fromEntries(nombres(de, p).map((n) => [n.id, ['degats', 'dps'].includes(n.id) ? { ...n, t: Math.round(n.n * justeDe(de)) } : n])) : {}, f = (une || page ? DEPART.seule.degats : 1) * justeDe(it), nb = nombres(it, p).slice(0, it.kind === 'melee' ? 3 : 4).map((n) => (['degats', 'dps'].includes(n.id) ? { ...n, n: n.n * f, t: Math.round(n.n * f), u: '', etat: '' } : { ...n, u: n.id === 'dps' ? '' : n.u, etat: '' }));
     return `<${B ? 'button type="button"' : 'div'} class="sf-arme${la ? ' la' : ''}${une ? ' une' : ''}" ${B ? `data-k="${k}" aria-pressed="${la}"` : ''} style="--rc:${RARITY[it.rarity].color}" ${bulle(this.detail(it), it.baseName ?? it.name)}><span class="sf-genre">${pico(G[0])}${G[1]}</span><span class="sf-dessin"><img src="${spriteURL(it.sprite)}" alt=""></span><span class="sf-nom">${it.baseName ?? it.name}</span><span class="sf-nbs">${nb.map((n) => nbHTML(n, ref[n.id])).join('')}${it.kind === 'melee' ? `<div class="f-nb" ${bulle('En main, tu prends 35 % de dégâts en moins.', 'De près')}>${pico('bouclier')}<b>${Math.round(DEPART.corps * 100)}</b><small>%</small></div>` : it.spells ? this.sorts(it) : ''}</span><span class="sf-traits">${formes ? `<span class="sf-formes">${pico('etoile')}<span>${formes} versions</span></span>` : ''}${T.slice(0, page ? 4 : formes ? 2 : 3).map((t) => `<span${base && !base.has(t.n) ? ' class="sf-formes"' : ''}>${t.i}${t.n}</span>`).join('')}</span>${B ? `<kbd>${k + 1}</kbd></button>` : '</div>'}`;
   }
   open() { ironKit(); this.t0 = performance.now(); document.getElementById('message')?.classList.add('hidden'); this.g.bruits?.joue('interface/ouvre', null, { v: 0.8, echo: 0 }); this.dessine(); this.e.classList.remove('hidden'); }
@@ -159846,6 +159853,7 @@ import { snapshotPlayer } from '../run.js';
 import { ammoMax } from '../outfit.js';
 import { AMMO } from '../data/items.js';
 import { place } from '../mains.js';
+import { Ghost } from '../magic.js';
 
 const R = Math.random, un = (L, r = R) => L[Math.floor(r() * L.length)], hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), V3 = THREE.Vector3, TAU = Math.PI * 2;
 const auPoids = (L, p, h = R) => { let r = h() * L.reduce((s, x) => s + p(x), 0); for (const x of L) if ((r -= p(x)) < 0) return x; return L.at(-1); };
@@ -159859,7 +159867,7 @@ export const RECORDS = 'vagues';
 
 export class Partie {
   constructor(g) {
-    this.g = g; const E = g.run.epreuve, p = g.player, q = repere(DEPART.niveau); document.body.classList.add('sansfin'); this.graine = String(E.graine ?? graineNeuve()); this.ids = Array.isArray(E.armes) && E.armes.length ? E.armes : null; this.paie = true;
+    this.g = g; const E = g.run.epreuve, p = g.player, q = repere(DEPART.niveau); document.body.classList.add('sansfin'); this.graine = String(E.graine ?? graineNeuve()); this.ids = Array.isArray(E.armes) && E.armes.length ? E.armes : null; this.paie = true; this.piles = true; 
     this.base = regle(difficultyOf(g.difficulty.id), { level: q.level, floor: q.floor, niv: DEPART.niveau }, q.armes); 
     this.armes = q.armes; this.tenues = E.tenues ?? 0; this.tues = E.tues ?? 0; this.temps = E.temps ?? 0; this.n = Math.max(1, E.du ? this.tenues : this.tenues + 1); this.file = []; this.nes = []; this.arrivent = []; this.vifs = []; this.t = 0; this.tv = 0; this.compteT = 0; this.munT = 0;
     this.records = litRecords(RECORDS, {}); this.record = this.records[g.difficulty.id] ?? null; this.force(this.n);
@@ -159881,7 +159889,7 @@ export class Partie {
   
   ouvreArmes() { if (this.fenArmes) return; this.fenArmes = new Armes(this.g, this.graine, (ids, version) => this.prendArmes(ids, version)); this.g.openPanel(this.fenArmes); }
   prendArmes(ids, version = null) { 
-    const g = this.g, p = g.player; this.ids = ids; this.dons.seule = ids.length === 1; const L = trie(ids.map((id) => forge(id, ids.length === 1, version ?? versions(id)[0] ?? null))); p.inventory.length = 0; for (const it of L) { const E = p.equipment; if (L.length > 1 && it === L[1] && !ensemble(L[0], it)) { p.inventory.push(it); continue; } let P = place(E, it); if (P.partent.length) P = place(E, it, 'gauche'); E[P.slot] = it; }
+    const g = this.g, p = g.player; this.ids = ids; this.dons.seule = ids.length === 1; const L = trie(ids.map((id) => forge(id, ids.length === 1, version ?? versions(id)[0] ?? null, this.graine))); p.inventory.length = 0; for (const it of L) { const E = p.equipment; if (L.length > 1 && it === L[1] && !ensemble(L[0], it)) { p.inventory.push(it); continue; } let P = place(E, it); if (P.partent.length) P = place(E, it, 'gauche'); E[P.slot] = it; }
     p.onEquipmentChanged(); this.plein(); p.hp = p.stats.maxHp; g.closeDialog(); g.input.pressed.clear(); g.bruits?.joue('heros/tire_lame', null, { v: 0.8 }); const q = p.pos.clone(); g.effects.shockwave(q, 2.2, 0xffd36b, true); this.ecran.montre(true); this.garde(); this.phase = 'don'; 
   }
   kits() { const p = this.g.player; return [...ARMES.map((k) => p.equipment[k]), ...p.inventory].filter((w) => w && w.kind !== 'armor'); }
@@ -159895,9 +159903,15 @@ export class Partie {
     this.veut = 0; p.cancelDraw(); p.reloadT = -1; for (const k of ARMES) { const o = p.equipment[k]; if (o) { p.equipment[k] = null; p.inventory.push(o); } } p.inventory.splice(p.inventory.indexOf(w), 1); p.equipment[place(p.equipment, w).slot] = w; p.onEquipmentChanged(); p.attackCd = Math.max(p.attackCd, 0.12); if (w.ammo) p.autoAmmoSlot?.(w.ammo); g.bruits?.joue('heros/change', null, { r: 1.06, ecart: 0.08, echo: 0 }); g.bar?.change?.(); this.ecran.montre(true);
   }
   
-  plein() { const p = this.g.player; if (p.maxMana) p.mana = p.maxMana; for (const w of this.kits()) { if (w.ammo && AMMO[w.ammo]) { p.ammo[w.ammo] = ammoMax(w.ammo); if (p.equipment.ranged === w && !p.slotAmmoCount?.()) p.autoAmmoSlot(w.ammo); } if (w.magSize) w.mag = w.magSize; } }
+  plein() { const p = this.g.player; if (p.maxMana) p.mana = p.maxMana; for (const w of this.kits()) { if (w.ammo && AMMO[w.ammo]) { p.ammo[w.ammo] = ammoMax(w.ammo); if (p.equipment.ranged === w && !p.slotAmmoCount?.()) p.autoAmmoSlot(w.ammo); } if (w.magSize) w.mag = w.magSize; if (w.ghosts) p.souls = Math.max(p.souls, DEPART.ames.debut); } }
   
-  munitions(dt) { const p = this.g.player; if ((this.munT += dt) < 1) return; this.munT = 0; for (const w of this.kits()) { if (!w.ammo || !AMMO[w.ammo]) continue; const m = ammoMax(w.ammo), a = p.ammo[w.ammo] ?? 0; if (a < m) p.ammo[w.ammo] = Math.min(m, a + Math.max(2, Math.ceil(m * S.munitions))); if (!a && p.equipment.ranged === w) p.autoAmmoSlot?.(w.ammo); } }
+  munitions(dt) { const p = this.g.player; if ((this.munT += dt) < 1) return; this.munT = 0; this.esprits(); for (const w of this.kits()) { if (!w.ammo || !AMMO[w.ammo]) continue; const m = ammoMax(w.ammo), a = p.ammo[w.ammo] ?? 0; if (a < m) p.ammo[w.ammo] = Math.min(m, a + Math.max(2, Math.ceil(m * S.munitions))); if (!a && p.equipment.ranged === w) p.autoAmmoSlot?.(w.ammo); } }
+
+  
+  esprits() {
+    const g = this.g, p = g.player, A = DEPART.ames; if (!p.equipment.melee?.ghosts) return; if (p.souls < A.mini) p.souls = Math.min(A.mini, p.souls + 2);
+    if ((this.espT = (this.espT ?? 0) + 1) < A.tous) return; this.espT = 0; if (g.specters.filter((x) => !x.busy).length >= A.fantomes) return; const a = R() * TAU, x = p.pos.x + Math.cos(a) * 1.8, z = p.pos.z + Math.sin(a) * 1.8, y = g.level.groundAt(x, z); g.specters.push(new Ghost(g, new V3(x, Number.isFinite(y) ? y : p.pos.y, z)));
+  }
 
   spots() { const C = this.calme?.spots() ?? []; return C.length ? C : this.butin.spots(); }
   direct() { const p = this.g.player; return { phase: this.phase, vague: this.n, tenues: this.tenues, vie: p.alive ? Math.max(0, Math.min(1, p.hp / p.stats.maxHp)) : 0, tues: this.tues, temps: this.temps, tombe: this.phase === 'fin' || !p.alive }; }
@@ -192285,7 +192299,7 @@ body:has(#pause:not(.hidden)) #cineskip { visibility: hidden; }
 .sf-place.der { box-shadow: inset 0 0 0 2px #ffd66a, 0 0 0 2px #08070b; background: linear-gradient(#14111a 0 50%, color-mix(in srgb, var(--rc) 34%, #14111a)); } .sf-place em { display: none; position: absolute; left: 0; right: 0; bottom: -7px; height: 3px; background: #08070b; } .sf-place em.la { display: block; } .sf-place em u { display: block; height: 100%; background: #f4ead2; }
 
  
-body.sansfin :is(#purse, #counters, #rank, #suivi) { display: none !important; } body.cine #sfhud { display: none; }
+body.sansfin :is(#purse, #counters, #rank, #suivi) { display: none !important; } body.cine #sfhud { display: none; } body.sansfin :is(#spellbar, #spellbar2) { top: 60%; }  
 #sfhud { box-sizing: border-box; width: 252px; padding: 0 2px 4px; border: calc(var(--p) * 3) solid transparent; border-image: var(--k-btn) calc(var(--pn) * 3) fill / calc(var(--p) * 3) / 0 stretch; pointer-events: none; }
 .sf-haut { display: flex; align-items: baseline; gap: 8px; text-shadow: var(--edge); } .sf-haut small { font: 22px/1 'KenHigh', monospace; color: var(--dim); } .sf-haut .sf-n { font: 40px/.95 'KenHigh', monospace; color: var(--gold); } .sf-reste { margin-left: auto; align-self: center; display: flex; align-items: center; gap: 6px; font: 26px/1 'KenHigh', monospace; } .sf-reste .sty { --sty: 22px; margin: 0; }
 .sf-barre { display: block; height: 6px; margin: 3px 0 5px; background: #0b0a0f; box-shadow: 0 0 0 2px var(--k); } .sf-barre u { display: block; height: 100%; background: linear-gradient(#e87a5a 0 50%, #a83c2c 50%); }
@@ -192338,7 +192352,7 @@ body.sansfin :is(#purse, #counters, #rank, #suivi) { display: none !important; }
 .sf-regles { display: grid; gap: 8px; } .sf-regle { display: flex; align-items: center; gap: 12px; padding: 5px 10px; border: calc(var(--p) * 2) solid transparent; border-image: var(--k-well) calc(var(--pn) * 2) fill / calc(var(--p) * 2) / 0 stretch; } .sf-regle .sty { --sty: 34px; flex: none; margin: 0; } .sf-regle p { margin: 0; color: var(--dim); line-height: 1.25; } .sf-regle b { display: block; font: 22px/1.1 'KenHigh', monospace; color: var(--ink); text-shadow: var(--edge); }
 .sf-onglet h3 { margin: 10px 0 7px; font: 24px/1 'KenHigh', monospace; color: var(--gold); text-shadow: var(--edge); } .sf-fams { display: flex; flex-wrap: wrap; gap: 9px; } .sf-gs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .sf-g { display: grid; justify-items: center; gap: 4px; padding: 4px 2px; border: calc(var(--p) * 2) solid transparent; border-image: var(--k-well) calc(var(--pn) * 2) fill / calc(var(--p) * 2) / 0 stretch; } .sf-g small { color: var(--dim); } .sf-g b { display: flex; align-items: center; gap: 6px; font: 22px/1 'KenHigh', monospace; text-shadow: var(--edge); } .sf-g img { width: 20px; height: 20px; image-rendering: pixelated; }
-@media (max-height: 800px) { .sf-onglet .lbanner { height: 100px; } .sf-regle .sty { --sty: 28px; } .sf-voile .sf-carte { width: 300px; height: 400px; } .sf-ic { width: 92px; height: 92px; margin: 8px 0; } .sf-ic .sty { --sty: 64px; } .sf-fen h2 { font-size: 36px; } .sf-sous { margin: 4px 0 10px; } .sf-voile .sf-arme { height: 404px; } .sf-dessin { height: 130px; } .sf-dessin img { height: 108px; } .sf-entre { margin-top: 14px; } .sf-rang { margin-top: 14px; } }
+@media (max-height: 800px) { .sf-onglet .lbanner { height: 100px; } .sf-regle .sty { --sty: 28px; } .sf-voile .sf-carte { width: 300px; height: 400px; } .sf-ic { width: 92px; height: 92px; margin: 8px 0; } .sf-ic .sty { --sty: 64px; } .sf-fen h2 { font-size: 36px; } .sf-sous { margin: 4px 0 10px; } .sf-voile .sf-arme { height: 404px; } .sf-dessin { height: 104px; margin: 6px 0 8px; } .sf-dessin img { height: 86px; } .sf-entre { margin-top: 14px; } .sf-rang { margin-top: 14px; } }
 @media (max-width: 1100px) { .sf-cinq { gap: 8px; } .sf-nbs { grid-template-columns: 1fr; } .sf-deux { gap: 12px; } }
  
 #signale { position: fixed; inset: 0; z-index: 130; display: grid; place-items: center; background: #050408e0; color: #ecdcb8; font: 16px/1.4 'KenMini', monospace; -webkit-font-smoothing: none; cursor: default; }
