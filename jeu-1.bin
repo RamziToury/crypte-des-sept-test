@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-784a';</script>
+  <script>window.VERSION_JEU = '2027-01-02-cc7a';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -10713,7 +10713,7 @@ export const PLANETAIRE = {
   penche: [0.2, -0.13, 0.11, -0.09, 0.08, -0.06],            
   coup: 0.56, encore: 0.62,                                  
   frein: 0.22, reprend: 2.4,                                 
-  brule: [0.14, 3], ronge: [0.03, 3, 0.9], gele: [2.4, 0.5, 0.6], arcs: [2, 3.4, 0.55], aspire: [3.2, 7], pousse: 15,
+  brule: [0.14, 3], ronge: [0.03, 6, 0.9, 0.015], gele: [2.4, 0.5, 0.6], arcs: [2, 3.4, 0.55], aspire: [3.2, 7], pousse: 15,
   depart: 0.17, vol: 34,                                     
   choc: [0, 1.4, 1.2, 1.2, 1.3, 0.8], onde: 3, final: 4.2, large: 4.6, 
   part: 0.19, orbite: 0.08, mini: 0.009,                                  
@@ -10758,7 +10758,7 @@ function eclat(g, i, at, k = 1) {
 function marque(S, i, e, at, dx, dz, k = 1) { 
   const g = S.g, F = force(g), fixe = ancre(e) || chef(g, e);
   if (i === 0) S._C.brule(e, F * P.brule[0] * k, P.brule[1]);
-  else if (i === 2) { if (!fixe) { e.rootT = max(e.rootT ?? 0, P.ronge[2] * k); e.applyStatus?.({ type: 'poison', duration: P.ronge[1], pctPerSec: P.ronge[0] * k * fort(g.quests.rang?.('planetaire') ?? 0) }); } }
+  else if (i === 2) { if (!fixe) { e.rootT = max(e.rootT ?? 0, P.ronge[2] * k); e.applyStatus?.({ type: 'poison', duration: P.ronge[1], pctPerSec: P.ronge[0] * k * fort(g.quests.rang?.('planetaire') ?? 0), boss: P.ronge[3] * k * fort(g.quests.rang?.('planetaire') ?? 0) }); } }
   else if (i === 3) { if (!fixe && !e.frost) e.applyStatus?.({ type: 'frost', duration: P.gele[0] * k, slow: P.gele[1], stun: P.gele[2] }); }
   else if (i === 4) { let de = at.clone(), n = 0; const vus = new Set([e]), Fo = S._B.outils.pfoudre.F; Fo.arc(de, V1.set(e.pos.x, e.pos.y + 0.6, e.pos.z).clone(), { w: 0.07, vie: 0.16, fourches: 1 }); de = V1.set(e.pos.x, e.pos.y + 0.7, e.pos.z).clone(); while (n++ < P.arcs[0] + (k > 1 ? 2 : 0)) { const o = g.enemies.filter((q) => vivant(q) && !vus.has(q) && !q.leurre && hypot(q.pos.x - de.x, q.pos.z - de.z) < P.arcs[1] && abs(q.pos.y + 0.7 - de.y) < 2.4).sort((a, b) => hypot(a.pos.x - de.x, a.pos.z - de.z) - hypot(b.pos.x - de.x, b.pos.z - de.z))[0]; if (!o) break; vus.add(o); const b = V1.set(o.pos.x, o.pos.y + 0.7, o.pos.z).clone(); Fo.arc(de, b, { w: 0.06, vie: 0.2, jag: 0.26 }); S._C.frappe(o, F * P.coup * P.arcs[2] * k, b.x - de.x, b.z - de.z, 2, 'electrique'); de = b; } }
   else if (i === 5) for (const o of g.enemies) { if (!vivant(o) || ancre(o) || g.moves.heavy(o)) continue; const x = at.x - o.pos.x, z = at.z - o.pos.z, l = hypot(x, z); if (l > 0.3 && l < P.aspire[0] * k) o.kb?.add?.(V1.set(x / l * P.aspire[1], 0, z / l * P.aspire[1])); }
@@ -48363,6 +48363,7 @@ export const BETES = {
 };
 for (const [id, d] of Object.entries(BETES)) { d.id = id; d.sprite = id; }
 import { STYLE_BONUSES } from './styles.js';
+import { SANG } from './plaies.js';
 
 
 
@@ -48370,8 +48371,8 @@ import { STYLE_BONUSES } from './styles.js';
 export const BONUSES = {
   saignement: {
     name: 'Saignement', icon: pico('lameSang'),
-    desc: '25 % de chances par coup de faire saigner : −5 % de la vie max par seconde pendant 4 s.',
-    chance: 0.25, pctPerSec: 0.05, duration: 4,
+    desc: '25 % de chances par coup d\'ouvrir une plaie, 5 au plus : −5 % de la vie max par seconde, et +3 % par plaie en plus.',
+    chance: 0.25, pctPerSec: SANG.pct, duration: SANG.duree, 
   },
   aiguise: {
     name: 'Aiguisé', icon: pico('epee'),
@@ -48413,8 +48414,8 @@ export const BONUSES = {
 
 Object.assign(BONUSES, {
   execution: { name: 'Exécution', icon: pico('crane'), desc: 'Achève d\'un coup les ennemis sous 15 % de vie (pas les boss).', under: 0.15 },
-  contagion: { name: 'Contagion', icon: pico('microbe'), desc: 'À la mort d\'un ennemi, son saignement, son poison et ses brûlures sautent sur un voisin.', range: 5 },
-  hemorragie: { name: 'Hémorragie', icon: pico('eclaboussure'), desc: 'Chaque coup sur un ennemi qui saigne ajoute une charge ; à 5, elles éclatent (20 % de sa vie max).', stacks: 5, pct: 0.2, bossPct: 0.04 },
+  contagion: { name: 'Contagion', icon: pico('microbe'), desc: 'Un ennemi qui meurt, peu importe comment, passe ses plaies, son poison et ses brûlures aux 3 plus proches.', range: 6, n: 3 },
+  hemorragie: { name: 'Hémorragie', icon: pico('eclaboussure'), desc: 'Chaque coup sur un ennemi qui saigne ouvre une plaie de plus ; tous les 5 coups, elles éclatent (20 % de sa vie max).', stacks: 5, pct: 0.2, bossPct: 0.04 },
   lameAffamee: { name: 'Lame affamée', icon: pico('crocs'), desc: '+1 % de dégâts par ennemi tué dans l\'étage (max +50 %).', per: 0.01, max: 0.5 },
   riposte: { name: 'Riposte', icon: pico('croisees'), desc: 'Après une parade parfaite, le coup suivant fait ×3 ; après un simple blocage, ×2.', block: 2, parry: 3, time: 4 },
   sismique: { name: 'Sismique', icon: pico('fissure'), desc: 'Le dernier coup du combo fissure le sol droit devant.', length: 7, width: 1, pct: 0.6 },
@@ -48511,7 +48512,7 @@ export const GUN_BONUSES = ['silencieux', 'rechargeRapide', 'ballePercante', 'gr
 
 Object.assign(BONUSES, {
   traitPercant: { name: 'Trait perçant', icon: pico('fleche'), desc: 'Le trait traverse les ennemis (chacun n\'est touché qu\'une fois).' },
-  barbelures: { name: 'Barbelures', icon: pico('barbelures'), desc: 'Chaque trait qui touche fait saigner l\'ennemi.' },
+  barbelures: { name: 'Barbelures', icon: pico('barbelures'), desc: 'Chaque trait qui touche ouvre une plaie : plus il y en a, plus l\'ennemi saigne.' },
   tirLointain: { name: 'Tir lointain', icon: pico('tirLointain'), desc: 'Plus le trait vole loin, plus il frappe fort : jusqu\'à +60 % de dégâts à 14 m.', max: 0.6, dist: 14 },
   embuscade: { name: 'Embuscade', icon: pico('embuscade'), desc: '+80 % de dégâts sur un ennemi qui ne t\'a pas encore repéré.', mult: 1.8 },
   clouage: { name: 'Clouage', icon: pico('clou'), desc: 'Le trait cloue l\'ennemi sur place 1,2 s (une fois toutes les 6 s par ennemi, sans effet sur les boss).', stun: 1.2, every: 6 },
@@ -50024,12 +50025,13 @@ export const FILMS = {
 
 import { styleIcon as ic } from './styles.js';
 import { pico } from './icones.js';
+import { POISON } from './plaies.js';
 export const THEME_TIERS = [3, 5];
 
 export const THEMES = {
   saignement: { name: 'Saignement', icon: pico('saignement'), color: '#e0443a',
-    t3: 'Tes coups font toujours saigner les ennemis sous 30 % de vie.',
-    t5: 'Un ennemi qui meurt en saignant éclate : le sang fait saigner ses voisins.',
+    t3: 'Sous 30 % de vie, un ennemi saigne toujours, et chaque coup ouvre une plaie de plus.',
+    t5: 'Un ennemi qui meurt en saignant éclate : toutes ses plaies passent à ses voisins.',
     under: 0.3, burst: 3.2 },
   braise: { name: 'Braise', icon: pico('feu'), color: '#ff8a2a',
     t3: 'Ta roulade laisse une traînée de feu.',
@@ -50086,9 +50088,9 @@ export const THEMES = {
     less: 0.85, push: 11, radius: 3.4, dmg: 14 },
   
   poison: { name: 'Venin', icon: ic('poison'), color: '#9adf4a',
-    t3: 'Un ennemi qui te frappe au corps à corps est empoisonné.',
+    t3: 'Un ennemi qui te frappe au corps à corps est empoisonné ; s\'il en meurt, le poison passe à un voisin.',
     t5: 'Ta roulade laisse un nuage de poison.',
-    pct: 0.03, bossPct: 0.006, duration: 4, radius: 2.2, cloud: 4 },
+    pct: POISON.pct, bossPct: POISON.boss, duration: POISON.duree, radius: 2.2, cloud: 4 },
   lumiere: { name: 'Aurore', icon: ic('lumiere'), color: '#ffe27a',
     t3: 'Tous les 8 coups, une lumière te rend 3 % de la vie.',
     t5: 'Sous 40 % de vie, un éclat éblouit et étourdit tous les ennemis autour de toi (toutes les 20 s).',
@@ -50627,8 +50629,8 @@ export const AMMO = {
     effect: { type: 'frost', duration: 3, slow: 0.5, stun: 1.5 } },
   flechePoison: { id: 'flechePoison', name: 'Flèches empoisonnées', short: 'Poison', start: 0, max: 12, noRecover: true,
     sprite: 'assets/fleches/fleche_poison', color: '#7ad35a',
-    desc: 'Empoisonne la cible pendant 3 s (2 % de ses PV max par seconde)',
-    effect: { type: 'poison', duration: 3, pctPerSec: 0.02 } },
+    desc: 'Empoisonne la cible pendant 6 s (3 % de ses PV max par seconde) ; si elle en meurt, le poison passe à un voisin',
+    effect: { type: 'poison', duration: 6, pctPerSec: 0.03, boss: 0.01 } },
   
   
   
@@ -50652,8 +50654,8 @@ export const AMMO = {
     effect: { type: 'frost', duration: 3, slow: 0.5, stun: 1.5 } },
   carreauPoison: { id: 'carreauPoison', name: 'Carreaux empoisonnés', short: 'Poison', start: 0, max: 12, noRecover: true,
     sprite: 'assets/antum-ranged/game/carreau_poison', spriteTurn: Math.PI / 4, spriteScale: 0.5, color: '#7ad35a',
-    desc: 'Empoisonne la cible pendant 3 s (2 % de ses PV max par seconde)',
-    effect: { type: 'poison', duration: 3, pctPerSec: 0.02 } },
+    desc: 'Empoisonne la cible pendant 6 s (3 % de ses PV max par seconde) ; si elle en meurt, le poison passe à un voisin',
+    effect: { type: 'poison', duration: 6, pctPerSec: 0.03, boss: 0.01 } },
   kunai: { id: 'kunai', name: 'Kunaïs', start: 0, max: 10, sprite: 'assets/shade-weapons/frames/iron_kunai', spriteTurn: Math.PI / 4 },
 };
 
@@ -51189,6 +51191,17 @@ export const PISTES = {
 };
 export const prixPiste = (n) => 60 + 40 * n;                                           
 export const prixNiche = (n) => ({ gold: 250 + 150 * n, dice: 1 + (n >> 1) });         
+
+
+
+
+export const SANG = { max: 5, duree: 5, pct: 0.05, plus: 0.6, vie: 150, boss: 0.2, traqueur: 0.4 }; 
+export const POISON = { duree: 8, pct: 0.04, boss: 0.006, portee: 6 };                                
+
+
+export const plaies = (e) => (e.bleed ? (e.bleed.t > 0 ? e.bleed.n ?? 1 : 0) + (e.bleed.wounds ?? 0) : 0);
+
+export const partSang = (pct, n) => (n > 0 ? pct * (1 + SANG.plus * (n - 1)) : 0);
 
 
 
@@ -51898,9 +51911,9 @@ export const BONUS = {
   givre: b('Givre', 'glace', 'engelure', ['Grand gel', 'Zéro absolu'], [[9, 1.3], [5, 1.7], [4, 2.2]], [{ tous: 9.5, r: 8, fige: 1.8, eclat: 2.5, k: 1.1 }, { tous: 8, r: 9.5, fige: 2.2, eclat: 2.8, k: 1.5 }, { tous: 5, r: 15, fige: 3, eclat: 3.8, k: 2.6 }],
     ['Tes coups ralentissent. Toutes les {v0} attaques, ils gèlent {v1} s.', 'Toutes les {tous} s, tout gèle à {r} m. Un monstre gelé qui meurt éclate en morceaux de glace.', 'Toutes les {tous} s, toute la Salle gèle {fige} s, et chaque mort gelé éclate bien plus fort.']),
   venin: b('Venin', 'poison', 'venin', ['Contagion', 'La peste'], [[0.35, 0.022], [0.7, 0.045], [1, 0.085]], [{ r: 3, acheve: 0.15, n: 1 }, { r: 3.4, acheve: 0.2, n: 1 }, { r: 5.5, acheve: 0.35, n: 3 }],
-    ['{v0%} % de tes coups empoisonnent : {v1%} % de vie par seconde.', 'Le poison passe d\'un monstre à l\'autre, et achève ceux qui n\'ont plus que {acheve%} % de vie.', 'Le poison saute sur {n} monstres à la fois, et achève tout ce qui n\'a plus que {acheve%} % de vie.']),
+    ['{v0%} % de tes coups empoisonnent : {v1%} % de vie par seconde. Celui qui en meurt le passe à un autre.', 'Le poison passe d\'un monstre à l\'autre, et achève ceux qui n\'ont plus que {acheve%} % de vie.', 'Le poison saute sur {n} monstres à la fois, et achève tout ce qui n\'a plus que {acheve%} % de vie.']),
   sang: b('Plaies', 'sang', 'plaieVive', ['Hémorragie', 'Bain de sang'], [[0.25, 0.1], [0.6, 0.3], [1, 0.6]], [{ r: 2.8, k: 1.15, soin: 0.01 }, { r: 3.3, k: 1.5, soin: 0.013 }, { r: 4.8, k: 2.8, soin: 0.03 }],
-    ['{v0%} % de tes coups font saigner. +{v1%} % de dégâts sur ce qui saigne.', 'Un monstre qui meurt en saignant éclate : le sang blesse les autres et te rend {soin%} % de vie.', 'Tout saigne au premier coup. Chaque mort éclate, fait saigner les autres et te rend {soin%} % de vie.']),
+    ['{v0%} % de tes coups ouvrent une plaie de plus, jusqu\'à 5. +{v1%} % de dégâts sur ce qui saigne.', 'Un monstre qui meurt en saignant éclate : le sang blesse les autres et te rend {soin%} % de vie.', 'Tout saigne au premier coup. Chaque mort éclate, fait saigner les autres et te rend {soin%} % de vie.']),
   lames: b('Lames fantômes', 'invocation', 'jumelles', ['La ronde', 'Mille lames'], [[1, 0.55], [3, 0.65], [3, 1]], [{ n: 6, r: 2.6, tous: 4.2, k: 1.7 }, { n: 9, r: 2.9, tous: 3.7, k: 2.2 }, { n: 15, r: 3.4, tous: 2, k: 3.2 }],
     ['{v0} {v0|double de ton arme tourne autour de toi et tranche|doubles de ton arme tournent autour de toi et tranchent}.', '{n} lames. Toutes les {tous} s, elles foncent chacune sur un monstre, puis reviennent.', '{n} lames. Toutes les {tous} s, elles s\'abattent toutes sur la Salle.']),
   gouffre: b('Gouffre', 'tenebres', 'trounoir', ['L\'abîme', 'Trou noir'], [[9, 2.5, 0.35], [7, 3.3, 0.55]], [{ tous: 8, r: 6.5, dure: 2.4, k: 0.45, fin: 3.2, avale: 0.16 }, { tous: 8, r: 8, dure: 2.6, k: 0.45, fin: 4.2, avale: 0.22 }, { tous: 5.5, r: 11, dure: 3, k: 0.7, fin: 8, avale: 0.4 }],
@@ -52240,6 +52253,7 @@ export const SOL_VILLE = { fichier: 'assets/sols/ville.png', empreinte: '1f4450a
 
 import { estArc } from './armes/arcs.js';
 import { pico } from './icones.js';
+import { POISON } from './plaies.js';
 export const STYLES = {
   saignement: { name: 'Saignement', color: '#ff6a5a', theme: 'saignement' },
   poison: { name: 'Poison', color: '#9adf4a', theme: 'poison' },
@@ -52269,11 +52283,11 @@ export const styleIcon = ic;
 const D = (style, list) => Object.fromEntries(Object.entries(list).map(([id, b]) => [id, { ...b, style: [style], icon: ic(id) }]));
 export const STYLE_BONUSES = {
   ...D('saignement', {
-    plaieVive: { name: 'Plaie vive', desc: '+30 % de dégâts sur un ennemi qui saigne.', mult: 1.3 },
+    plaieVive: { name: 'Plaie vive', desc: '+30 % de dégâts sur un ennemi qui saigne, et +5 % par plaie en plus.', mult: 1.3, plus: 0.05 },
     soifSang: { name: 'Soif de sang', desc: 'Tuer un ennemi qui saigne rend 5 % de la vie.', heal: 0.05 },
   }),
   ...D('poison', {
-    venin: { name: 'Venin', desc: '30 % de chances par coup d\'empoisonner : 3 % de la vie max par seconde pendant 4 s.', chance: 0.3, pct: 0.03, bossPct: 0.006, duration: 4 },
+    venin: { name: 'Venin', desc: '30 % de chances par coup d\'empoisonner : 4 % de la vie max par seconde, 8 s. S\'il en meurt, le poison passe à un voisin.', chance: 0.3, pct: POISON.pct, bossPct: POISON.boss, duration: POISON.duree },
     catalyse: { name: 'Catalyse', desc: 'Le 5ᵉ coup sur un ennemi empoisonné fait éclater le poison, qui gagne ses voisins.', hits: 5, pct: 0.15, bossPct: 0.03, radius: 3 },
   }),
   ...D('feu', {
@@ -53004,7 +53018,7 @@ const BUCHERON = [
   { name: 'Crochet', type: 'hook', damage: 12, side: -1, range: 3.6, arc: Math.PI * 0.55, swingTime: 0.4, hitAt: 0.45, cooldown: 0.56, knockback: 0, hitstop: 0.06 },
   { name: 'Plantée', type: 'plant', damage: 20, range: 2.6, arc: Math.PI * 0.5, swingTime: 0.36, hitAt: 0.45, cooldown: 0.5, knockback: 0, hitstop: 0.1, shake: 0.28, big: true, moveSlow: 0.25 },
   { name: 'Arrachage', type: 'rip', damage: 36, range: 2.6, arc: Math.PI * 2, swingTime: 0.36, hitAt: 0.35, cooldown: 0.8, knockback: 12, hitstop: 0.13, shake: 0.42, big: true,
-    around: 0.35, bleed: { duration: 3, pctPerSec: 0.02 } }, 
+    around: 0.35, bleed: { duration: 4, pctPerSec: 0.03, plaies: 2 } }, 
 ];
 
 const RONIN = [
@@ -61464,8 +61478,7 @@ class Cible extends Enemy {
   recoitCoop(n, a) { const D = this.D; if (this.intangible) return; this.hp = Math.max(1, this.hp - n); if (this.estPorte) { if (a) this.game.coop.comme(a, () => D.porte.coup?.(n)); } else if (D.corps) D.corps.flash = Math.max(D.corps.flash, 0.4); }
   update(dt) {
     if (!this.estPorte) this.pos.copy(this.D.lieu); this.kb?.set(0, 0, 0); this.state = 'idle'; this.alerted = true; this.cache(); if (this.intangible) return;
-    if (this.bleed) { const b = this.bleed, g = this.game; b.t -= dt; b.wt -= dt; b.acc += dt; if (b.acc >= 1) { b.acc -= 1; g.hitCtx = { weapon: b.weapon?.id ?? 'saignement', weaponName: b.weapon?.baseName ?? 'Saignement', method: 'hémorragie' }; g.damageEnemy(this, Math.max(1, (b.t > 0 ? Math.round(this.def.hp * b.pct * 0.2) : 0) + (b.wt > 0 ? b.wounds * (b.flat ?? 0) : 0)), null, 0, false, false, true); } if (b.t <= 0 && b.wt <= 0) this.bleed = null; }
-    if (this.poison && !this.poison.dieu) { this.poison.dieu = true; this.poison.pct *= 0.3; } this.updateStatus(dt); 
+    this.saigne(dt); this.updateStatus(dt); 
   }
 }
 
@@ -66702,6 +66715,7 @@ import { moveAndCollide, applyGravity, floatGravity } from './physics.js';
 import { SpriteActor, makeBlob } from './sprites.js';
 import { CROUCH, GRAVITY } from './config.js';
 import { armeDe, puissance } from './data/equilibre.js';
+import { SANG, POISON, partSang } from './data/plaies.js'; 
 import { SKILL_FX } from './data/skills.js';
 import { BossAttacks } from './bossFire.js';
 import { KrakenBossAttacks } from './bossKraken.js';
@@ -66781,15 +66795,41 @@ export class Enemy {
   }
 
   
-  applyBleed(cfg) {
-    const ami = !!this.game.coop?.double; if (ami && this.bleed && !this.bleed.ami) return; if (!ami && this.bleed?.ami) this.bleed = null; 
-    if (!this.bleed) { this.game.effects.floater('Saignement', this.pos, '#e0443a'); this.game.bruits?.joue('magie/saigne', this.pos); }
-    this.bleed = { wounds: 0, wt: 0, ...this.bleed, t: cfg.duration, acc: this.bleed?.acc ?? 0, pct: cfg.pctPerSec, ami };
+  get estChef() { return !!this.def.boss || this === this.game.finalBoss; }
+  
+  get source() { const C = this.game.hitCtx; return C?.par ?? (C?.weapon ? { weapon: C.weapon, uid: C.uid } : null); }
+
+  
+  applyBleed(cfg, n = cfg.plaies ?? 1) {
+    const g = this.game, ami = !!g.coop?.double; if (ami && this.bleed && !this.bleed.ami) return; if (!ami && this.bleed?.ami) this.bleed = null; 
+    const b = this.bleed, avant = b?.t > 0 ? b.n ?? 0 : 0, l = Math.min(SANG.max, avant + Math.max(1, n));
+    if (!avant) { g.effects.floater('Saignement', this.pos, '#e0443a'); g.bruits?.joue('magie/saigne', this.pos); }
+    else if (l > avant) { g.effects.sparks(new THREE.Vector3(this.pos.x, this.pos.y + 0.7, this.pos.z), 0xc0221a, 2 + l * 2); g.bruits?.joue('magie/saigne', this.pos, { v: 0.35 + l * 0.1, r: 1.1 - l * 0.07, max: 3, ecart: 0.08 }); } 
+    this.bleed = { wounds: 0, wt: 0, ...b, t: Math.max(avant ? b.t : 0, cfg.duration), acc: b?.acc ?? 0.5, pct: Math.max(avant ? b.pct : 0, cfg.pctPerSec), n: l, ami, par: this.source };
+  }
+  
+  sangPerdu(b) {
+    const v = this.def.hp, k = this.estChef ? SANG.boss : this.def.hunter ? SANG.traqueur : 1; return partSang(b.pct, b.n) * k * (this.cuir ?? 1) * (k < 1 ? v : Math.max(v, SANG.vie * puissance(armeDe(this.game.player))));
+  }
+  
+  saigne(dt) {
+    const b = this.bleed; if (!b) return false; const g = this.game;
+    b.t -= dt; b.wt -= dt; b.acc += dt; const n = b.t > -dt ? b.n ?? 0 : 0, cut = b.wt > -dt ? b.wounds : 0;
+    if (Math.random() < dt * (6 + (n + cut) * 3)) g.effects.sparks(new THREE.Vector3(this.pos.x, this.pos.y + 0.5, this.pos.z), 0xb0201a, 1);
+    if (b.acc >= 1) {
+      b.acc -= 1;
+      if (!b.ami && (n || cut)) {
+        g.hitCtx = cut ? { weapon: b.weapon.id, weaponName: b.weapon.baseName ?? b.weapon.name, method: 'Plaies' } : { weapon: 'saignement', weaponName: 'Saignement', method: 'hémorragie', par: b.par };
+        g.damageEnemy(this, Math.max(1, (n ? Math.round(this.sangPerdu(b)) : 0) + cut * (b.flat ?? 0)), null, 0, false, false, true); if (this.dead) return true;
+      }
+    }
+    if (b.wt <= 0) b.wounds = 0; if (b.t <= 0) b.n = 0;
+    if (b.t <= 0 && !b.wounds) this.bleed = null; return false;
   }
   
   openWounds(n, W, flat, weapon) {
     const ami = !!this.game.coop?.double; if (ami && this.bleed && !this.bleed.ami) return; if (!ami && this.bleed?.ami) this.bleed = null;
-    if (!this.bleed) this.game.bruits?.joue('magie/saigne', this.pos); const b = (this.bleed ??= { t: 0, acc: 0, pct: 0, wounds: 0, wt: 0 }); b.wounds = Math.min(W.max, b.wounds + n); b.wt = W.time; b.flat = flat; b.weapon = weapon; b.ami = ami;
+    if (!this.bleed) this.game.bruits?.joue('magie/saigne', this.pos); const b = (this.bleed ??= { t: 0, acc: 0, pct: 0, n: 0, wounds: 0, wt: 0 }); b.wounds = Math.min(W.max, b.wounds + n); b.wt = W.time; b.flat = flat; b.weapon = weapon; b.ami = ami;
   }
 
   
@@ -66820,7 +66860,7 @@ export class Enemy {
     const g = this.game, ami = !!g.coop?.double, sien = this[fx.type]; if (ami && sien && !sien.ami && fx.type !== 'frost') return; 
     if (fx.type === 'burn' && this.def.ignifuge) { if ((this.froidA ?? -9) < g.time - 2.5) { this.froidA = g.time; g.effects.floater('Ignifugé', this.pos, '#ffb060'); } return; } 
     if (fx.type === 'burn') { if (!this.burn) { g.effects.floater('Brûlure', this.pos, '#ff8a2a'); g.bruits?.joue('magie/feu_prend', this.pos); } this.burn = { t: fx.duration, dps: fx.fixe ? fx.dps * puissance(armeDe(g.player)) : fx.dps, acc: 0, tint: fx.tint, ami }; } 
-    if (fx.type === 'poison') { if (!this.poison) { g.effects.floater('Poison', this.pos, '#7ad35a'); g.bruits?.joue('magie/poison', this.pos); } this.poison = { t: fx.duration, pct: fx.pctPerSec * (this.cuir ?? 1), acc: 0, ami }; }
+    if (fx.type === 'poison') { const P = this.poison, pct = (this.estChef ? fx.boss ?? fx.pctPerSec * SANG.boss : fx.pctPerSec) * (this.cuir ?? 1), fort = !P || P.ami && !ami || pct >= P.pct; if (!P) { g.effects.floater('Poison', this.pos, '#7ad35a'); g.bruits?.joue('magie/poison', this.pos); } this.poison = { t: Math.max(P?.t ?? 0, fx.duration), pct: fort ? pct : P.pct, acc: P?.acc ?? 0, ami, fx: fort ? fx : P.fx, par: this.source }; }
     if (fx.type === 'frost') {
       if (this.frost) { 
         this.frost = null; this.stunT = fx.stun; this.state = 'stun';
@@ -66837,18 +66877,26 @@ export class Enemy {
       if (Math.random() < dt * 10) g.effects.sparks(new THREE.Vector3(this.pos.x, this.pos.y + 0.5, this.pos.z), color, 1);
       if (st.acc >= 0.5) { 
         st.acc -= 0.5; if (st.ami) return;
-        g.hitCtx = { weapon: name, weaponName: name, method: 'effet' };
+        g.hitCtx = { weapon: name, weaponName: name, method: 'effet', par: st.par };
         g.damageEnemy(this, Math.max(1, Math.round(dmg * 0.5)), null, 0, false, false, true);
       }
     };
     if (this.burn) { tickDot(this.burn, this.burn.dps, 'Brûlure', this.burn.tint ?? 0xff8a2a); if (this.burn.t <= 0) this.burn = null; }
     if (this.dead) return;
-    if (this.poison) { tickDot(this.poison, d.hp * this.poison.pct, 'Poison', 0x7ad35a); if (this.poison.t <= 0) this.poison = null; }
+    if (this.poison) { const P = this.poison; tickDot(P, d.hp * P.pct, 'Poison', 0x7ad35a); if (this.dead) return this.contamine(P); if (P.t <= 0) this.poison = null; }
     if (this.frost && (this.frost.t -= dt) <= 0) this.frost = null;
     if (this.soakT > 0) { 
       this.soakT -= dt;
       if (Math.random() < dt * 8) this.game.effects.sparks(new THREE.Vector3(this.pos.x + (Math.random() - 0.5) * 0.5, this.pos.y + 0.3 + Math.random() * 0.8, this.pos.z), 0x7cc8ff, 1);
     }
+  }
+
+  
+  contamine(P) {
+    const g = this.game; let m = null, md = POISON.portee; if (!P.fx) return;
+    for (const o of g.enemies) { if (o === this || o.dead || o.removed || o.raised || o.poison || o.intangible || o.dummy && !o.estChef || Math.abs(o.pos.y - this.pos.y) > 3) continue; const d = Math.hypot(o.pos.x - this.pos.x, o.pos.z - this.pos.z) - o.radius; if (d < md) { md = d; m = o; } }
+    if (!m) return; const at = this.pos.clone();
+    g.quiver.puff(at, 'venin', 9, 1.1, 1); g.gear.bolt(at.clone().setY(at.y + 0.6), m.pos.clone().setY(m.pos.y + 0.6), 0x7ad35a); m.applyStatus(P.fx); g.quiver.puff(m.pos, 'venin', 5, 0.7, 0.8);
   }
 
   
@@ -67181,19 +67229,7 @@ export class Enemy {
     const dy = (p.pied ?? p.pos.y) - this.pos.y;
     this.t += dt; this.cd -= dt; this.flash -= dt; vit(this, dt); if (this.attise > 0) attise(this, dt);
 
-    if (this.bleed) {
-      const b = this.bleed;
-      b.t -= dt; b.wt -= dt; b.acc += dt; let on = b.t > -dt, cut = b.wt > -dt ? b.wounds : 0;
-      if (Math.random() < dt * (8 + cut * 3)) g.effects.sparks(new THREE.Vector3(this.pos.x, this.pos.y + 0.5, this.pos.z), 0xb0201a, 1);
-      if (b.acc >= 1) {
-        b.acc -= 1; if (b.ami) cut = on = 0;
-        if (!b.ami) g.hitCtx = cut ? { weapon: b.weapon.id, weaponName: b.weapon.baseName ?? b.weapon.name, method: 'Plaies' } : { weapon: 'saignement', weaponName: 'Saignement', method: 'hémorragie' };
-        if (!b.ami) g.damageEnemy(this, Math.max(1, (on ? Math.round(d.hp * b.pct * (this.cuir ?? 1)) : 0) + cut * (b.flat ?? 0)), null, 0, false, false, true);
-        if (this.dead) return;
-      }
-      if (b.wt <= 0) b.wounds = 0;
-      if (b.t <= 0 && !b.wounds) this.bleed = null;
-    }
+    if (this.saigne(dt)) return;
     this.updateStatus(dt);
     if (this.dead) return;
     if (g.malin !== null) malin(this, dt, dist, dy);
@@ -69472,7 +69508,7 @@ export class Crapaud extends Familier {
   }
   image(nom, k = 0) { this.anim = nom; this.s.play(nom); this.s.t = k + 0.5; }
   point(dx, dy, out) { const q = this.g.camera.quaternion; return out.copy(this.pos).addScaledVector(DR.set(1, 0, 0).applyQuaternion(q), (this.s.flip ? -dx : dx) * PX).addScaledVector(UP.set(0, 1, 0).applyQuaternion(q), dy * PX).setY(out.y + this.air); } 
-  venin(e, f = 1) { const v = CRAPAUD.venin, vie = max(1, e.def.hp); this.statut(e, { type: 'poison', duration: v.duree, pctPerSec: min(e.def.boss ? v.boss : v.pct, v.k * f * this.duree / vie) }); }
+  venin(e, f = 1) { const v = CRAPAUD.venin, vie = max(1, e.def.hp); this.statut(e, { type: 'poison', duration: v.duree, pctPerSec: min(v.pct, v.k * f * this.duree / vie), boss: min(v.boss, v.k * f * this.duree / vie) }); }
   gicle(q, n = 9, f = 3) { gerbe(this.g, q, VERT.slice(1), n, { vite: f, haut: f * 0.9, vie: 0.5, taille: 2, grav: 9 }); }
   lache(e) { if (!e || e.lift?.bat !== this) return; e.lift = null; e.hang = 1; e.vy = 0; if (e.removed || e.fall) return; e.sprite.mesh.visible = e.blob.visible = true; e.sprite.spin = 0; e.sprite.sx = e.sprite.sy = 1; } 
   devant(d, s = 1, out = new V3()) { const g = this.g, f = (this.s.flip ? -1 : 1) * s; for (const k of [1, 0.6, 0.3]) for (const z of [0, 0.7, -0.7]) { const x = this.pos.x + f * d * k, w = this.pos.z + z * k, y = mur(g, x, w, this.pos.y, 0.3); if (y !== null && !piege(g, x, w, y)) return out.set(x, y, w); } return out.copy(this.pos); }
@@ -82720,6 +82756,7 @@ import { JUMP_SPEED } from './config.js';
 import { placeLibre, pousse } from './physics.js';
 import { THEMES as TH, PERKS as PK, GAMBLE, gearOf } from './data/gear.js';
 import { BONUSES as B } from './data/bonuses.js';
+import { SANG, plaies } from './data/plaies.js';
 import { activeBonuses, rollArmorTraits, refreshBonusPool, refreshMoves } from './items.js';
 import { MeatPickup } from './interactables.js';
 import { frappeuse } from './mains.js';
@@ -82943,7 +82980,7 @@ export class Gear {
     }
     if (e.dead) return;
     if (this.tier('saignement') >= 3 && e.hp / e.def.hp < TH.saignement.under) e.applyBleed(B.saignement);
-    if (BN.has('hemorragie') && e.bleed) {
+    if (BN.has('hemorragie') && e.bleed) { e.applyBleed(B.saignement); 
       e.hemo = (e.hemo ?? 0) + 1; g.effects.sparks(up(e.pos, 0.9), 0xff3a3a, e.hemo * 2);
       if (e.hemo >= B.hemorragie.stacks) {
         e.hemo = 0; g.effects.floater('Hémorragie !', up(e.pos, 0.9), '#ff3a3a', true); g.effects.shockwave(e.pos, 1.6, 0xb0201a); g.bruits?.joue('magie/saigne', e.pos, { v: 1.4, r: 0.75 });
@@ -83026,22 +83063,21 @@ export class Gear {
 
   
   onKill(e) {
-    const g = this.g, p = this.p, w = frappeuse(p.equipment, g.hitCtx), BN = activeBonuses(w), mine = w && g.hitCtx?.weapon === w.id;
+    const g = this.g, p = this.p, C = g.hitCtx?.par ?? g.hitCtx, w = frappeuse(p.equipment, C), BN = activeBonuses(w), mine = w && C?.weapon === w.id; 
     if (e.raised) return; g.familiers?.onKill(e); 
     if (BN.has('lameAffamee') && mine) w.fed = (w.fed ?? 0) + 1;
     if (BN.has('faucheuse') && mine) { this.reap.push(B.faucheuse.time); if (this.reap.length > B.faucheuse.max) this.reap.shift(); else g.effects.floater(`${pico('faux')} Portée +`, up(p.pos, 0.9), '#d8c8ff'); this.reap = this.reap.map(() => B.faucheuse.time); }
     if (BN.has('boucher') && mine && Math.random() < B.boucher.chance) g.pickups.push(new HealMeat(g, g.findLootSpot(e.pos, Math.random() * Math.PI * 2), { from: up(e.pos, 0.5) }));
     if ((BN.has('contagion') || g.styles.has('contagion')) && (e.bleed || e.burn || e.poison)) {
-      const nx = g.enemies.filter((o) => o !== e && !o.dead && !o.raised && hd(o.pos, e.pos) < B.contagion.range).sort((a, b) => hd(a.pos, e.pos) - hd(b.pos, e.pos))[0];
-      if (nx) {
+      for (const nx of g.enemies.filter((o) => o !== e && !o.dead && !o.raised && hd(o.pos, e.pos) < B.contagion.range).sort((a, b) => hd(a.pos, e.pos) - hd(b.pos, e.pos)).slice(0, B.contagion.n)) {
         this.bolt(up(e.pos), up(nx.pos), e.poison ? 0x7ad35a : e.burn ? 0xff8a2a : 0xe0443a);
-        if (e.bleed) nx.applyBleed(B.saignement); if (e.burn) nx.applyStatus({ type: 'burn', duration: 3, dps: e.burn.dps }); if (e.poison) nx.applyStatus({ type: 'poison', duration: 3, pctPerSec: e.poison.pct });
+        if (e.bleed) nx.applyBleed(B.saignement, Math.min(SANG.max, plaies(e))); if (e.burn) nx.applyStatus({ type: 'burn', duration: 3, dps: e.burn.dps }); if (e.poison?.fx) nx.applyStatus(e.poison.fx);
         g.effects.floater(`${pico('microbe')} Contagion`, up(nx.pos, 0.9), '#7ad35a');
       }
     }
     if (this.tier('saignement') >= 5 && e.bleed) { 
       g.effects.shockwave(e.pos, TH.saignement.burst, 0xb0201a); g.bruits?.joue('magie/saigne', e.pos, { v: 1.4, r: 0.8 }); g.effects.sparks(up(e.pos), 0xe0443a, 26);
-      for (const o of g.enemies) if (o !== e && !o.dead && !o.raised && hd(o.pos, e.pos) < TH.saignement.burst + o.radius) { o.applyBleed(B.saignement); this.bolt(up(e.pos), up(o.pos), 0xe0443a); }
+      for (const o of g.enemies) if (o !== e && !o.dead && !o.raised && hd(o.pos, e.pos) < TH.saignement.burst + o.radius) { o.applyBleed(B.saignement, Math.min(SANG.max, plaies(e))); this.bolt(up(e.pos), up(o.pos), 0xe0443a); }
     }
     if (this.tier('vampire') >= 3) { const h = p.heal(p.stats.maxHp * TH.vampire.kill); if (h >= 1) { g.effects.floater(`+${Math.round(h)}`, p.pos, '#d0244a'); this.bolt(up(e.pos), up(p.pos, 0.7), 0xd0244a); } }
     if (this.tier('ombre') >= 5 && !e.alerted) { p.vanish(TH.ombre.vanish); g.effects.floater(`${pico('discretion')} Disparu`, up(p.pos, 0.9), '#b9a8ff', true); g.effects.shockwave(p.pos, 1.6, 0x5a3cff, true); }
@@ -96668,7 +96704,7 @@ export default {
   "Tatou de foudre": "Lightning armadillo",
   
   "Saignement": "Bleeding",
-  "25 % de chances par coup de faire saigner : −5 % de la vie max par seconde pendant 4 s.": "25% chance per hit to cause bleeding: −5% max health per second for 4 s.",
+  "25 % de chances par coup d'ouvrir une plaie, 5 au plus : −5 % de la vie max par seconde, et +3 % par plaie en plus.": "25% chance per hit to open a wound, 5 at most: −5% max health per second, and +3% per extra wound.",
   "Aiguisé": "Sharpened",
   "+15 % de dégâts de base.": "+15% base damage.",
   "Vol de vie": "Life steal",
@@ -96686,9 +96722,9 @@ export default {
   "Exécution": "Execution",
   "Achève d'un coup les ennemis sous 15 % de vie (pas les boss).": "Finishes off enemies below 15% health in one hit (not bosses).",
   "Contagion": "Contagion",
-  "À la mort d'un ennemi, son saignement, son poison et ses brûlures sautent sur un voisin.": "When an enemy dies, its bleeding, poison and burns jump to a neighbor.",
+  "Un ennemi qui meurt, peu importe comment, passe ses plaies, son poison et ses brûlures aux 3 plus proches.": "An enemy that dies, no matter how, passes its wounds, poison and burns to the 3 closest ones.",
   "Hémorragie": "Hemorrhage",
-  "Chaque coup sur un ennemi qui saigne ajoute une charge ; à 5, elles éclatent (20 % de sa vie max).": "Each hit on a bleeding enemy adds a stack; at 5, they burst (20% of its max health).",
+  "Chaque coup sur un ennemi qui saigne ouvre une plaie de plus ; tous les 5 coups, elles éclatent (20 % de sa vie max).": "Each hit on a bleeding enemy opens one more wound; every 5 hits, they burst (20% of its max health).",
   "Lame affamée": "Hungry blade",
   "+1 % de dégâts par ennemi tué dans l'étage (max +50 %).": "+1% damage per enemy killed on the floor (max +50%).",
   "Riposte": "Riposte",
@@ -96738,7 +96774,7 @@ export default {
   "Trait perçant": "Piercing shot",
   "Le trait traverse les ennemis (chacun n'est touché qu'une fois).": "The shot passes through enemies (each is only hit once).",
   "Barbelures": "Barbs",
-  "Chaque trait qui touche fait saigner l'ennemi.": "Each shot that hits makes the enemy bleed.",
+  "Chaque trait qui touche ouvre une plaie : plus il y en a, plus l'ennemi saigne.": "Each shot that hits opens a wound: the more there are, the harder the enemy bleeds.",
   "Tir lointain": "Long shot",
   "Plus le trait vole loin, plus il frappe fort : jusqu'à +60 % de dégâts à 14 m.": "The farther the shot flies, the harder it hits: up to +60% damage at 14 m.",
   "Embuscade": "Ambush",
@@ -97360,8 +97396,8 @@ export default {
   "Scaphandre": "Diving suit",
   "Bouteilles d'O2": "O2 tanks",
   
-  "Tes coups font toujours saigner les ennemis sous 30 % de vie.": "Your hits always make enemies below 30% health bleed.",
-  "Un ennemi qui meurt en saignant éclate : le sang fait saigner ses voisins.": "An enemy that dies while bleeding bursts: the blood makes its neighbors bleed.",
+  "Sous 30 % de vie, un ennemi saigne toujours, et chaque coup ouvre une plaie de plus.": "Below 30% health, an enemy always bleeds, and each hit opens one more wound.",
+  "Un ennemi qui meurt en saignant éclate : toutes ses plaies passent à ses voisins.": "An enemy that dies while bleeding bursts: all its wounds pass to its neighbors.",
   "Ta roulade laisse une traînée de feu.": "Your roll leaves a trail of fire.",
   "Ta roulade enflamme tes 2 prochains coups. La lave ne te brûle plus ; en sortir en enflamme 3.": "Your roll sets your next 2 hits on fire. Lava no longer burns you; stepping out of it ignites 3.",
   "Givre": "Frost",
@@ -97399,7 +97435,7 @@ export default {
   "Ceux qui te frappent au corps à corps rebondissent sur toi ; −15 % de dégâts reçus.": "Those who hit you in melee bounce off you; −15% damage taken.",
   "Retomber d'un saut crée une onde de choc.": "Landing from a jump creates a shockwave.",
   "Venin": "Venom",
-  "Un ennemi qui te frappe au corps à corps est empoisonné.": "An enemy that hits you in melee is poisoned.",
+  "Un ennemi qui te frappe au corps à corps est empoisonné ; s'il en meurt, le poison passe à un voisin.": "An enemy that hits you in melee is poisoned; if it dies from it, the poison jumps to a neighbor.",
   "Ta roulade laisse un nuage de poison.": "Your roll leaves a cloud of poison.",
   "Aurore": "Dawn",
   "Tous les 8 coups, une lumière te rend 3 % de la vie.": "Every 8 hits, a light gives you back 3% health.",
@@ -97588,7 +97624,7 @@ export default {
   "Gèle la cible (2× plus lente, 3 s) ; une 2e flèche gelée sur une cible gelée l'étourdit 1,5 s": "Freezes the target (2× slower, 3 s); a 2nd frozen arrow on a frozen target stuns it for 1.5 s",
   "Flèches empoisonnées": "Poisoned arrows",
   "Poison": "Poison",
-  "Empoisonne la cible pendant 3 s (2 % de ses PV max par seconde)": "Poisons the target for 3 s (2% of its max HP per second)",
+  "Empoisonne la cible pendant 6 s (3 % de ses PV max par seconde) ; si elle en meurt, le poison passe à un voisin": "Poisons the target for 6 s (3% of its max HP per second); if it dies from it, the poison jumps to a neighbor",
   "Balles": "Bullets",
   "Cartouches": "Shells",
   "Balles de sniper": "Sniper bullets",
@@ -98501,10 +98537,10 @@ export default {
   "Tes coups ralentissent. Toutes les {0} attaques, ils gèlent {1} s.": "Your hits slow. Every {0} attacks, they freeze for {1} s.",
   "Toutes les {0} s, tout gèle à {1} m. Un monstre gelé qui meurt éclate en morceaux de glace.": "Every {0} s, everything within {1} m freezes. A frozen monster that dies bursts into shards of ice.",
   "Toutes les {0} s, toute la Salle gèle {1} s, et chaque mort gelé éclate bien plus fort.": "Every {0} s, the whole Hall freezes for {1} s, and every frozen death bursts much harder.",
-  "{0} % de tes coups empoisonnent : {1} % de vie par seconde.": "{0}% of your hits poison: {1}% of health per second.",
+  "{0} % de tes coups empoisonnent : {1} % de vie par seconde. Celui qui en meurt le passe à un autre.": "{0}% of your hits poison: {1}% of health per second. Whoever dies from it passes it to another.",
   "Le poison passe d'un monstre à l'autre, et achève ceux qui n'ont plus que {0} % de vie.": "Poison spreads from monster to monster, and finishes off those below {0}% health.",
   "Le poison saute sur {0} monstres à la fois, et achève tout ce qui n'a plus que {1} % de vie.": "Poison jumps to {0} monsters at once, and finishes off anything below {1}% health.",
-  "{0} % de tes coups font saigner. +{1} % de dégâts sur ce qui saigne.": "{0}% of your hits cause bleeding. +{1}% damage to bleeding enemies.",
+  "{0} % de tes coups ouvrent une plaie de plus, jusqu'à {1}. +{2} % de dégâts sur ce qui saigne.": "{0}% of your hits open one more wound, up to {1}. +{2}% damage to bleeding enemies.",
   "Un monstre qui meurt en saignant éclate : le sang blesse les autres et te rend {0} % de vie.": "A monster that dies bleeding bursts: the blood hurts the others and gives you back {0}% health.",
   "Tout saigne au premier coup. Chaque mort éclate, fait saigner les autres et te rend {0} % de vie.": "Everything bleeds on the first hit. Every death bursts, makes the others bleed and gives you back {0}% health.",
   "{0} double de ton arme tourne autour de toi et tranche.": "{0} copy of your weapon circles you and slashes.",
@@ -98680,10 +98716,10 @@ export default {
   "Arme à feu": "Firearm",
   "Familiers": "Familiars",
   "Plaie vive": "Open wound",
-  "+30 % de dégâts sur un ennemi qui saigne.": "+30% damage to a bleeding enemy.",
+  "+30 % de dégâts sur un ennemi qui saigne, et +5 % par plaie en plus.": "+30% damage to a bleeding enemy, and +5% per extra wound.",
   "Soif de sang": "Bloodthirst",
   "Tuer un ennemi qui saigne rend 5 % de la vie.": "Killing a bleeding enemy restores 5% health.",
-  "30 % de chances par coup d'empoisonner : 3 % de la vie max par seconde pendant 4 s.": "30% chance per hit to poison: 3% of max health per second for 4 s.",
+  "30 % de chances par coup d'empoisonner : 4 % de la vie max par seconde, 8 s. S'il en meurt, le poison passe à un voisin.": "30% chance per hit to poison: 4% of max health per second, 8 s. If it dies from it, the poison jumps to a neighbor.",
   "Catalyse": "Catalysis",
   "Le 5ᵉ coup sur un ennemi empoisonné fait éclater le poison, qui gagne ses voisins.": "The 5th hit on a poisoned enemy makes the poison burst and spread to its neighbors.",
   "Embrasement": "Ignition",
@@ -99424,7 +99460,6 @@ export default {
   "Druide des Gorges": "Druid of the Gorges",
   "La Porte du Druide": "The Druid's Door",
   "Ouvrir la porte": "Open the door",
-  "hémorragie": "hemorrhage",
   
   "druide": "=",
   
@@ -99601,6 +99636,7 @@ export default {
   
   "Protégé par le rite": "Protected by the rite",
   "Invulnérable": "Invulnerable",
+  "hémorragie": "hemorrhage",
   "Ignifugé": "Fireproof",
   "Brûlure": "Burn",
   "Étourdi !": "Stunned!",
@@ -106903,6 +106939,7 @@ export default {
   "Il attaque plus souvent : {0}": "It attacks more often: {0}",
   "Dégâts : {0}": "Damage: {0}",
   "Soins : {0}": "Healing: {0}",
+  "{0} % de tes coups ouvrent une plaie, 5 au plus : plus il y en a, plus ça saigne. +{1} % de dégâts sur ce qui saigne.": "{0}% of your hits open a wound, 5 at most: the more there are, the harder it bleeds. +{1}% damage to bleeding enemies.",
 };
 
 
@@ -117771,7 +117808,7 @@ class Game {
     const light = !dot && (this.dmgElement === 'lumiere' || this.gear.toutLumiere(this.hitCtx)); 
     const fire = !dot && this.dmgElement === 'feu';      
     const elec = !dot && this.dmgElement === 'electrique'; 
-    const color = ghost?.ton ? ghost.ton : dot ? '#e0443a' : ghost || surpris > 1 ? '#b9a8ff' : light ? (big ? '#fff59a' : '#fffbe0') : fire ? (big ? '#ff8a2a' : '#ffb35a') : elec ? (big ? '#5ab0ff' : '#9fd8ff') : big ? '#ffd36b' : '#fff4dd';
+    const color = ghost?.ton ? ghost.ton : dot ? (this.hitCtx?.weapon === 'Poison' ? '#7ad35a' : '#e0443a') : ghost || surpris > 1 ? '#b9a8ff' : light ? (big ? '#fff59a' : '#fffbe0') : fire ? (big ? '#ff8a2a' : '#ffb35a') : elec ? (big ? '#5ab0ff' : '#9fd8ff') : big ? '#ffd36b' : '#fff4dd';
     if (affin !== 1 && surpris === 1) chiffre(this, e, n, affin, dot); else this.effects.floater(surpris > 1 ? `${pico('discretion')} ${n}` : light ? `${pico('lumiere')} ${n}` : String(n), e.pos, color, big && !dot);
     if (!dot && !e.dummy) son.touche(this, e, this.hitCtx?.weapon, { gros: big, fantome: ghost, tue: e.dead });
     if (!dot) this.effects.sparks(new THREE.Vector3(e.pos.x, e.pos.y + 0.6, e.pos.z), ghost ? GHOST_COLOR : light ? 0xfff2a0 : 0xffd9a0, light ? 8 : 6);
@@ -159567,7 +159604,7 @@ function traits(D, w, angles, n, k) {
   volee(g, w, L, { ...T, v: min(42, w.projectileSpeed ?? 28), k, sept: g.arcs?.sept ?? 0 });
 }
 const explose = (D, at, r, k, nom, el = 'feu') => { const g = D.g, S = D.st; S.ground(ring('feu', 13), at, r, 0.4); g.quiver.puff(at, 'feu', 7, r * 0.8); D.son('magie/feu_explose', at, { v: 0.65, ecart: 0.07, max: 3 }); g.shake = max(g.shake, 0.14); return D.zone(at, r, k, nom, { el, force: 7 }); };
-const brule = (D, k = 0.3) => ({ type: 'burn', duration: 4, dps: k * D.force() }), saigne = { duration: 5, pctPerSec: 0.03 };
+const brule = (D, k = 0.3) => ({ type: 'burn', duration: 4, dps: k * D.force() }), saigne = { duration: 5, pctPerSec: 0.03 }; 
 const gele = (D, e) => D.st.sty(e).ice > D.g.time || !!e.iceBlock;
 function fige(D, e, t) { const S = D.st.sty(e); e.frost = { t: t + 1, slow: 0.5 }; if (e.def.boss) return; e.state = 'stun'; e.stunT = max(e.stunT ?? 0, t); e.kb.set(0, 0, 0); S.ice = D.g.time + t; }
 
@@ -159596,15 +159633,15 @@ export const EFFETS = {
     tue(D, c, e) { if (c < 5 || !gele(D, e)) return; const d = D.d('givre'), at = e.pos.clone(); D.tard(0.05, () => { D.st.spike(at, 'glace', 1.6); D.st.ground(ring('glace', 17), at, d.eclat, 0.35); D.g.effects.sparks(up(at), 0xbfe8ff, 8); D.son('magie/glace_casse', at, { v: 0.6, ecart: 0.07, max: 3 }); D.zone(at, d.eclat, d.k, 'Givre', { force: 4 }); }); },
   },
   venin: {
-    coup(D, c, e) { const [ch, pct] = D.v('venin'); if (!e.dead && R() < ch) e.applyStatus({ type: 'poison', duration: 5, pctPerSec: e.def.boss ? pct / 6 : pct }); },
+    coup(D, c, e) { const [ch, pct] = D.v('venin'); if (!e.dead && R() < ch) e.applyStatus({ type: 'poison', duration: 8, pctPerSec: pct, boss: pct / 6 }); },
     tick(D, c, dt) { 
       if (c < 5 || !D.tous('venin', 0.45, dt)) return; const d = D.d('venin'), pct = D.v('venin')[1], L = D.g.enemies.filter((e) => e.poison && !e.dead && !e.raised && !e.dummy); for (const e of L) {
         if (!e.def.boss && e.hp / e.def.hp < d.acheve) { D.g.quiver.puff(e.pos, 'venin', 5, 0.8); D.touche(e, 1, 'Venin', { net: true }); continue; }
-        if (R() < 0.3) D.g.quiver.puff(e.pos, 'venin', 2, d.r * 0.4, 0.9); let m = 0; for (const o of D.st.near(e.pos, d.r, e)) if (!o.poison) { o.applyStatus({ type: 'poison', duration: 6, pctPerSec: o.def.boss ? pct / 6 : pct }); D.g.gear.bolt(up(e.pos), up(o.pos), 0x7ad35a); if (++m >= d.n) break; } } },
+        if (R() < 0.3) D.g.quiver.puff(e.pos, 'venin', 2, d.r * 0.4, 0.9); let m = 0; for (const o of D.st.near(e.pos, d.r, e)) if (!o.poison) { o.applyStatus({ type: 'poison', duration: 8, pctPerSec: pct, boss: pct / 6 }); D.g.gear.bolt(up(e.pos), up(o.pos), 0x7ad35a); if (++m >= d.n) break; } } },
   },
   sang: {
-    coup(D, c, e) { if (!e.dead && R() < D.v('sang')[0]) e.applyBleed({ ...saigne, pctPerSec: e.def.boss ? 0.006 : 0.03 }); },
-    tue(D, c, e) { if (c < 5 || !e.bleed) return; const d = D.d('sang'), at = e.pos.clone(); D.tard(0.09, () => { D.st.ground(ring('saignement', 11), at, d.r, 0.45); D.g.effects.shockwave(at, d.r, ROUGE, true); D.g.effects.sparks(up(at), 0xe0443a, 14); D.son('magie/saigne', at, { v: 0.9, r: 0.8, ecart: 0.08, max: 3 }); for (const o of D.zone(at, d.r, d.k, 'Plaies', { force: 4 })) if (!o.dead) o.applyBleed({ ...saigne, pctPerSec: o.def.boss ? 0.006 : 0.03 }); D.soigne(d.soin); }); },
+    coup(D, c, e) { if (!e.dead && R() < D.v('sang')[0]) e.applyBleed(saigne); },
+    tue(D, c, e) { if (c < 5 || !e.bleed) return; const d = D.d('sang'), at = e.pos.clone(); D.tard(0.09, () => { D.st.ground(ring('saignement', 11), at, d.r, 0.45); D.g.effects.shockwave(at, d.r, ROUGE, true); D.g.effects.sparks(up(at), 0xe0443a, 14); D.son('magie/saigne', at, { v: 0.9, r: 0.8, ecart: 0.08, max: 3 }); for (const o of D.zone(at, d.r, d.k, 'Plaies', { force: 4 })) if (!o.dead) o.applyBleed(saigne); D.soigne(d.soin); }); },
   },
   lames: {
     tick(D, c, dt) {
@@ -164137,6 +164174,7 @@ essaie(() => deballe(relais.prend('anneau'))); addEventListener('pagehide', () =
 
 import * as THREE from 'three';
 import { pico } from './data/icones.js';
+import { plaies } from './data/plaies.js';
 
 const mots = (L) => { const M = new Map(); for (const [t, v] of L) for (const x of t.split('|')) M.set(x, v); return M; };
 const RIEN = { rien: true }, ETAT = { etat: true }, i = (id, o = {}) => ({ i: id, ...o }), coup = (id = null) => ({ coup: true, i: id }), barre = (id) => ({ i: id, barre: true });
@@ -164197,7 +164235,7 @@ const ETATS = [
   ['feu', (e) => e.burn?.t ?? 0],
   ['maudite', (e) => (e.amaterasu && !e.amaterasu.dead ? Infinity : 0)],
   ['poison', (e) => e.poison?.t ?? 0],
-  ['saignement', (e) => (e.bleed ? Math.max(e.bleed.t ?? 0, e.bleed.wounds > 0 ? e.bleed.wt ?? 0 : 0) : 0), (e) => (e.bleed?.wounds > 1 ? e.bleed.wounds : 0)],
+  ['saignement', (e) => (e.bleed ? Math.max(e.bleed.t ?? 0, e.bleed.wounds > 0 ? e.bleed.wt ?? 0 : 0) : 0), (e) => (plaies(e) > 1 ? plaies(e) : 0)], 
   ['trempe', (e) => e.soakT ?? 0],
   ['ancrage', (e) => e.rootT ?? 0],
   ['bulle', (e) => (e.bubbled && e.locked ? Infinity : 0)],
@@ -167977,6 +168015,7 @@ export { STYLES };
 import * as THREE from 'three';
 import { BONUSES as B } from './data/bonuses.js';
 import { THEMES as TH } from './data/gear.js';
+import { SANG, plaies } from './data/plaies.js';
 import { pico } from './data/icones.js';
 import { STYLES, shootStyle, stylesOf } from './data/styles.js';
 import { soif } from './data/magic.js';
@@ -168167,7 +168206,7 @@ export class Styles {
   
   target(p, w, BN, e) {
     const g = this.g, C = (id) => (m *= B[id].mult), shot = w.kind === 'ranged'; let m = 1;
-    if (BN.has('plaieVive') && e.bleed) C('plaieVive');
+    if (BN.has('plaieVive') && e.bleed) m *= B.plaieVive.mult + B.plaieVive.plus * Math.max(0, Math.min(SANG.max, plaies(e)) - 1);
     if (BN.has('attiser') && e.burn) C('attiser');
     if (BN.has('briseGlace') && (e.frost || e.iceBlock || e.sty?.ice > g.time)) { C('briseGlace'); g.effects.sparks(up(e.pos), 0xbfe8ff, 5); }
     if (BN.has('conducteur') && (e.soakT > 0 || e.state === 'stun')) { C('conducteur'); g.effects.sparks(up(e.pos), 0x62a8ff, 5); }
@@ -168181,7 +168220,7 @@ export class Styles {
   hit(p, w, BN, e, kd, dmg) {
     if (e.dead || e.raised) return; const g = this.g, S = this.sty(e), boss = !!e.def.boss, luck = (id) => BN.has(id) && Math.random() < B[id].chance;
     if (w.kind === 'ranged' && BN.has('saignement') && Math.random() < B.saignement.chance) e.applyBleed(B.saignement);
-    if (luck('venin')) e.applyStatus({ type: 'poison', duration: B.venin.duration, pctPerSec: boss ? B.venin.bossPct : B.venin.pct });
+    if (luck('venin')) e.applyStatus({ type: 'poison', duration: B.venin.duration, pctPerSec: B.venin.pct, boss: B.venin.bossPct });
     if (luck('embrasement')) e.applyStatus({ type: 'burn', duration: B.embrasement.duration, dps: Math.max(B.embrasement.min, dmg * B.embrasement.pct) });
     if (BN.has('trempe') || this.tier('eau') >= 3) soak(g, e, B.trempe);
     if (BN.has('malediction')) this.curse(e, B.malediction); else if (this.tier('tenebres') >= 3) this.curse(e, TH.tenebres);
@@ -168200,9 +168239,9 @@ export class Styles {
   }
   dazzle(e, t) { const S = this.sty(e); if (!(S.blind > this.g.time)) { this.say('Ébloui', up(e.pos, 0.6), '#ffe27a'); this.g.bruits?.joue('magie/lumiere', e.pos, { v: 0.4, r: 1.15 }); } S.blind = this.g.time + t; }
   burstPoison(e, w) {
-    const C = B.catalyse, g = this.g, at = e.pos.clone(), P = { type: 'poison', duration: B.venin.duration, pctPerSec: B.venin.pct };
+    const C = B.catalyse, g = this.g, at = e.pos.clone(), P = { type: 'poison', duration: B.venin.duration, pctPerSec: B.venin.pct, boss: B.venin.bossPct };
     this.ground(ring('poison'), at, C.radius); g.quiver.puff(at, 'venin', 14, C.radius); this.say('Catalyse !', up(at, 0.8), '#9adf4a', true); g.bruits?.joue('magie/poison', at, { v: 1.4, r: 0.75 });
-    for (const o of this.near(at, C.radius, e)) o.applyStatus({ ...P, pctPerSec: o.def.boss ? B.venin.bossPct : P.pctPerSec });
+    for (const o of this.near(at, C.radius, e)) o.applyStatus(P);
     this.hurt(e, e.def.hp * (e.cuir ?? 1) * (e.def.boss ? C.bossPct : C.pct), w, 'Catalyse', { big: true });
   }
   
@@ -168342,7 +168381,7 @@ export class Styles {
     }
     return n;
   }
-  touched(src) { if (this.tier('poison') >= 3) { const C = TH.poison; src.applyStatus({ type: 'poison', duration: C.duration, pctPerSec: src.def.boss ? C.bossPct : C.pct }); this.g.quiver.puff(src.pos, 'venin', 5, 0.7, 0.7); } }
+  touched(src) { if (this.tier('poison') >= 3) { const C = TH.poison; src.applyStatus({ type: 'poison', duration: C.duration, pctPerSec: C.pct, boss: C.bossPct }); this.g.quiver.puff(src.pos, 'venin', 5, 0.7, 0.7); } }
   wasHit() {
     const p = this.p, C = TH.lumiere; if (this.tier('lumiere') < 5 || this.dawnT > 0 || !p.alive || p.hp > p.stats.maxHp * C.under) return;
     this.dawnT = C.cd; this.pop(pillar('lumiere'), p.pos, 3.2, 7, 0.7, { follow: p }); this.ground(ring('lumiere', 15), p.pos, C.radius, 0.55); this.say('Aurore !', up(p.pos, 0.9), '#ffe27a', true); this.g.bruits?.joue('magie/sacre', null, { v: 1.2, r: 0.85 }); this.g.bruits?.joue('magie/lumiere', null, { v: 0.8 });
@@ -168419,7 +168458,7 @@ export class Styles {
     
     for (const c of this.clouds) {
       c.t -= dt; if ((c.puff -= dt) <= 0) { c.puff = 0.22; g.quiver.puff(c.pos, 'venin', 3, c.r * 0.55, 1); }
-      for (const e of this.near(c.pos, c.r)) if (!e.poison) e.applyStatus({ type: 'poison', duration: TH.poison.duration, pctPerSec: e.def.boss ? TH.poison.bossPct : TH.poison.pct });
+      for (const e of this.near(c.pos, c.r)) if (!e.poison) e.applyStatus({ type: 'poison', duration: TH.poison.duration, pctPerSec: TH.poison.pct, boss: TH.poison.bossPct });
     }
     this.clouds = this.clouds.filter((c) => c.t > 0);
     this.updateOrbit(dt, now); this.updateMarks(now);
@@ -182738,8 +182777,7 @@ class Cible extends Enemy {
   die() {}
   update(dt) { 
     const C = this.combat, p = this.Z.rig.mesh.position, B = this.Z.rig.bete; this.pos.copy(p); this.kb?.set(0, 0, 0); this.alerted = true; this.state = 'idle'; this.cache(); if (!C) return; if (!B) this.pos.y = C.sol + (C.alt < 2.2 ? 0 : C.alt); else if (p.y - C.sol < 1.6) this.pos.y = C.sol; else this.pos.y -= 0.5; this.radius = C.hb; this.haut = B ? (C.hb < 0.4 ? 1.9 : 2.4) : 5.6; if (this.dead || C.fini || this.Z.on) return;
-    if (this.bleed) { const b = this.bleed, g = this.game; b.t -= dt; b.wt -= dt; b.acc += dt; if (b.acc >= 1) { b.acc -= 1; g.hitCtx = { weapon: b.weapon?.id ?? 'saignement', weaponName: b.weapon?.baseName ?? 'Saignement', method: 'hémorragie' }; g.damageEnemy(this, Math.max(1, (b.t > 0 ? Math.round(this.def.hp * b.pct * 0.2) : 0) + (b.wt > 0 ? b.wounds * (b.flat ?? 0) : 0)), null, 0, false, false, true); } if (b.t <= 0 && b.wt <= 0) this.bleed = null; }
-    if (this.poison && !this.poison.dieu) { this.poison.dieu = true; this.poison.pct *= 0.2; } this.updateStatus(dt); 
+    this.saigne(dt); this.updateStatus(dt); 
   }
 }
 
