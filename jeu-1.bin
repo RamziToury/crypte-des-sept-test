@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-6f1e';</script>
+  <script>window.VERSION_JEU = '2027-01-02-ec16';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -1281,7 +1281,7 @@ export class Ailes {
     const g = this.g, p = g.player, sp = g.input.down('Space') && this.libre; this.plane = false; if (p.grounded) { this.enVol = false; this.hauteur(); return; }
     if (g.zeroG) { if (sp) { p.vy = Math.min(p.vy + 13 * dt, 4); this.enVol = true; } if (this.enVol && (mv.x || mv.z) && p.swingT < 0) this.avance(mv.x * p.stats.moveSpeed * 0.7 * dt, mv.z * p.stats.moveSpeed * 0.7 * dt, 0); return; } 
     if (sp && p.vy < 0.6) { 
-      if (!this.enVol) { this.enVol = true; this.v.set(mv.x, 0, mv.z).multiplyScalar(p.stats.moveSpeed); } this.plane = true; const G = GRAVITY * (g.level.gravity ?? 1) * (p.hang ?? 1); p.vy = (p.vy < -VOL.chute ? vers(p.vy, -VOL.chute, 11, dt) : Math.max(p.vy, -VOL.chute)) + (p.vy < 0 ? G * dt : 0);
+      if (!this.enVol) { this.enVol = true; this.v.set(mv.x, 0, mv.z).multiplyScalar(p.allure(p.stats.moveSpeed)); } this.plane = true; const G = GRAVITY * (g.level.gravity ?? 1) * (p.hang ?? 1); p.vy = (p.vy < -VOL.chute ? vers(p.vy, -VOL.chute, 11, dt) : Math.max(p.vy, -VOL.chute)) + (p.vy < 0 ? G * dt : 0);
       if (Math.random() < dt * 9 && this.corps) { this.corps.bouts(A, B); g.effects.sparks(Math.random() < 0.5 ? A : B, 0xff5a34, 1); }
     }
   }
@@ -4995,7 +4995,8 @@ export class Anneaux extends Effet {
     return true;
   }
   elance(dt) { 
-    const E = this.elan, g = this.g, p = g.player; if (!E) return; E.t += E.lance ? 1e-6 : dt; if (E.lance) { E.vol = (E.vol ?? 0) + dt; if (p.grounded && E.vol > 0.08) { this.elan = null; return; } } const k = E.t / C.heros.dure; if (k >= 1 || !p.alive || p.held || p.fall) { this.elan = null; return; }
+    
+    const E = this.elan, g = this.g, p = g.player; if (!E) return; E.t += E.lance ? 1e-6 : dt; if (E.lance) { E.vol = (E.vol ?? 0) + dt; if ((p.grounded && E.vol > 0.08) || E.vol > 4 || (E.vol > 0.3 && g.suit?.thrust?.lengthSq() > 0) || p.evt?.vol || (E.vol > 0.3 && g.ailes?.g === g && g.ailes.enVol)) { this.elan = null; return; } } const k = E.t / C.heros.dure; if (k >= 1 || !p.alive || p.held || p.fall) { this.elan = null; return; }
     const x0 = p.pos.x, z0 = p.pos.z, lui = E.vu && !g.level.roule ? ((x0 - E.x) * E.dir.x + (z0 - E.z) * E.dir.z) / dt : g.level.roule ? x0 / dt * E.dir.x + z0 / dt * E.dir.z : 0, v = max(0, E.v * (1 - k * k) - max(0, min(lui, 20))), n = Math.ceil(v * dt / 0.25); E.vu = true; if (E.lance && !p.grounded && g.level.roule) { const w = -0.85 * (-x0 * E.dir.z + z0 * E.dir.x); if (abs(w) < 1) moveAndCollide(p, -E.dir.z * w, E.dir.x * w, g.level); } 
     for (let i = 0; i < n; i++) { const x = p.pos.x + E.dir.x * v * dt / n, z = p.pos.z + E.dir.z * v * dt / n; if (milieu(g) === 'sol' && p.grounded && !E.lance && (piege(g, x, z, p.pos.y) || vide(g, x, z, p.pos.y))) { this.elan = null; return; } moveAndCollide(p, E.dir.x * v * dt / n, E.dir.z * v * dt / n, g.level); } E.x = p.pos.x; E.z = p.pos.z; 
     if (Math.random() < dt * 50) this._B.grains.add(A1.copy(p.pos).addScaledVector(debout(g, p.pos, A2), rnd(0.2, 1.3)), A3.copy(E.dir).multiplyScalar(-2), { pal: 'anneau1', forme: 'trait', vie: 0.25, taille: 2, long: 0.12 });
@@ -32917,6 +32918,7 @@ const nb = (v) => (Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0);
 export const etat = () => { const s = readSave(KEY, {}) ?? {}; return { v: 1, hiver: nb(s.hiver), vu: nb(s.vu), lot: nb(s.lot), porte: nb(s.porte) }; };
 export const note = (m) => writeSave(KEY, { ...etat(), ...m });
 export const ouverte = (t = Date.now()) => t < FIN;       
+export const reste = (t = Date.now()) => Math.max(0, Math.ceil((FIN - t) / 86400e3)); 
 export const recu = () => etat().hiver > 0;                              
 export function recois() { if (!ouverte() || recu()) return false; note({ hiver: Date.now() }); return true; }
 
@@ -32927,15 +32929,16 @@ import { barIcon } from '../gameBar.js';
 import { bulle } from '../bulle.js';
 import { pico } from '../data/icones.js';
 import { TENUE } from '../data/tenues.js';
-import { LOT } from './etat.js';
+import { saveStatus } from '../save.js';
+import { LOT, FIN } from './etat.js';
 import { Paquet, LARG, HAUT, OUVRE, LA } from './paquet.js';
 
 export class Fenetre {
   constructor(g, fini) {
     this.g = g; this.fini = fini; ironKit(); g.bruits?.charge('friperie'); const T = TENUE.hiver, el = this.el = document.createElement('div'); el.id = 'cadeau';
-    el.innerHTML = `<section class="cd-cadre" role="dialog" aria-label="Cadeau de la première semaine"><p class="cd-tete">${pico('hiver')}<span>Cadeau de la première semaine</span>${pico('hiver')}</p><canvas class="cd-scene"></canvas>
+    el.innerHTML = `<section class="cd-cadre" role="dialog" aria-label="Cadeau de la première semaine"><p class="cd-tete">${pico('hiver')}<span>Cadeau de la première semaine</span>${pico('hiver')}</p>${FIN < Infinity ? '<p class="cd-date">Jusqu\'au 8 janvier</p>' : ''}<canvas class="cd-scene"></canvas>
       <div class="cd-bas"><h2>${T.nom}</h2><p class="cd-lot"><span ${bulle('Dans la bourse de la prochaine partie où tu entres.', 'Pièces')}><img src="${barIcon('coin')}" alt=""><b>${LOT.gold}</b></span><span ${bulle('Dans la bourse de la prochaine partie où tu entres. Ils servent à retirer les bonus d\'une arme, chez le Nain.', 'Dés du destin')}><img src="${barIcon('die')}" alt=""><b>${LOT.dice}</b></span></p>
-      <p class="cd-ou">Elle est à toi pour toujours. Pour en changer : chez Philomène, en ville.</p>
+      <p class="cd-ou">${saveStatus().cloud === 'guest' ? 'Connecte-toi à patch avant le 8 janvier pour les garder : c’est gratuit.' : 'Elle est à toi pour toujours. Pour en changer : chez Philomène, en ville.'}</p>
       <nav><button type="button" class="cd-b on" data-a="porte"><kbd>Entrée</kbd><span>La porter</span></button><button type="button" class="cd-b" data-a="tard"><kbd>Échap</kbd><span>Plus tard</span></button></nav></div></section>`;
     document.body.append(el); this.B = [...el.querySelectorAll('.cd-b')]; this.k = 0; this.P = new Paquet(el.querySelector('canvas')); this.la = false; this.taille();
     this.B.forEach((b, i) => b.addEventListener('mousemove', () => this.vise(i)));
@@ -32967,13 +32970,14 @@ export class Fenetre {
 
 
 
-import { etat, note, recois, LOT } from './etat.js';
+import { etat, note, recois, ouverte, FIN, LOT } from './etat.js';
 import { Fenetre } from './fenetre.js';
+import { Plaque } from './plaque.js';
 import { porte } from '../tenues/index.js';
 import { bac, perimee } from '../save.js';
 
 export class Cadeau {
-  constructor(g) { this.g = g; this.t = 0.35; this.calme = 0; this.F = null; try { recois(); } catch (e) { g.oops?.(e); } this.lis(); }
+  constructor(g) { this.g = g; this.t = 0.35; this.calme = 0; this.F = null; try { recois(); } catch (e) { g.oops?.(e); } this.lis(); if (ouverte() && FIN < Infinity) this.plaque = new Plaque(g, () => { if (!this.F && this.libre()) this.montre(); }); }
   lis() { const E = this.E = etat(); this.reste = E.hiver > 0 && (!E.vu || !E.lot || E.porte === 1); } 
   note(m) { note(m); this.lis(); }
 
@@ -32981,6 +32985,7 @@ export class Cadeau {
   entre() { if (this.F) { this.F.ferme(); this.F = null; } if (this.E.porte === 1 && !bac() && !perimee() && porte('hiver')) this.note({ porte: 2 }); }
 
   update(dt) {
+    if (this.plaque && this.g.state === 'start' && !this.plaque.update(dt)) this.plaque = null;
     if (!this.reste || this.F) return; const g = this.g, E = this.E;
     if (g.state === 'start') { if (!E.vu && this.libre()) { if ((this.t -= dt) <= 0) this.montre(); } return; }
     if (E.vu && !E.lot && !bac() && !perimee()) { this.calme = g.succes?.plaque.calme() && !g.eveil ? this.calme + dt : 0; if (this.calme > 1.2) this.donne(); }
@@ -33083,6 +33088,35 @@ export class Paquet {
   heros(u) { const A = this.A; if (!A) return; const t = Math.max(0, u - 0.3) % 5.8, a = t > 3.2 ? 'run' : 'idle', im = A[a][L(t * (a === 'run' ? 12 : 6)) % 4]; if (!im) return; this.r('#153a36', CX - 6, SOL - 2, 12, 2); this.r('#153a36', CX - 4, SOL, 8, 1); this.x.drawImage(im, CX - 8, SOL - 28); }
   rayons(v) { const x = this.x; for (let k = 0; k < 9; k++) { const a = -PI * (0.06 + 0.11 * k), d0 = 8 + v * 20, d1 = d0 + 16 * (1 - v * 0.6); x.fillStyle = k % 2 ? '#ffd36b' : '#fff0b8'; for (let d = d0; d < d1; d++) { const w = v > 0.75 ? 1 : Math.max(1, Math.round(3 - (d - d0) / 6)); x.fillRect(L(CX + Math.cos(a) * d - w / 2), L(SOL - 16 + Math.sin(a) * d - w / 2), w, w); } } } 
   gerbe(u, n, dur, C, y, k) { const v = u / dur; if (v >= 1) return; for (let i = 0; i < n; i++) { const a = -PI * (0.08 + 0.84 * noise(i, 7)), s = (14 + noise(i, 8) * 26) * k, q = v > 0.7 ? 1 : 1 + (i % 2); this.r(C[i % C.length], Math.round(CX + Math.cos(a) * s * v * 1.5), Math.round(y + Math.sin(a) * s * v + 34 * k * v * v), q, q); } }
+}
+
+
+
+import { ironKit } from '../ironKit.js';
+import { barIcon } from '../gameBar.js';
+import { pico } from '../data/icones.js';
+import { imageTenue } from '../tenues/heros.js';
+import { saveStatus } from '../save.js';
+import { LOT, ouverte, reste } from './etat.js';
+
+const L = 30, H = 34, NEIGE = Array.from({ length: 16 }, (_, i) => [(i * 7.3) % L, (i * 11.7) % H, 3 + (i * 5) % 4, i % 3]);
+
+export class Plaque {
+  constructor(g, voir) {
+    this.g = g; ironKit(); this.t = 0; this.vu = ''; const el = this.el = document.createElement('button'); el.type = 'button'; el.tabIndex = -1; el.className = 'cd-plaque';
+    el.innerHTML = `<canvas width="${L}" height="${H}"></canvas><span class="cd-p"><b>${pico('hiver')}<span>Cadeau jusqu'au 8 janvier</span></b><i class="cd-pm"></i><span class="cd-pl"><em>Tenue d'hiver</em><em><img src="${barIcon('coin')}" alt="">${LOT.gold}</em><em><img src="${barIcon('die')}" alt="">${LOT.dice}</em></span></span>`;
+    el.addEventListener('click', () => { g.bruits?.joue('interface/clic', null, { echo: 0 }); if (this.invite) g.inscris.montre('cadeau'); else voir(); });
+    document.getElementById('start').append(el); this.x = el.querySelector('canvas').getContext('2d'); this.mot = el.querySelector('.cd-pm');
+    this.F = [0, 1, 2, 3].map((f) => { const i = new Image(); i.src = imageTenue('hiver', 'idle', f, 0); return i; });
+  }
+  get invite() { return saveStatus().cloud === 'guest'; }
+  update(dt) { 
+    this.t += dt; if (!ouverte()) { this.el.remove(); return false; }
+    const n = reste(), m = `${this.invite} ${n}`; if (m !== this.vu) { this.vu = m; this.mot.textContent = this.invite ? 'Connecte-toi pour le garder' : n > 1 ? `Il est à toi. Encore ${n} jours` : 'Il est à toi. Dernier jour'; this.el.classList.toggle('appel', this.invite); }
+    const x = this.x, i = this.F[Math.floor(this.t * 6) % 4]; x.fillStyle = '#141c34'; x.fillRect(0, 0, L, H); x.fillStyle = '#1e2c4c'; x.fillRect(0, 19, L, H - 19); x.fillStyle = '#c8dcf0'; x.fillRect(0, H - 4, L, 4); x.fillStyle = '#eef6ff'; for (let k = 0; k < L; k += 5) x.fillRect(k, H - 5, 3, 1);
+    if (i.complete && i.naturalWidth) x.drawImage(i, Math.round((L - i.naturalWidth) / 2), H - 2 - i.naturalHeight);
+    for (const [a, b, v, c] of NEIGE) { x.fillStyle = c ? '#eef6ff' : '#9ab8dc'; x.fillRect(Math.floor((a + Math.sin(this.t * 0.9 + a) * 1.6 + L) % L), Math.floor((b + this.t * v) % H), 1, 1); } return true;
+  }
 }
 
 
@@ -89949,10 +89983,13 @@ import { scene, VILLE } from './coop/salon.js';
 import { portee, teinte } from './tenues/index.js';
 import { ironKit } from './ironKit.js';
 import { pico } from './data/icones.js';
+import { barIcon } from './gameBar.js';
+import { LOT, ouverte } from './cadeau/etat.js';
 
 const MOTS = {
   suite: ['Garde ta progression', 'Connecte-toi à patch pour ne pas perdre ta progression et continuer l’aventure : c’est gratuit.'],
   ville: ['La ville t’attend', 'Connecte-toi à patch pour y entrer et ne pas perdre ta progression : c’est gratuit.'],
+  cadeau: ['Garde ton cadeau', 'Connecte-toi à patch pour garder ton cadeau et ta progression : c’est gratuit.'],
   ami: ['Ton ami est plus loin', 'Pour le rejoindre, connecte-toi à patch : c’est gratuit.'],
 };
 const GAGNE = [['coffre', 'Ta partie partout'], ['trophee', 'Tes succès'], ['amis', 'Toute l’aventure à plusieurs']];
@@ -89973,7 +90010,7 @@ export class Inscris {
 
   montre(quoi) {
     if (this.el) return; ironKit(); const g = this.g, [titre, mot] = MOTS[quoi], el = this.el = document.createElement('div'); this.quoi = quoi; el.id = 'inscris'; el.className = 'mm-confirm';
-    el.innerHTML = `<div class="mm-ccard"><canvas></canvas><h3>${titre}</h3><p>${mot}</p><ul>${GAGNE.map(([i, t]) => `<li>${pico(i)}<span>${t}</span></li>`).join('')}</ul>
+    el.innerHTML = `<div class="mm-ccard"><canvas></canvas><h3>${titre}</h3><p>${mot}</p>${ouverte() ? `<p class="mm-noel">${pico('hiver')}<span>Avant le 8 janvier</span><em>Tenue d'hiver</em><em><img src="${barIcon('coin')}" alt="">${LOT.gold}</em><em><img src="${barIcon('die')}" alt="">${LOT.dice}</em></p>` : ''}<ul>${GAGNE.map(([i, t]) => `<li>${pico(i)}<span>${t}</span></li>`).join('')}</ul>
       <div class="mm-crow"><button type="button" tabindex="-1" class="mm-no">${quoi === 'suite' && g.state !== 'start' ? 'Menu principal' : 'Retour'} <kbd>Échap</kbd></button><button type="button" tabindex="-1" class="mm-yes sel"><span>Se connecter à Patch</span></button></div></div>`;
     document.body.append(el); scene(el.querySelector('canvas'), quoi === 'suite' ? 0 : VILLE, [{ x: 96, tenue: portee(), teinte: teinte() }]); g.input.releaseAll?.(); g.bruits?.joue('interface/page', null, { echo: 0 });
     const B = this.B = [...el.querySelectorAll('button')]; B[0].addEventListener('click', () => this.recule()); B[1].addEventListener('click', () => this.connecte());
@@ -94732,14 +94769,22 @@ export default {
   
   "Passage secret": "Secret passage",
   
+  "Jusqu'au 8 janvier": "Until January 8",
   "Dans la bourse de la prochaine partie où tu entres.": "Goes into the purse of the next game you enter.",
   "Pièces": "Coins",
   "Dans la bourse de la prochaine partie où tu entres. Ils servent à retirer les bonus d'une arme, chez le Nain.": "Goes into the purse of the next game you enter. Used to reroll a weapon's bonuses at the Dwarf's.",
   "Dés du destin": "Dice of fate",
-  "Cadeau de la première semaine": "First week gift",
+  "Connecte-toi à patch avant le 8 janvier pour les garder : c’est gratuit.": "Sign in to patch before January 8 to keep them: it's free.",
   "Elle est à toi pour toujours. Pour en changer : chez Philomène, en ville.": "It's yours forever. To change outfits: Philomène's, in town.",
+  "Cadeau de la première semaine": "First week gift",
   "La porter": "Wear it",
   "Plus tard": "Later",
+  
+  "Cadeau jusqu'au 8 janvier": "Gift until January 8",
+  "Tenue d'hiver": "Winter outfit",
+  "Connecte-toi pour le garder": "Sign in to keep it",
+  "Il est à toi. Encore {0} jours": "It's yours. {0} {0#day|days} left",
+  "Il est à toi. Dernier jour": "It's yours. Last day",
   
   "Secousse": "Tremor",
   "Chute": "Fall",
@@ -101068,11 +101113,14 @@ export default {
   "Connecte-toi à patch pour ne pas perdre ta progression et continuer l’aventure : c’est gratuit.": "Sign in to patch so you don't lose your progress, and carry on with the adventure. It's free.",
   "La ville t’attend": "The town awaits",
   "Connecte-toi à patch pour y entrer et ne pas perdre ta progression : c’est gratuit.": "Sign in to patch to enter it, and so you don't lose your progress. It's free.",
+  "Garde ton cadeau": "Keep your gift",
+  "Connecte-toi à patch pour garder ton cadeau et ta progression : c’est gratuit.": "Sign in to patch to keep your gift and your progress: it's free.",
   "Ton ami est plus loin": "Your friend is further in",
   "Pour le rejoindre, connecte-toi à patch : c’est gratuit.": "To join them, sign in to patch: it's free.",
   "Ta partie partout": "Your save, everywhere",
   "Tes succès": "Your achievements",
   "Toute l’aventure à plusieurs": "The whole adventure, together",
+  "Avant le 8 janvier": "Before January 8",
   "Menu principal": "Main menu",
   "Connexion…": "Signing in…",
   
@@ -145604,6 +145652,7 @@ export class PlanetLevel {
     const P = this.P = PLANETS[this.k], R = this.R = P.R;
     this.C = new THREE.Vector3(0, -R, 0);
     this.gravity = P.g; 
+    this.allureMax = this.k < 6 ? 7.6 : 0; 
     this.theme = { planet: true, ambient: 1, sky: 0x000000 };
     
     this.marks = { lavafall: [], torch: [], pool: [], column: [], fountain: [], banner: [], gate: [], hedge: [], parterre: [] };
@@ -145691,6 +145740,8 @@ export class PlanetLevel {
     const c = g.coop?.repere?.centre; if (dt) this.freine(g, dt, c);
     const p = c ?? g.player.pos, v = TMPV.copy(p).sub(this.C), T = this.roule ??= new Roule(this, g); 
     if (v.x * v.x + v.z * v.z > 1e-10) {
+      const E = g.player.effort, ex = g.player.pos.x, ez = g.player.pos.z; 
+      if (E && !c) { E.x -= ex; E.z -= ez; E.px -= ex; E.pz -= ez; for (const q of E.trace ?? []) { q[0] -= ex; q[1] -= ez; } }
       const q = TMPQ.setFromUnitVectors(v.normalize(), UP);
       this.Q.premultiply(q).normalize(); this.Qi.copy(this.Q).invert();
       const rot = (P) => T.point(P); T.debut(q); 
@@ -147704,6 +147755,9 @@ export class Player {
   bagFill() { return this.bagUsed() / this.bagMax(); }
   bagMax() { return BAG_SIZE + (this.game.sac?.plus() ?? 0); } 
 
+  
+  
+  allure(v = this.stats.moveSpeed * this.moveMult()) { const L = this.game.level, M = L.allureMax; return M && !L.space && !L.land ? Math.min(v, M) : v; }
   moveMult() { return (this.entrave ?? 1) * (this.maree ?? 1) * this.game.maitrise.moveMult() * (this.game.gear?.moveMult() ?? 1) * (this.frenzied ? BONUSES.frenesie.moveMult : 1) * (this.buffs.ameVeloce > 0 ? BONUSES.ameVeloce.moveMult : 1) * (this.buffs.timeHaste > 0 ? this.hasteCfg.moveMult : 1) * (this.inWater ? 0.7 : 1) * (this.quickStuck > 0 ? 0.08 : this.inQuicksand ? 0.55 : 1) * (this.whirlStuck > 0 ? 0 : 1) * (this.game.time < (this.scaredT ?? 0) ? 0.6 : 1) * (this.wadeSlow ?? 1) * (this.game.underwater && !this.grounded ? 0.85 : 1); } 
 
   heal(n) {
@@ -148261,7 +148315,7 @@ export class Player {
       const firing = bow?.auto && input.mouse.right && (bow.mag ?? 0) > 0 && this.reloadT < 0;
       const crouchMult = this.pasAccroupi = this.crouching ? SKILL_FX.accroupiVitesse(g.skills.level('discretion')) : 1; 
       const mult = crouchMult * (this.degaine ? DEGAINE.lent : 1) * (firing ? bow.moveSlow : this.scoping ? (this.equipment.ranged?.scope?.moveSlow ?? 0.5) : this.guarding ? (duo.parade(this)?.moveSlow ?? 0.5) : this.plunge ? 0.35 : this.swingT >= 0 ? (this.swingStep?.moveSlow ?? 0.45) : drawing ? (g.styles.freeDraw(bow) ? 1 : bow?.moveSlow ?? 1) : this.sprinting ? SPRINT_MULT : 1);
-      const sp = this.alpha || this.timeDash || this.chain || this.lapRun || this.tsunami ? 0 : this.stats.moveSpeed * mult * this.moveMult() * (input.force ?? 1) * (g.passages?.slow(this) ?? 1) * (g.lave?.frein ?? 1) * (this.mirrorT > 0 ? this.mirrorCfg.moveSlow : 1); 
+      const sp = this.alpha || this.timeDash || this.chain || this.lapRun || this.tsunami ? 0 : this.allure() * mult * (input.force ?? 1) * (g.passages?.slow(this) ?? 1) * (g.lave?.frein ?? 1) * (this.mirrorT > 0 ? this.mirrorCfg.moveSlow : 1); 
       if (g.suit?.inSpace(this)) g.suit.spaceMove(dt, sp ? mv : { x: 0, z: 0 }, this); 
       else if (NU) NU.glisse(dt, mv, sp); 
       else if (g.zeroG) { 
@@ -168667,7 +168721,7 @@ export class Suit {
       p.vy = Math.min(p.vy + (weight + JET.climb * F * (room * 2 - 1)) * dt, Math.max(p.vy, g.zeroG ? 4 : JET.vmax * F)); p.grounded = false; this.thrust.y = 1;
     }
     if (!p.grounded && (mv.x || mv.z) && p.swingT < 0 && this.burn(JET.side * dt)) {
-      const s = p.stats.moveSpeed * 0.7 * effet('poussee') * dt; moveAndCollide(p, mv.x * s, mv.z * s, L); this.thrust.x = mv.x; this.thrust.z = mv.z;
+      const s = p.allure(p.stats.moveSpeed) * 0.7 * effet('poussee') * dt; moveAndCollide(p, mv.x * s, mv.z * s, L); this.thrust.x = mv.x; this.thrust.z = mv.z;
     }
   }
 
@@ -190190,6 +190244,16 @@ body.bil-jeu :is(#hud, #gamebar, #spellbar, #spellbar2, #prompt, #message, #loot
 #cadeau kbd { padding: 2px 7px 0; font: 16px/1.25 'KenMini', monospace; text-shadow: none; color: #1a1420; background: #e8d9b0; border-bottom: 3px solid #8a7a50; }
 @media (max-height: 800px) { .cd-cadre { gap: 9px; padding: 0 12px 4px; } .cd-bas { gap: 7px; } .cd-tete { font-size: 20px; --sty: 22px; } #cadeau h2 { font-size: 32px; } .cd-lot span { padding: 3px 12px 3px 8px; } .cd-lot img { width: 24px; height: 24px; } .cd-lot b { font-size: 22px; } .cd-ou { font-size: 16px; } .cd-b { min-height: 42px; min-width: 190px; font-size: 22px; } }
 @media (max-height: 560px) { .cd-ou { display: none; } .cd-bas { gap: 5px; } #cadeau h2 { font-size: 26px; } }
+.cd-date { margin: -6px 0 0; font: 22px/1 'KenHigh', monospace; color: #ffd36b; text-shadow: 0 2px 0 #08070b; } @media (max-height: 800px) { .cd-date { margin: -2px 0 0; font-size: 18px; } }
+ 
+.cd-plaque { position: absolute; z-index: 2; right: 24px; bottom: 20px; display: flex; align-items: center; gap: 16px; padding: 10px 18px 10px 10px; cursor: pointer; outline: none; text-align: left; color: #ecdcb8; background: #120d16; border: 0; box-shadow: inset 0 0 0 3px #c08a34, 0 0 0 3px #08070b; font: 20px/1.1 'KenMini', monospace; -webkit-font-smoothing: none; animation: cd-luit 2.4s steps(6) infinite alternate; }
+@keyframes cd-luit { from { filter: drop-shadow(0 0 6px #ffc24a30); } to { filter: drop-shadow(0 0 18px #ffc24a90); } }
+#start.page .cd-plaque { display: none; } .cd-plaque:hover { animation: none; filter: brightness(1.18) drop-shadow(0 0 20px #ffc24aa0); }
+.cd-plaque canvas { flex: none; width: 90px; height: 102px; image-rendering: pixelated; box-shadow: 0 0 0 2px #c08a34, 0 0 0 4px #08070b; } .cd-plaque img { width: 22px; height: 22px; image-rendering: pixelated; }
+.cd-p { display: flex; flex-direction: column; gap: 8px; } .cd-p > b { --sty: 26px; display: flex; align-items: center; gap: 10px; font: 24px/1 'KenMini', monospace; color: #ffd36b; text-shadow: 2px 2px 0 #2a1206; } .cd-p .sty { margin: 0; flex: none; } .cd-pm { font-style: normal; color: #e4d3ac; } .cd-plaque.appel .cd-pm { color: #9fe0ff; }
+.cd-pl { display: flex; gap: 8px; } :is(.cd-pl, .mm-noel) em { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; font-style: normal; color: #ffd66a; background: #0b090d; box-shadow: inset 0 0 0 2px #4a4258; }
+#inscris .mm-noel { --sty: 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; margin: -4px 0 18px; padding: 8px 10px; font: 18px/1.1 'KenMini', monospace; color: #ffd36b; background: #1a1420; box-shadow: inset 0 0 0 2px #c08a34; } .mm-noel .sty { margin: 0; flex: none; } .mm-noel img { width: 22px; height: 22px; image-rendering: pixelated; }
+@media (max-height: 860px), (max-width: 1400px) { .cd-plaque { right: 14px; bottom: 10px; gap: 12px; padding: 6px 12px 6px 6px; font-size: 16px; } .cd-plaque canvas { width: 60px; height: 68px; } .cd-p { gap: 6px; } .cd-p > b { font-size: 18px; --sty: 18px; } .cd-plaque em { padding: 2px 8px; } .cd-plaque img { width: 18px; height: 18px; } } @media (max-width: 760px) { .cd-plaque { display: none; } }
  
 .range { display: grid !important; align-items: stretch !important; justify-items: stretch !important; align-content: start !important; justify-content: start !important; box-sizing: border-box; overflow: hidden auto !important; scrollbar-width: thin; scrollbar-color: #8a5f22 #0b0906; }
 .range.mesure > * { display: none !important; }
@@ -192660,7 +192724,7 @@ body.tuto #prompt { bottom: calc(var(--s) * 52 + var(--tuto-h, 82px) + 30px); }
 @keyframes vo-vacille { 0% { opacity: 0; } 50% { opacity: 1; } }
 @media (max-width: 900px) { #voile b { font-size: 40px; } #voile small { font-size: 16px; } #voile .vo-cierges { gap: 9px; } #voile .vo-cierges i { width: 15px; height: 30px; } }
  
-html.muet body > :not(#voile, #start), html.muet #start :is(.mm-sub, .mm-list, .mm-hint, .mm-page) { visibility: hidden !important; }
+html.muet body > :not(#voile, #start), html.muet #start :is(.mm-sub, .mm-list, .mm-hint, .mm-page, .cd-plaque) { visibility: hidden !important; }
 /**
  * @license
  * Copyright 2010-2024 Three.js Authors
