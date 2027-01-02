@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-01-f260';</script>
+  <script>window.VERSION_JEU = '2027-01-02-9097';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -84623,7 +84623,7 @@ export class Guerre {
     this.g = g; const t = performance.now(), D = this.D = g.levelDef.guerre; this.breche = false; this.calmeT = 0; this.postes = D.postes; this.lieu = new Lieu(g); this.sol = this.lieu.sol; this.G = this.lieu.G; this.nav = new Nav(g.level, this.sol, D.echelles);
     g.chests.forEach((ch, k) => habille(ch, this.lieu.M, k % 3 === 1 ? 'cantine' : 'caisse', this.G, (k % 2 ? -1 : 1) * 0.12)); this.ciel = new Ciel(g, this.lieu); this.S = new Soldats(g); this.d = null;
     
-    const sol = (x, z) => { const y = g.level.groundAt(x, z); return (Number.isFinite(y) ? y : 0) + 0.85; }, [rx, rz] = D.retour; this.trous = { depart: petitTrou(g, 67.5, sol(67.5, 104.2), 104.5, 0.2, 'depart'), fond: petitTrou(g, rx, sol(rx, rz), rz - 0.6, 0.2, 'fond') }; this.trous.fond.ferme(); this.trous.fond.N.k = 0;
+    const sol = (x, z) => { const y = g.level.groundAt(x, z); return (Number.isFinite(y) ? y : 0) + 0.06; }, [rx, rz] = D.retour; this.trous = { depart: petitTrou(g, 67.5, sol(67.5, 104.2), 104.3, 0.165, 'depart'), fond: petitTrou(g, rx, sol(rx, rz), rz - 0.6, 0.2, 'fond') }; this.trous.fond.ferme(); this.trous.fond.N.k = 0;
     this.ens = g.coop ? new Ensemble(this) : null; 
     this.essai = Math.max(0, Math.min(NOMS_GUERRE.length, +g.run.guerreTest || 0)); this.msLieu = performance.now() - t; g.bruits?.charge?.('guerre'); g.bruits?.charge?.('trou');
   }
@@ -117895,7 +117895,7 @@ class Game {
     }
     this.updateAim();
 
-    this.level.recenter?.(this); 
+    this.level.recenter?.(this, dt); 
     p.update(dt);
     this.updateGhosts(dt);
     this.updateArenaWaves(dt);
@@ -118224,7 +118224,8 @@ class Game {
       const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
       const min = a.radius + b.radius, d2 = dx * dx + dz * dz;
       if (d2 >= min * min || Math.abs(a.pos.y - b.pos.y) > 1) return;
-      const d = Math.sqrt(d2) || 0.01, o = (min - d), nx = dx / d, nz = dz / d;
+      const d = Math.sqrt(d2) || 0.01, o = (min - d), nx = dx / d, nz = dz / d, fa = a.socle && a.ritual, fb = b.socle && b.ritual;
+      if (fa || fb) { if (!(fa && fb)) moveAndCollide(fa ? b : a, nx * o * (fa ? 1 : -1), nz * o * (fa ? 1 : -1), this.level); return; } 
       if (share && !a.nail) moveAndCollide(a, -nx * o / 2, -nz * o / 2, this.level); 
       if (!b.nail) moveAndCollide(b, nx * o * (share ? 0.5 : 1), nz * o * (share ? 0.5 : 1), this.level);
     };
@@ -145476,9 +145477,11 @@ export class PlanetLevel {
   rocksNear() { return this.near.filter((o) => !o.soft); } 
 
   
-  recenter(g) {
+  
+  recenter(g, dt = 0) {
     if (this.space) return; 
-    const c = g.coop?.repere?.centre, p = c ?? g.player.pos, v = TMPV.copy(p).sub(this.C), T = this.roule ??= new Roule(this, g); 
+    const c = g.coop?.repere?.centre; if (dt) this.freine(g, dt, c);
+    const p = c ?? g.player.pos, v = TMPV.copy(p).sub(this.C), T = this.roule ??= new Roule(this, g); 
     if (v.x * v.x + v.z * v.z > 1e-10) {
       const q = TMPQ.setFromUnitVectors(v.normalize(), UP);
       this.Q.premultiply(q).normalize(); this.Qi.copy(this.Q).invert();
@@ -145488,8 +145491,24 @@ export class PlanetLevel {
       for (const list of [g.enemies, g.pickups, g.chests, g.npcs, g.enemyShots, g.craters, g.holes, g.detecteur?.caches, g.mine?.filons]) for (const e of list ?? []) this.carry(e, q, rot, T);
       T.armes(g); if (g.coop) { g.coop.repere?.tourne(T); if (g.camTarget.distanceTo(p) > 25) g.camTarget.copy(p); }
     }
-    this.refreshNear();
+    this.refreshNear(); if (dt) this.degage(g, dt);
     this.updateActors(g);
+  }
+  
+  freine(g, dt, c) {
+    this.allant = Math.min(24, (this.allant ?? 24) + 45 * dt); if (c || this.ami) { this.ami = c; return; } 
+    const P = g.player.pos, d = Math.hypot(P.x, P.z); if (!(d < 1e6)) { P.set(0, Number.isFinite(P.y) ? P.y : this.groundAt(0, 0) || 0, 0); return; }
+    if (d > this.allant) { const k = this.allant / d; P.x *= k; P.z *= k; this.allant = 0; } else this.allant -= d;
+  }
+  
+  
+  degage(g, dt) {
+    const p = g.player, P = p.pos; if (!p.alive || p.held || p.fall || p.whirlStuck > 0 || this.land || g.planet?.launch || g.cine || Number.isFinite(this.footprintGround(P.x, P.z, p.radius))) { this.coinT = 0; return; }
+    if ((this.coinT = (this.coinT ?? 0) + dt) < 0.12) return;
+    for (let r = 0.25; r < 14; r += 0.25) for (let k = 0, n = Math.ceil(8 + r * 4); k < n; k++) {
+      const a = k / n * Math.PI * 2, x = Math.sin(a) * r, z = Math.cos(a) * r; if (!Number.isFinite(this.footprintGround(P.x + x, P.z + z, p.radius))) continue;
+      const s = Math.min(1, 11 * dt / r); P.x += x * s; P.z += z * s; p.grounded = false; if (p.vy < 0) p.vy = 0; return;
+    }
   }
   
   
@@ -155108,7 +155127,7 @@ export class Rite {
       const a = k / 6 * Math.PI * 2 + Math.PI / 6, r = cfg.radius * TILE;
       const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, y = L.groundAt(x, z);
       const e = new Enemy(g, new THREE.Vector3(x, Number.isFinite(y) ? y : 0, z), g.scaledDef(ENEMIES.necro_rite));
-      e.ritual = { update: (dt, en) => this.chant(dt, en) }; e.facing = Math.atan2(cx - x, cz - z); e.riteK = k; e.fed = false;
+      e.ritual = { update: (dt, en) => this.chant(dt, en) }; e.facing = Math.atan2(cx - x, cz - z); e.riteK = k; e.fed = false; e.socle = e.pos.clone(); 
       g.enemies.push(e); this.necros.push(e);
       
       const dir = new THREE.Vector3(cx - x, 0, cz - z), len = dir.length();
@@ -155131,7 +155150,7 @@ export class Rite {
 
   
   chant(dt, e) {
-    const g = this.g, s = e.sprite;
+    const g = this.g, s = e.sprite; e.pos.copy(e.socle); e.kb?.set(0, 0, 0); e.vy = 0; e.lift = null;
     s.play('idle'); s.speed = e.fed ? 1.8 : 1;
     s.flip = Math.sin(e.facing) < 0;
     s.tint(e.fed ? 0xd84a8a : 0x9a5aff, 0.7 + Math.sin(g.time * 4 + e.riteK) * 0.35);
@@ -156008,7 +156027,7 @@ const HAUTEURS = ['gy', 'ground', 'y0', 'cy', 'base', 'restY'];
 const SOLS = ['uA', 'uB', 'uM', 'uRip']; 
 const LISTES = ['spells', 'projectiles', 'waves', 'stuckArrows', 'specters', 'lightSwords', 'sandPiles', 'trees', 'natureTrees']; 
 const MODULES = ['moves', 'quiver', 'range', 'gear', 'styles', 'arcs'];
-const HEROS = ['dashFrom', 'dive', 'timeDash', 'chain', 'alpha', 'caster', 'caster2', 'waterWave', 'tsunami', 'burrow', 'lapRun', 'vortex', 'thrown', 'soleil', 'quakeLast', 'manaAt', 'zv', 'goldArmor', 'bulwark', 'heldFx', 'heldFx2', 'climb', 'stormChain', 'pin'];
+const HEROS = ['dashFrom', 'dive', 'timeDash', 'chain', 'alpha', 'caster', 'caster2', 'waterWave', 'tsunami', 'burrow', 'lapRun', 'vortex', 'thrown', 'soleil', 'quakeLast', 'manaAt', 'zv', 'goldArmor', 'bulwark', 'heldFx', 'heldFx2', 'climb', 'stormChain', 'pin', 'envol'];
 const TMP = new THREE.Vector3();
 
 export class Roule {
@@ -156045,6 +156064,9 @@ export class Roule {
     for (const k of LISTES) if (g[k]) this.objet(g[k], k);
     for (const k of MODULES) if (g[k]) this.objet(g[k], k, 4);
     for (const k of HEROS) if (p[k]) this.objet(p[k], k);
+    
+    
+    if (p.held && p.held !== g) this.objet(p.held, 'tient', 2); if (g.bottes?.vol) this.objet(g.bottes.vol, 'vol', 2); if (g.bottes?.sur) this.point(g.bottes.sur);
     for (const it of g.effects.items) if (it.v) this.objet(it.v, 'v');
     for (const f of g.effects.floaters) this.point(f.pos);
     for (const parent of [g.scene, this.L.group]) for (const o of parent.children) if (!this.sol.has(o)) this.dessin(o);
@@ -175745,6 +175767,8 @@ export class Passage {
 
 
 
+
+
 import * as THREE from 'three';
 
 const V3 = THREE.Vector3, { PI, tanh, sqrt, max, min, floor, random } = Math, TAU = PI * 2;
@@ -175753,7 +175777,8 @@ const Q = sqrt(BORD / GORGE - 1), RING = 38, MER = 72, TRAIT = 29;
 export const rayon = (u) => GORGE * (1 + (Q * u) ** 2), hauteur = (u) => HAUT * tanh(RAIDE * Q * u);
 
 const COMMUN = `precision highp float; precision highp int;
-  uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform float uT, uK, uS, uG; uniform vec2 uRes;
+  uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform float uT, uK, uS, uG; uniform vec2 uRes; uniform vec4 uSol; uniform vec3 uOeil; // uSol : le milieu de la bouche, son rayon (0 : pas de sol)
+  vec4 creuse(vec4 w, out float dehors) { vec4 p = projectionMatrix * viewMatrix * w; dehors = 0.0; if (uSol.w <= 0.0) return p; vec3 q = w.xyz; if (q.y < uSol.y) q = mix(uOeil, q, (uOeil.y - uSol.y) / (uOeil.y - q.y)); dehors = step(uSol.w, length(q.xz - uSol.xz)); vec4 z = projectionMatrix * (viewMatrix * vec4(q, 1.0) + vec4(0.0, 0.0, 0.45, 0.0)); p.z = z.z / z.w * p.w; return p; }
   const float A = ${GORGE.toFixed(3)}, H = ${HAUT.toFixed(3)}, Q = ${Q.toFixed(4)}, R = ${RAIDE.toFixed(3)};
   float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
   vec3 nappe(float u, float a, float s) { float r = A * (1.0 + Q * Q * u * u) * mix(0.15, 1.0, uK), h = H * tanh(R * Q * u) * uK; return vec3(cos(a) * r, s * h, sin(a) * r); }`;
@@ -175783,7 +175808,7 @@ const POINTS = {
         float f = fract(seed + uT * (0.006 + 0.012 * h1(seed * 91.0))), r = mix(16.0, 0.8, pow(f, 1.5)); a += uT * 0.03 + 2.6 / (r + 0.8); P = vec3(cos(a) * r, s * (0.25 + 0.75 * r / 16.0), sin(a) * r) * uK;
         float t = 0.5 + 0.5 * sin(uT * (0.8 + 2.0 * h1(seed * 13.0)) + seed * 60.0); I = (0.35 + 0.65 * t) * smoothstep(0.0, 0.08, f); gros = u > 0.93 ? 3.0 : u > 0.66 ? 2.0 : 1.0; c = mix(ciel, blanc, h1(seed * 7.0)); if (h1(seed * 31.0) > 0.86) c = vec3(0.86, 0.66, 1.0); vA = I * 1.1;
       }
-      c += uS * vec3(0.5, 0.5, 0.55) * vA; vec4 p = projectionMatrix * viewMatrix * modelMatrix * vec4(P, 1.0); vec2 e = (p.xy / p.w * 0.5 + 0.5) * uRes; e = (floor(e / uG) + 0.5 * mod(gros, 2.0)) * uG; p.xy = (e / uRes * 2.0 - 1.0) * p.w;
+      c += uS * vec3(0.5, 0.5, 0.55) * vA; float dehors; vec4 p = creuse(modelMatrix * vec4(P, 1.0), dehors); if (dehors > 0.5) vA = 0.0; vec2 e = (p.xy / p.w * 0.5 + 0.5) * uRes; e = (floor(e / uG) + 0.5 * mod(gros, 2.0)) * uG; p.xy = (e / uRes * 2.0 - 1.0) * p.w;
       gl_Position = p; gl_PointSize = uG * gros; vC = min(c, vec3(1.0));
     }`,
   fragmentShader: `precision highp float; uniform float uG; in vec3 vC; in float vA; out vec4 o; ${TRAME}
@@ -175791,11 +175816,11 @@ const POINTS = {
 };
 
 const VOILE = {
-  vertexShader: `${COMMUN} in vec3 position; out float vU; out float vA; out float vS; void main() { vU = position.x; vA = position.y; vS = position.z; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(nappe(position.x, position.y, position.z), 1.0); }`,
-  fragmentShader: `precision highp float; uniform float uT, uG, uS, uK; in float vU; in float vA; in float vS; out vec4 o; ${TRAME}
+  vertexShader: `${COMMUN} in vec3 position; out float vU; out float vA; out float vS; out float vX; void main() { vU = position.x; vA = position.y; vS = position.z; gl_Position = creuse(modelMatrix * vec4(nappe(position.x, position.y, position.z), 1.0), vX); }`,
+  fragmentShader: `precision highp float; uniform float uT, uG, uS, uK; in float vU; in float vA; in float vS; in float vX; out vec4 o; ${TRAME}
     float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p, float w) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); i.x = mod(i.x, w); float j = mod(i.x + 1.0, w); return mix(mix(h(i), h(vec2(j, i.y)), f.x), mix(h(i + vec2(0, 1)), h(vec2(j, i.y + 1.0)), f.x), f.y); }
     void main() {
-      float r = 1.0 + ${(Q * Q).toFixed(3)} * vU * vU, a = vA / ${TAU.toFixed(5)}; float b = bayer(gl_FragCoord.xy / uG);
+      if (vX > 0.5) discard; float r = 1.0 + ${(Q * Q).toFixed(3)} * vU * vU, a = vA / ${TAU.toFixed(5)}; float b = bayer(gl_FragCoord.xy / uG);
       float v = (0.17 + 0.2 * uS) * exp(-(r - 1.0) * 0.5) + 0.13 * exp(-(r - 1.0) * 0.16) * (0.35 + 1.1 * n(vec2(a * 12.0 + 40.0, vU * 7.0 + uT * 0.22), 12.0)); v *= 1.0 - smoothstep(0.55, 1.0, vU); v *= 1.0 + 0.9 * uS;
       float q = floor(v * 9.0 + b) / 9.0; if (q <= 0.0) discard; vec3 c = mix(vec3(0.10, 0.16, 0.62), vec3(0.42, 0.62, 1.0), smoothstep(0.05, 0.35, q)); c = mix(c, vec3(0.86, 0.84, 1.0), smoothstep(0.35, 0.8, q)); if (vS < 0.0) c = mix(c, c * vec3(1.15, 0.8, 1.0) + vec3(0.10, 0.0, 0.12), 0.7);
       o = vec4(c * q * uK, 1.0);
@@ -175804,18 +175829,31 @@ const VOILE = {
 
 const FOND = {
   vertexShader: `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; in vec3 position; out vec2 vP; uniform float uL; void main() { vP = position.xy * uL; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position * uL, 1.0); }`,
-  fragmentShader: `precision highp float; uniform float uT, uG, uK, uS, uDevant, uPx; in vec2 vP; out vec4 o; ${TRAME}
+  fragmentShader: `precision highp float; uniform float uT, uG, uK, uS, uDevant, uPx, uTa; in vec2 vP; out vec4 o; ${TRAME}
     float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
     float fb(vec2 p) { return n(p) * 0.55 + n(p * 2.1 + 7.0) * 0.28 + n(p * 4.3 + 3.0) * 0.17; }
     void main() {
       vec2 p = (floor(vP / uPx) + 0.5) * uPx; float r = length(p), b = bayer(gl_FragCoord.xy / uG);
       if (uDevant > 0.5) { // l'éblouissement de la gorge : des paliers tramés, jamais un dégradé lisse
-        vec2 e = p * vec2(1.0, 0.62); float d = length(e), v = ((0.24 + 0.2 * uS) * exp(-d * 0.95) + 0.16 * exp(-d * 0.33)) * (0.92 + 0.08 * sin(uT * 1.7)) * (1.0 + 1.6 * uS); float q = floor(v * 8.0 + b) / 8.0; if (q <= 0.0) discard; o = vec4(mix(vec3(0.24, 0.32, 0.95), vec3(1.0, 0.95, 1.0), smoothstep(0.1, 0.7, q)) * q * 0.72 * uK, 1.0); return; }
+        vec2 e = p * vec2(1.0, 0.62) / uTa; float d = length(e), v = ((0.24 + 0.2 * uS) * exp(-d * 0.95) + 0.16 * exp(-d * 0.33)) * (0.92 + 0.08 * sin(uT * 1.7)) * (1.0 + 1.6 * uS); float q = floor(v * 8.0 + b) / 8.0; if (q <= 0.0) discard; o = vec4(mix(vec3(0.24, 0.32, 0.95), vec3(1.0, 0.95, 1.0), smoothstep(0.1, 0.7, q)) * q * 0.72 * uK, 1.0); return; }
       vec2 w = p * (1.0 - min(0.96, 9.0 / (r * r + 0.6))); float a = 1.5 / (r + 1.6); w = mat2(cos(a), -sin(a), sin(a), cos(a)) * w; // la lumière du fond contourne la gorge
       float nu = fb(vec2(w.x * 0.085 + uT * 0.012, w.y * 0.19)), nv = fb(vec2(w.x * 0.05 - uT * 0.008 + 20.0, w.y * 0.12 + 9.0)), v = 0.62 * exp(-r * r / 130.0) * (0.45 + 1.1 * nu) + 0.10 * nu; float q = v * 6.0 + b - 0.5;
       vec3 c = q < 0.7 ? vec3(0.018, 0.022, 0.075) : q < 1.6 ? vec3(0.035, 0.050, 0.150) : q < 2.4 ? vec3(0.060, 0.090, 0.270) : q < 3.2 ? vec3(0.105, 0.155, 0.420) : q < 4.0 ? vec3(0.165, 0.235, 0.570) : vec3(0.27, 0.36, 0.74); if (nv + (b - 0.5) * 0.2 > 0.60 && q > 0.7) c = c * vec3(1.55, 0.86, 1.06) + vec3(0.02, 0.0, 0.02);
       vec2 g = w * 1.15, k = floor(g); float s = h(k); if (s > 0.80) { vec2 d = abs(g - k - vec2(0.2 + 0.6 * h(k + 3.0), 0.2 + 0.6 * h(k + 8.0))) / 1.15; float z = uPx * (s > 0.96 ? 1.0 : 0.5); if (max(d.x, d.y) < z) c = mix(vec3(0.45, 0.60, 1.0), vec3(1.0), h(k + 5.0)) * (0.55 + 0.45 * sin(uT * (0.6 + s) + s * 80.0)); }
       float bord = 1.0 - smoothstep(9.5, 19.0, length(p * vec2(0.88, 1.18)) + (fb(p * 0.16 + 30.0) - 0.5) * 9.0); if (bord * uK < b) discard; o = vec4(c, 1.0);
+    }`,
+};
+
+
+const PUITS = {
+  vertexShader: `${COMMUN} in vec3 position; uniform float uL; out vec2 vP; void main() { vP = position.xy * uL; float x; gl_Position = creuse(modelMatrix * vec4(position * uL, 1.0), x); }`,
+  fragmentShader: `precision highp float; uniform float uT, uG, uK, uL, uPx; in vec2 vP; out vec4 o; ${TRAME}
+    float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+    void main() {
+      vec2 p = (floor(vP / uPx) + 0.5) * uPx / uL * 2.0; float r = length(p), a = atan(p.y, p.x) + 1.1 / (r + 0.25) + uT * 0.10, b = bayer(gl_FragCoord.xy / uG); vec2 w = vec2(cos(a), sin(a)) * r;
+      float l = 0.90 * uK * (0.80 + 0.26 * n(vec2(atan(p.y, p.x) * 3.0 + 20.0, 4.0)) + 0.10 * n(w * 7.0)), v = (1.0 - r / max(l, 0.01)) * 5.0; if (v < 0.0 || v < 0.9 && b > v / 0.9) discard;
+      float q = 3.4 * n(w * 3.2 + uT * 0.05) + 1.6 * (1.0 - r) + b - 0.9; vec3 c = q < 0.9 ? vec3(0.012, 0.014, 0.05) : q < 1.9 ? vec3(0.026, 0.036, 0.115) : q < 2.9 ? vec3(0.050, 0.074, 0.225) : vec3(0.095, 0.140, 0.380);
+      vec2 g = w * 11.0, k = floor(g); if (h(k) > 0.86 && max(abs(g.x - k.x - 0.5), abs(g.y - k.y - 0.5)) < 0.16) c = mix(vec3(0.35, 0.5, 1.0), vec3(1.0), h(k + 5.0)) * (0.6 + 0.4 * sin(uT * 1.3 + h(k) * 80.0)); o = vec4(c, 1.0);
     }`,
 };
 
@@ -175837,20 +175875,20 @@ function peau() {
 const CARRE = new THREE.PlaneGeometry(1, 1), TMP = new THREE.Vector2(), VA = new V3();
 
 export class Grille {
-  constructor(g, { taille = 1, penche = 0.72, fond = true } = {}) {
-    Object.assign(this, { g, taille, k: 1, t: random() * 40, eclat: 0, vite: 1 }); const u = this.u = { uT: { value: 0 }, uK: { value: 1 }, uS: { value: 0 }, uG: { value: 3 }, uRes: { value: new THREE.Vector2(1920, 1080) }, uPx: { value: 0.05 } };
-    const G = this.G = new THREE.Group(), X = this.X = new THREE.Group(); X.rotation.x = -penche; X.scale.setScalar(taille); G.add(X); const M = (o, ordre) => { o.frustumCulled = false; o.renderOrder = ordre; o.userData.noMirror = true; return o; };
+  constructor(g, { taille = 1, creux = 1.5, fond = true, sol = false } = {}) {
+    Object.assign(this, { g, taille, sol, gorge: HAUT * taille * creux, k: 1, t: random() * 40, eclat: 0, vite: 1 }); const u = this.u = { uT: { value: 0 }, uK: { value: 1 }, uS: { value: 0 }, uG: { value: 3 }, uRes: { value: new THREE.Vector2(1920, 1080) }, uPx: { value: 0.05 }, uSol: { value: new THREE.Vector4() }, uTa: { value: taille }, uOeil: { value: new V3() } };
+    const G = this.G = new THREE.Group(), X = this.X = new THREE.Group(); X.scale.set(taille, taille * creux, taille); X.position.y = -this.gorge; G.add(X); const M = (o, ordre) => { o.frustumCulled = false; o.renderOrder = ordre; o.userData.noMirror = true; return o; };
     X.add(M(new THREE.Mesh(peau(), mat(VOILE, u, { side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending })), 6.1));
     X.add(M(new THREE.Points(traits(taille), mat(POINTS, u, { blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor })), 6.2));
     const plan = (dev, L) => M(new THREE.Mesh(CARRE, mat(FOND, { ...u, uL: { value: L }, uDevant: { value: dev } }, { blending: dev ? THREE.AdditiveBlending : THREE.NormalBlending })), dev ? 6.3 : 1.5);
-    if (fond) G.add(this.fond = plan(0, 46 * taille)); G.add(this.devant = plan(1, 15 * taille)); g.scene.add(G);
+    if (fond) G.add(this.fond = plan(0, 46 * taille)); if (sol) { const m = this.puits = M(new THREE.Mesh(CARRE, mat(PUITS, { ...u, uL: { value: BORD * taille * 2 } }, { blending: THREE.NormalBlending })), 6); m.rotation.x = -PI / 2; G.add(m); } G.add(this.devant = plan(1, 15 * taille)); if (sol) this.devant.material.depthTest = false; g.scene.add(G);
   }
-  pose(x, y, z) { this.G.position.set(x, y, z); return this; }
+  pose(x, y, z) { this.G.position.set(x, y, z); if (this.sol) this.u.uSol.value.set(x, y, z, BORD * this.taille * 0.9); return this; }
   surface(u, a, cote, out = new V3()) { const r = rayon(u), h = hauteur(u); out.set(Math.cos(a) * r, cote * h, Math.sin(a) * r); this.X.updateWorldMatrix(true, false); return out.applyMatrix4(this.X.matrixWorld); }
   update(dt) {
     const g = this.g, u = this.u, c = g.camera; this.t += dt * this.vite; u.uT.value = this.t; u.uK.value = this.k; u.uS.value = this.eclat; this.G.visible = this.k > 0.01; g.renderer.getDrawingBufferSize(TMP); u.uRes.value.copy(TMP); u.uG.value = max(1, Math.round(TMP.y / 400));
-    const d = c.position.distanceTo(this.G.position), px = 2 * d * Math.tan(c.fov * PI / 360) / TMP.y; u.uPx.value = px * u.uG.value;
-    if (this.fond) { VA.set(0, 0, -1).applyQuaternion(c.quaternion); this.fond.position.copy(VA).multiplyScalar(15 * this.taille); this.fond.quaternion.copy(c.quaternion); } VA.set(0, 0, 1).applyQuaternion(c.quaternion); this.devant.position.copy(VA).multiplyScalar(1.5 * this.taille); this.devant.quaternion.copy(c.quaternion);
+    u.uOeil.value.setFromMatrixPosition(c.matrixWorld); const d = c.position.distanceTo(this.G.position), px = 2 * d * Math.tan(c.fov * PI / 360) / TMP.y; u.uPx.value = px * u.uG.value;
+    if (this.fond) { VA.set(0, 0, -1).applyQuaternion(c.quaternion); this.fond.position.copy(VA).multiplyScalar(15 * this.taille).y -= this.gorge; this.fond.quaternion.copy(c.quaternion); } VA.set(0, 0, 1).applyQuaternion(c.quaternion); this.devant.position.copy(VA).multiplyScalar(1.5 * this.taille).y -= this.gorge; this.devant.quaternion.copy(c.quaternion);
   }
   retire() { this.g.scene.remove(this.G); this.G.traverse((o) => o.material?.dispose()); }
 }
@@ -175885,13 +175923,13 @@ class Prise {
     g.bruits?.joue(sort ? 'trou/recrache' : 'trou/aspire', null, { v: 1 });
   }
   
-  lieu(k, out) { const c = this.N.G.position, s = this.N.taille, q = doux(k), r = this.r0 * (1 - q) ** 1.25 + 0.12 * s, a = this.a0 + PI * 3.2 * k ** 2.2, haut = this.h0 * (1 - q) + sin(k * PI) * 1.5 * s - 1.4 * s * doux((k - 0.72) / 0.28); return out.set(c.x + cos(a) * r, c.y + haut, c.z + sin(a) * r * mix(1, 0.72, q)); }
+  lieu(k, out) { const c = this.N.G.position, s = this.N.taille, q = doux(k), r = this.r0 * (1 - q) ** 1.25 + 0.12 * s, a = this.a0 + PI * 3.2 * k ** 2.2, haut = this.h0 * (1 - q) + sin(k * PI) * 1.5 * s - this.N.gorge * 1.15 * doux((k - 0.18) / 0.82) ** 1.5; return out.set(c.x + cos(a) * r, c.y + haut, c.z + sin(a) * r); }
   holdPlayer(dt) {
     const g = this.g, p = g.player, s = p.sprite; if (!p.alive) return this.lache(); this.t += dt; p.vy = 0; p.grounded = true; p.invuln = max(p.invuln, 0.4); p.group.visible = p.chargeBar.visible = p.blob.visible = false; if (g.cursor) g.cursor.visible = false; s.speed = 1; const u = cl(this.t / this.T), k = this.sort ? 1 - u : u;
     if (this.t < 0) { s.mesh.visible = false; return; } s.mesh.visible = true; this.lieu(k, A); this.lieu(min(1, k + 0.02), B); p.pos.copy(A); s.play('hit'); s.flip = B.x < A.x;
     
     const e = doux((k - 0.3) / 0.6), v = B.sub(A).applyQuaternion(Q.copy(g.camera.quaternion).invert()), an = atan2(v.y, v.x); s.sy = 1 + 1.5 * e; s.sx = max(0.12, 1 - 0.62 * e - 0.3 * doux((k - 0.85) / 0.15)); s.spin = e > 0.02 ? mixA(0, an - PI / 2, e) : 0;
-    s.update(dt, p.pos, g.camera); s.tint(0x2a3aa0, 0.55 * e); B.set(0, 0, 1).applyQuaternion(g.camera.quaternion); const c = this.N.G.position, dev = ((p.pos.x - c.x) * B.x + (p.pos.z - c.z) * B.z) / this.N.taille; s.mesh.position.addScaledVector(B, 4 * this.N.taille * max(doux((dev + 0.6) / 1.2), doux((k - 0.8) / 0.1))); this.N.eclat = max(this.N.eclat, doux((k - 0.45) / 0.5)); this.N.vite = 1 + 5 * k; this.zoom = mix(this.z0, 0.5, doux((k - 0.25) / 0.75));
+    s.update(dt, p.pos, g.camera); s.tint(0x2a3aa0, 0.55 * e); B.set(0, 0, 1).applyQuaternion(g.camera.quaternion); const c = this.N.G.position, dev = ((p.pos.x - c.x) * B.x + (p.pos.z - c.z) * B.z) / this.N.taille; s.mesh.position.addScaledVector(B, max(this.N.sol ? (c.y + 0.7 - p.pos.y) / max(0.3, B.y) : 0, 4 * this.N.taille * max(doux((dev + 0.6) / 1.2), doux((k - 0.8) / 0.1))));   this.N.eclat = max(this.N.eclat, doux((k - 0.45) / 0.5)); this.N.vite = 1 + 5 * k; this.zoom = mix(this.z0, 0.5, doux((k - 0.25) / 0.75));
     if (random() < 0.7) g.effects?.sparks?.(p.pos, 0xcfe0ff, 1);
     if (u >= 1) { this.lache(); this.fin(); }
   }
@@ -175910,7 +175948,7 @@ class Pierres {
   }
   update(dt, t) {
     const N = this.N; this.L.forEach((p, i) => { p.f += dt * p.v * (0.6 + 2.6 * p.f ** 3) * N.vite; if (p.f > 1) { p.f = 0; p.a = random() * 6.283; } const u = 0.98 * (1 - p.f) ** 0.8, a = p.a + p.f * 1.4 + 3.2 * p.f ** 5; N.surface(u, a, p.s, A); N.surface(max(0, u - 0.03), a + 0.05, p.s, B); const e = doux((p.f - 0.62) / 0.36), g = p.g * doux(p.f * 8) * (1 - e * 0.75); 
-      O.position.copy(A); O.position.y += p.h * (1 - e) * N.taille; if (e > 0.02) O.lookAt(B); else O.rotation.set(p.r + t * p.v * 9, p.r * 2 + t * 0.2, 0); O.scale.set(g * (1 - e * 0.5), g * (1 - e * 0.5), g * (1 + e * 5)); if (p.f > 0.985) O.scale.setScalar(0.0001); O.updateMatrix(); this.M.setMatrixAt(i, O.matrix); this.M.setColorAt(i, C3.setRGB(1 + 2.5 * e, 1 + 3 * e, 1 + 4.5 * e)); }); this.M.instanceColor.needsUpdate = true; C3.set(0xffffff); this.M.instanceMatrix.needsUpdate = true;
+      O.position.copy(A); O.position.y += p.h * (1 - e) * N.taille; if (N.sol) O.position.y = max(O.position.y, N.G.position.y + 0.12 + p.h * 0.5 * (1 - p.f));   if (e > 0.02) O.lookAt(B); else O.rotation.set(p.r + t * p.v * 9, p.r * 2 + t * 0.2, 0); O.scale.set(g * (1 - e * 0.5), g * (1 - e * 0.5), g * (1 + e * 5)); if (p.f > 0.985) O.scale.setScalar(0.0001); O.updateMatrix(); this.M.setMatrixAt(i, O.matrix); this.M.setColorAt(i, C3.setRGB(1 + 2.5 * e, 1 + 3 * e, 1 + 4.5 * e)); }); this.M.instanceColor.needsUpdate = true; C3.set(0xffffff); this.M.instanceMatrix.needsUpdate = true;
   }
 }
 
@@ -175918,7 +175956,7 @@ class Pierres {
 export class TrouDeVer {
   static pour(g) { return !g.secret && !g.inLobby && g.levelDef.trouDeVer ? new TrouDeVer(g) : null; }
   constructor(g) {
-    this.g = g; ouvreAtelier(); const D = g.levelDef.trouDeVer; this.t = 0; this.c = new V3(D.en[0] * TILE, 0.95, D.en[1] * TILE); this.N = new Grille(g).pose(this.c.x, this.c.y, this.c.z); this.pierres = new Pierres(g, this.N); this.pos = new V3();
+    this.g = g; ouvreAtelier(); const D = g.levelDef.trouDeVer; this.t = 0; this.c = new V3(D.en[0] * TILE, 0.95, D.en[1] * TILE); this.N = new Grille(g).pose(this.c.x, -0.3, this.c.z);   this.pierres = new Pierres(g, this.N); this.pos = new V3();
     let x = D.devant[0] * TILE; const z = D.devant[1] * TILE; x += decale(g, x, z); this.devant = new V3(x, g.level.groundAt(x, z), z); this.ecarte();
     if (g.coop) this.passage = new Passage(g, 'seuil', { pos: this.c, blanc, aspire: (T, fin) => { g.hud.setPrompt?.(false); this.prise = new Prise(g, this.N, { T, fin: () => { this.prise = null; fin(); } }); }, va: () => this.descend() }); 
     if (g.retour?.par === 'trou') { this.place(); blanc(1); this.sort = 1; this.prise = new Prise(g, this.N, { sort: this.devant.clone(), T: 1.5, fin: () => { this.prise = null; g.tourZoom = null; } }); } else if (g.run.trouTest) this.place();
@@ -175960,7 +175998,7 @@ export class TrouDeVer {
 
 
 export function petitTrou(g, x, y, z, taille = 0.35, cle = 'petit') {
-  ouvreAtelier(); const N = new Grille(g, { taille, fond: false }).pose(x, y, z), P = new Pierres(g, N, 8); let T = 0, prise = null, veut = 1; const aspire = (d, fin) => { prise = new Prise(g, N, { T: d, fin: () => { prise = null; blanc(1); fin(); } }); }, passage = g.coop ? new Passage(g, cle, { pos: N.G.position, blanc, aspire, va: () => remonte(g), retour: true }) : null;
+  ouvreAtelier(); const N = new Grille(g, { taille, fond: false, sol: true }).pose(x, y, z), P = new Pierres(g, N, 8); let T = 0, prise = null, veut = 1; const aspire = (d, fin) => { prise = new Prise(g, N, { T: d, fin: () => { prise = null; blanc(1); fin(); } }); }, passage = g.coop ? new Passage(g, cle, { pos: N.G.position, blanc, aspire, va: () => remonte(g), retour: true }) : null;
   return {
     N, G: N.G, pos: N.G.position, get eclat() { return N.eclat; }, set eclat(v) { N.eclat = v; }, get occupe() { return !!prise || !!passage?.en; }, get zoom() { return prise?.zoom ?? null; },
     update(dt) { T += dt; N.k = damp(N.k, veut, 3, dt); if (!prise) N.eclat = damp(N.eclat, 0, 3, dt); const e = N.G.position.distanceTo(g.player.pos); if (N.k > 0.5 && e < 9) g.bruits?.tourne?.('trou/gronde', N.G.position, { v: 0.6 * doux((9 - e) / 6), cle: 'petitTrou' }); N.update(dt); P.M.visible = N.k > 0.3; P.update(dt, T); prepareTraversee(2); if (prise) blanc(prise.sort ? 1 - prise.t / 0.5 : 1 - (prise.T - prise.t - 0.03) / 0.3); passage?.update(); },
