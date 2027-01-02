@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-d194';</script>
+  <script>window.VERSION_JEU = '2027-01-02-3d72';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -105409,7 +105409,7 @@ export default {
   "LE CIEL EST À MOI.": "THE SKY IS MINE.",
   "Debout. Je n'en ai pas fini avec toi.": "On your feet. I'm not done with you.",
   "Encore vous.": "You two again.",
-  "Ton temps est passé, père.": "Your time has passed, Father.",
+  "Tu aurais dû m'avaler, père.": "You should have swallowed me, Father.",
   "Lui, c'était mon père.": "He was my father.",
   "Toi, tu n'es qu'un voleur.": "You are nothing but a thief.",
   
@@ -181376,7 +181376,6 @@ export async function chargeBetes(rig) { const o = {}; await Promise.all(Object.
 
 
 
-
 import * as THREE from 'three';
 import { BRUIT } from './zeusViolet.js';
 import { grain } from './zeusRig.js';
@@ -181387,7 +181386,6 @@ const hasard = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s
 const FIN = '\n#include <colorspace_fragment>\n', A = vec(), B = vec(), C = vec(), D = vec(), S2 = new THREE.Vector2(), TM = new THREE.Matrix4(), TQ = new THREE.Quaternion(), TS = vec();
 const NOIR = ['#12030e', '#260719', '#470f2e', '#84204a', '#c0305a']; 
 const NAPPE = ['#12030e', '#2a081c', '#470f2e', '#c0305a', '#6e1a40'];
-const SABLE = ['#4c3110', '#80591e', '#b48530', '#dab152', '#f5dd90', '#fffbe0'], PALE = ['#3c2e10', '#7c5f22', '#b99643', '#e6d08a', '#fff4cc', '#ffffff'];
 const matiere = (uniforms, vertexShader, fragmentShader, o) => new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, side: THREE.DoubleSide, fog: false, toneMapped: false, ...o });
 
 function carres(n, noms) {
@@ -181511,151 +181509,6 @@ export class Sang {
   ote() { retire(this.g, this.M); }
 }
 const E = vec();
-
-
-const NS = 3600, NR = 4, NC = 96, CC = 0.25; 
-const GRAIN_VS = `attribute vec4 iA, iB; varying vec2 vP; varying vec4 vI, vG; uniform float uGr;
-void main() { vI = iB; vG = iA;
-  if (iB.y > 0.5) { vec3 e = normalize(cross(vec3(0.0, 1.0, 0.0), cameraPosition - iA.xyz)); vP = vec2(position.x * 0.34, (position.y * 0.5 + 0.5) * iA.w); gl_Position = iA.w < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(iA.xyz + e * vP.x + vec3(0.0, vP.y, 0.0), 1.0); } // un filet : un ruban debout
-  else { vec4 p = viewMatrix * vec4(iA.xyz, 1.0); float s = max(iA.w, -p.z * uGr * 0.8); vP = position.xy; p.xy += position.xy * s * 0.5; gl_Position = p.z > -0.7 || iA.w < 0.001 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * p; }
-}`;
-const GRAIN_FS = `uniform vec3 uPal[6]; uniform float uT; varying vec2 vP; varying vec4 vI, vG; ${BRUIT} ${TON(6)}
-void main() {
-  float v = vI.x;
-  if (vI.y > 0.5) { // le filet : un cœur plein qui ondule, des grains épars autour, tout tombe
-    float y = (floor(vP.y * 16.0) + 0.5) / 16.0, h = vG.w - y, x = (floor((vP.x + 0.05 * sin(y * 1.7 - uT * 5.0) + 0.03 * sin(y * 4.3 - uT * 11.0)) * 24.0) + 0.5) / 24.0, f = floor(vP.y * 16.0 + uT * 150.0), a = abs(x), r = hs(vec3(floor(x * 24.0), f, 2.0)), l = 0.030 + 0.060 * nz(vec3(y * 2.4 + uT * 9.0, 1.0, 4.0)) + 0.010 * h;
-    if (h < vI.z || y < vI.w) discard; if (a > l && r > 0.34 * (1.0 - (a - l) / 0.22) * min(1.0, h)) discard; v = a > l ? 2.0 + 2.0 * r : x < -l * 0.4 ? 4.0 : r > 0.80 ? 5.0 : r > 0.25 ? 3.6 : 2.4; }
-  else if (v > 3.9 && vP.x * vP.y > 0.0 && max(abs(vP.x), abs(vP.y)) > 0.3 && vG.w > 0.1) v -= 2.0; // les gros grains ont une face dans l'ombre
-  gl_FragColor = vec4(ton(v), 1.0);${FIN}}`;
-const TAS_VS = `attribute vec4 iA, iB; varying vec3 vW; varying vec2 vQ; varying vec4 vI; ${BRUIT}
-void main() { float r = position.x, a = position.y, c = cos(a), s = sin(a), b = nz(vec3(c * 1.6, s * 1.6, iB.y)) - 0.5, R = iA.w * (1.0 + r * (0.55 * b + 0.22 * (nz(vec3(c * 5.0, s * 5.0, iB.y + 9.0)) - 0.5)));
-  float y = iB.x * (pow(1.0 - r, 1.18) * (1.0 + 0.25 * b) + 0.10 * r * (1.0 - r) * (nz(vec3(c * 7.0, s * 7.0, r * 3.0 + iB.y)) - 0.5) * 4.0);
-  vW = vec3(iA.x + c * r * R, iA.y + y, iA.z + s * r * R); vQ = vec2(r, R); vI = iB; gl_Position = iA.w < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(vW, 1.0); vW -= vec3(iA.x, iA.y, iA.z); }`;
-const TAS_FS = `uniform vec3 uPal[6]; uniform float uT; varying vec3 vW; varying vec2 vQ; varying vec4 vI; ${BRUIT} ${TON(6)}
-void main() {
-  vec3 q = (floor(vW * 16.0) + 0.5) / 16.0; float a = atan(q.z, q.x), r = length(q.xz) / max(vQ.y, 0.01), g = hs(floor(vW * 16.0) + vI.y), g2 = hs(floor(vW * 8.0) + vI.y + 4.0); if (r > 0.86 && g > (1.06 - r) * 5.0) discard; // le pied du tas s'éparpille
-  float ra = nz(vec3(cos(a) * 6.0, sin(a) * 6.0, r * 1.5 + vI.y)), pli = 1.0 - abs(2.0 * nz(vec3(cos(a) * 9.0, sin(a) * 9.0, r * 2.2)) - 1.0), fl = nz(vec3(cos(a) * 8.0, sin(a) * 8.0, r * 5.0 - uT * 5.5));
-  vec3 n = normalize(vec3(cos(a) + (ra - 0.5) * 1.1, vQ.y / max(vI.x, 0.05) * 0.8, sin(a) + (g2 - 0.5) * 0.5)); float f = 2.45 + 2.1 * dot(n, vec3(-0.62, 0.42, 0.40)) - 0.9 * (1.0 - vW.y / max(vI.x, 0.05)) * 0.6; if (pli > 0.90) f -= 0.8;
-  if (vI.z > 0.0 && fl > 0.63 && r < 0.95) f += 1.2 * vI.z; f += g > 0.90 ? 1.2 : g < 0.14 ? -1.1 : 0.0; if (g > 0.992) f = 5.0; gl_FragColor = vec4(ton(clamp(f, 0.0, 5.0)), 1.0);${FIN}}`;
-export class Sable {
-  constructor(g, sol = 0) {
-    this.g = g; this.sol = sol; this.fige = false; this.t = 0; this.n = 0; this.i = 0; this.V = new Float32Array(NS * 3); this.E = new Uint8Array(NS); this.H = new Float32Array(NC * NC); this.o = null; this.F = Array.from({ length: 16 }, () => vec()); this.S = Array.from({ length: NR }, () => ({ at: vec(), pied: vec(), on: false, t: 0, f: 0, dur: 0, debit: 0, n: 0, R: 0, h: 0, fuit: 0, stop() { this.dur = Math.min(this.dur, this.t); } })); this.is = 0; this.bouge = false;
-    const pal = col(SABLE), [geo, T] = carres(NS + NR, ['iA', 'iB']); this.T = T; for (let i = 0; i < NS; i++) T.iB.array[(i + NR) * 4] = [1.5, 2.5, 2.5, 3.5, 3.5, 4.5, 4.5, 5.5][Math.floor(Math.random() * 8)]; for (let i = 0; i < NR; i++) T.iB.array[i * 4 + 1] = 1;
-    this.u = { uPal: { value: pal }, uT: { value: 0 }, uGr: { value: 0.001 } }; this.m = pose(g, geo, matiere(this.u, GRAIN_VS, GRAIN_FS), 5);
-    const K = 14, N = 56, P = [], I = []; for (let i = 0; i <= K; i++) for (let j = 0; j <= N; j++) P.push((i / K) ** 0.8, j / N * TAU, 0); for (let i = 0; i < K; i++) for (let j = 0; j < N; j++) { const a = i * (N + 1) + j, b = a + N + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
-    const [gt, Q] = carres(NR, ['iA', 'iB']); gt.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); gt.setIndex(I); gt.instanceCount = NR; this.Q = Q; for (let i = 0; i < NR; i++) Q.iB.array[i * 4 + 1] = i * 7.3 + Math.random() * 3; this.mt = pose(g, gt, matiere(this.u, TAS_VS, TAS_FS), 1); this.M = [this.m, this.mt];
-  }
-  
-  sous(x, z) { let h = 0; for (const s of this.S) if (s.R > 0.05) { const d = Math.hypot(x - s.pied.x, z - s.pied.z) / s.R; if (d < 1) h = Math.max(h, s.h * (1 - d) ** 1.18); } const i = this.cle(x, z); return this.sol + h + (i < 0 ? 0 : this.H[i]); }
-  cle(x, z) { const i = Math.floor((x - this.o.x) / CC) + NC / 2, j = Math.floor((z - this.o.z) / CC) + NC / 2; return i < 1 || j < 1 || i > NC - 2 || j > NC - 2 ? -1 : j * NC + i; }
-  grain(x, y, z, vx, vy, vz, s) { const i = this.i, a = this.T.iA.array, o = (i + NR) * 4, q = i * 3; this.i = (i + 1) % NS; this.n = Math.max(this.n, i + 1); a[o] = x; a[o + 1] = y; a[o + 2] = z; a[o + 3] = s; this.V[q] = vx; this.V[q + 1] = vy; this.V[q + 2] = vz; this.E[i] = 1; this.bouge = true; }
-  
-  explose(at, n = 2400, v = 7) {
-    this.o ??= at.clone(); const F = this.F; for (const f of F) { const a = rnd(0, TAU), e = rnd(-0.15, 1.1); f.set(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)).multiplyScalar(rnd(0.75, 1.5)); }
-    for (let i = 0; i < Math.min(n, NS); i++) { const a = rnd(0, TAU), e = Math.asin(rnd(-0.35, 1)), k = Math.random(); if (k < 0.55) { const f = F[i % F.length], s = v * rnd(0.12, 1.1), o = 0.09; A.set(f.x + rnd(-o, o), f.y + rnd(-o, o), f.z + rnd(-o, o)).multiplyScalar(s); } else A.set(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)).multiplyScalar(v * 0.8 * Math.cbrt(Math.random())); const r = 0.35 * Math.cbrt(Math.random()); this.grain(at.x + Math.cos(a) * r, at.y + rnd(-r, r), at.z + Math.sin(a) * r, A.x, A.y, A.z, Math.random() < 0.10 ? rnd(0.09, 0.13) : rnd(0.035, 0.075)); }
-  }
-  
-  coule(at, dur = 5, debit = 160) { this.o ??= at.clone(); const k = this.is, s = this.S[k]; this.is = (k + 1) % NR; s.at.copy(at); s.pied.set(at.x, this.sol, at.z); s.on = true; s.t = 0; s.dur = dur; s.debit = debit; s.n = 0; s.R = s.h = s.fuit = 0; return s; }
-  vide() { this.n = this.i = 0; this.o = null; this.H.fill(0); this.E.fill(0); for (const s of this.S) { s.on = false; s.R = s.h = s.n = 0; } this.T.iA.array.fill(0); this.Q.iA.array.fill(0); this.m.visible = this.mt.visible = false; }
-  update(dt) {
-    dt = this.fige ? 0 : Math.min(dt, 0.05); this.t += dt; this.u.uT.value = this.t; const a = this.T.iA.array, b = this.T.iB.array, { V, E: et, H } = this; let filet = false, tas = false;
-    for (let k = 0; k < NR; k++) {
-      const s = this.S[k], o = k * 4, bas = this.sol + s.h, G = 16; if (s.on) { s.t += dt; const h = Math.max(0.1, s.at.y - bas), tf = Math.sqrt(2 * h / G), tete = Math.min(h, 0.5 * G * s.t * s.t), u = s.t - s.dur, queue = u > 0 ? 0.5 * G * u * u : 0; a[o] = s.at.x; a[o + 1] = bas; a[o + 2] = s.at.z; a[o + 3] = queue < h ? h : 0; b[o + 2] = queue; b[o + 3] = h - tete; filet = true; 
-        const verse = s.t > tf && u < tf; s.fuit += ((verse ? 1 : 0) - s.fuit) * Math.min(1, dt * 5); if (verse) { s.n += s.debit * dt; s.f += dt * Math.min(70, s.debit * 0.4); for (; s.f >= 1; s.f--) { const w = rnd(0, TAU), v = rnd(0.5, 1.9); this.grain(s.at.x + Math.cos(w) * 0.08, bas + 0.05, s.at.z + Math.sin(w) * 0.08, Math.cos(w) * v, rnd(0.6, 2.2), Math.sin(w) * v, rnd(0.045, 0.08)); } } s.R = 0.17 * Math.cbrt(s.n); s.h = s.R * 0.56; if (u > tf + 1.2) { s.on = false; s.fuit = 0; a[o + 3] = 0; } }
-      const Q = this.Q.iA.array, q = this.Q.iB.array; Q[o] = s.pied.x; Q[o + 1] = this.sol + 0.02; Q[o + 2] = s.pied.z; Q[o + 3] = s.R; q[o] = s.h; q[o + 2] = s.fuit; tas ||= s.R > 0.03;
-    }
-    if (dt > 0 && this.bouge) { this.bouge = false; const f = Math.exp(-0.5 * dt), fr = Math.exp(-3.2 * dt);
-      for (let i = 0; i < this.n; i++) { const e = et[i]; if (e === 0 || e === 3) continue; this.bouge = true; const q = i * 3, o = (i + NR) * 4; if (e === 1) { V[q] *= f; V[q + 1] = V[q + 1] * f - 15 * dt; V[q + 2] *= f; } else { V[q] *= fr; V[q + 2] *= fr; } a[o] += V[q] * dt; a[o + 2] += V[q + 2] * dt; const y = this.sous(a[o], a[o + 2]) + a[o + 3] * 0.5;
-        if (e === 1) { a[o + 1] += V[q + 1] * dt; if (a[o + 1] < y) { a[o + 1] = y; if (V[q + 1] < -2.2) { V[q + 1] *= -rnd(0.1, 0.32); const k = rnd(0.35, 0.8); V[q] *= k; V[q + 2] *= k; } else et[i] = 2; } continue; }
-        
-        if (y < a[o + 1] - 0.12) { V[q + 1] = 0; et[i] = 1; continue; } a[o + 1] = y; for (const s of this.S) if (s.R > 0.05) { const X = a[o] - s.pied.x, Z = a[o + 2] - s.pied.z, d = Math.hypot(X, Z); if (d < s.R && d > 0.001) { V[q] += X / d * 5 * dt; V[q + 2] += Z / d * 5 * dt; } }
-        if (Math.hypot(V[q], V[q + 2]) < 0.16) { const c = this.cle(a[o], a[o + 2]); let pas = 0; if (c >= 0) for (const d of [1, -1, NC, -NC]) if (H[c] - H[c + d] > 0.09) { pas = d; break; } if (pas) { const w = Math.random() * 0.4 + 0.5; V[q] += Math.abs(pas) === 1 ? pas * w : 0; V[q + 2] += Math.abs(pas) === NC ? Math.sign(pas) * w : 0; } else { et[i] = 3; if (c >= 0) H[c] += 0.011; } } }
-    }
-    this.m.geometry.instanceCount = this.n + NR; this.m.visible = this.n > 0 || filet; this.mt.visible = tas; if (this.m.visible) { if (this.bouge || filet || this.sale) { envoie(this.T.iA, this.n + NR); envoie(this.T.iB, NR); } this.sale = this.bouge || filet; this.u.uGr.value = grain(this.g.renderer.getDrawingBufferSize(S2).y) * 2 / S2.y / Math.max(0.1, this.g.camera.projectionMatrix.elements[5]); } if (tas) this.Q.iA.needsUpdate = this.Q.iB.needsUpdate = true;
-  }
-  ote() { retire(this.g, this.M); }
-}
-
-
-
-const NA = 480, RD = 14; let CADRAN = null;
-const CHIFFRES = [ 
-  { t: [[0, 6, 2, 0], [2, 0, 4, 6]], p: [[2, 4.2]] }, { t: [[2, 4, 2, 6], [0.8, 6, 3.2, 6]], a: [[2, 2, 2, -3.7, 0.55]] }, { t: [[0, 0, 4, 0], [4, 0, 0, 6], [0, 6, 4, 6]], p: [[0.6, 3]] }, { a: [[2.6, 3, 2.9, 1.1, 5.2]], p: [[3.4, 3]] }, { t: [[1, 0, 1, 6], [1, 1.8, 4, 0.2], [1, 4.4, 4, 2.8]] }, { t: [[2, 1.6, 2, 6]], a: [[2, 0, 2.1, 0.1, 3.04]], p: [[0.4, 5], [3.6, 5]] },
-  { t: [[0, 0, 2, 3], [2, 3, 4, 0], [2, 3, 2, 6], [0.6, 4.9, 3.4, 4.9]] }, { t: [[0, 6, 0, 2.4], [4, 6, 4, 2.4], [2, 2.6, 2, 6]], a: [[2, 2.4, 2, 3.14, 6.28]] }, { a: [[2, 1.7, 1.7, 0, 6.3], [2, 5.4, 2, 3.5, 5.9]] }, { t: [[0, 3, 4, 3], [0.7, 0, 3.3, 6]], p: [[3.5, 1], [0.5, 5]] }, { t: [[4, 0, 0, 2.1], [0, 2.1, 4, 3.9], [4, 3.9, 0, 6]] },
-];
-function cadran() {
-  if (CADRAN) return CADRAN; const N = NA, c = N / 2, K = [0, 1, 2].map(() => new Uint8Array(N * N)), R = hasard(1213), px = (m, x, y) => { x = Math.floor(x); y = Math.floor(y); if (x >= 0 && y >= 0 && x < N && y < N) K[m][y * N + x] = 1; };
-  const rondp = (m, x, y, r) => { for (let j = -Math.ceil(r); j <= r; j++) for (let i = -Math.ceil(r); i <= r; i++) if (i * i + j * j <= r * r) px(m, x + i, y + j); }, trait = (m, x0, y0, x1, y1, w) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.5); for (let i = 0; i <= n; i++) { const t = i / n; rondp(m, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, w / 2); } }, P = (a, r) => [c + Math.cos(a) * r, c + Math.sin(a) * r];
-  const arc = (m, r, w, a0 = 0, a1 = TAU, x = c, y = c) => { const n = Math.ceil(Math.abs(a1 - a0) * r * 1.5); for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; rondp(m, x + Math.cos(a) * r, y + Math.sin(a) * r, w / 2); } }, ray = (m, a, r0, r1, w) => trait(m, ...P(a, r0), ...P(a, r1), w);
-  
-  arc(0, 219, 3); arc(0, 212, 1); arc(0, 176, 2); arc(0, 126, 2); arc(0, 121, 1); const N0 = -Math.PI / 2; let a = N0, d = 0.30; for (let i = 0; a < N0 + TAU - 0.03; i++) { const g = i % 7 === 0, l = g ? 34 : [8, 14, 9, 22, 11, 17][Math.floor(R() * 6)]; ray(0, a, 212 - l, 212, g ? 4 : R() < 0.3 ? 2 : 1); if (g) { const [x, y] = P(a + d * 0.5, 188); rondp(0, x, y, 2.2); } a += d * (0.75 + R() * 0.5); d = Math.max(0.026, d * 0.953); }
-  for (let i = 0; i < 3; i++) ray(0, N0 + (i - 1) * 0.035, 168, 226 + (i === 1 ? 10 : 0), i === 1 ? 5 : 2);
-  
-  CHIFFRES.forEach((h, i) => { const q = N0 + (i + 0.62 + (R() - 0.5) * 0.34) / 11 * TAU, s = 5.4, [ox, oy] = P(q, 150), co = Math.cos(q + Math.PI / 2), si = Math.sin(q + Math.PI / 2), M = (x, y) => { x = (x - 2) * s; y = (y - 3) * s; return [ox + x * co - y * si, oy + x * si + y * co]; };
-    for (const [x0, y0, x1, y1] of h.t ?? []) trait(0, ...M(x0, y0), ...M(x1, y1), 3.4); for (const [x, y, r, b0, b1] of h.a ?? []) for (let k = 0; k <= 60; k++) { const b = b0 + (b1 - b0) * k / 60; rondp(0, ...M(x + Math.cos(b) * r, y + Math.sin(b) * r), 1.7); } for (const [x, y] of h.p ?? []) rondp(0, ...M(x, y), 2.6); });
-  for (let i = 0; i < 11; i++) { const q = (k) => N0 + k * 4 / 11 * TAU, [x0, y0] = P(q(i), 119), [x1, y1] = P(q(i + 1), 119), n = Math.hypot(x1 - x0, y1 - y0); for (let k = 0; k < n; k++) if (k % 5 < 3) px(0, x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n); } 
-  
-  arc(1, 88, 3); arc(1, 70, 2); arc(1, 20, 3); arc(1, 12, 2); for (let i = 0; i < 30; i++) { const q = i / 30 * TAU, t = P(q + 0.13, 103); trait(1, ...P(q, 88), ...t, 2.6); trait(1, ...t, ...P(q + 0.19, 89), 2); } for (let i = 0; i < 5; i++) for (let k = 0; k <= 60; k++) { const u = k / 60, q = i / 5 * TAU + u * u * 0.75; rondp(1, ...P(q, 21 + u * 48), 3.4 - 1.8 * u); if (k > 34 && k < 50) px(1, ...P(q + 0.22, 21 + u * 48)); }
-  
-  arc(2, 111, 1); for (let i = 0; i < 9; i++) { const q = (i + (R() - 0.5) * 0.5) / 9 * TAU, [x, y] = P(q, 111), f = (i / 9 * 2 - 1) * 8; for (let j = -8; j <= 8; j++) for (let k = -8; k <= 8; k++) { const e = Math.hypot(k, j); if (e < 7.6 && (e > 6.2 || Math.hypot(k - f, j) > 7.2)) px(2, x + k, y + j); else if (e < 7.6) K[2][Math.floor(y + j) * N + Math.floor(x + k)] = 0; } }
-  
-  const I = new Uint8Array(N * N * 4), z = (m, x, y) => x >= 0 && y >= 0 && x < N && y < N && K[m][y * N + x]; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) for (let m = 0; m < 3; m++) if (z(m, x, y)) { const h = z(m, x, y - 1) && z(m, x - 1, y), b = z(m, x, y + 1) && z(m, x + 1, y); I[(y * N + x) * 4 + m] = (h && b ? 3 : !h && !b ? 4 : h ? 2 : 5) * 40; }
-  return CADRAN = image(I, N, N, THREE.RGBAFormat, false);
-}
-const CHUTE = `vec3 tourne(vec3 p, vec3 e, float a) { float c = cos(a), s = sin(a); return p * c + cross(e, p) * s + e * dot(e, p) * (1.0 - c); }`;
-const CADRAN_VS = `attribute vec4 aC, aS; attribute vec3 aB; uniform float uR, uB; uniform vec2 uCh; varying vec2 vD; varying vec3 vB; varying float vF, vS; ${CHUTE}
-void main() { vec3 p = vec3(position.x, 0.0, position.y), c = vec3(aC.x, 0.0, aC.y); vD = position.xy; vB = aB * uR; vF = 0.0; vS = aS.w; float s = 1.0;
-  if (uB >= 0.0) { float t = max(0.0, uB - 0.10 - distance(aC.xy, uCh) * 0.30); if (t > 0.0) { vec2 o = aC.xy - uCh; vec3 v = vec3(o.x * 2.2 + aS.x * 0.8, 1.1 + 3.4 * aS.y * aS.y * aS.y + 1.2 * (1.0 - min(1.0, length(o))), o.y * 2.2 + aS.z * 0.8); float fin = (v.y + sqrt(v.y * v.y + 26.0 * 0.1)) / 13.0, u = min(t, fin); // un bond, puis elles retombent en tournant
-      p = tourne((p - c) * uR * (1.0 - 0.5 * u / fin), normalize(vec3(aS.x, 0.35, aS.z)), u * (2.0 + 5.0 * aS.y)) / uR + c + (v * u - vec3(0.0, 6.5 * u * u, 0.0)) / uR; vF = 0.02 + max(0.0, (t - fin) * 2.2); } vF = max(vF, 0.01); }
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
-const CADRAN_FS = `uniform sampler2D uTx; uniform vec3 uPal[6]; uniform float uK, uR, uB, uT; uniform vec3 uAg; uniform vec2 uRo; varying vec2 vD; varying vec3 vB; varying float vF, vS; ${BRUIT} ${TON(6)}
-vec2 to(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(p.x * c + p.y * s, p.y * c - p.x * s); }
-vec4 lit(vec2 p) { return textureLod(uTx, (floor(p) + 0.5) / ${NA}.0 + 0.5, 0.0) * 6.375; }
-float bord(float d, float y) { return d > 0.0 ? -1.0 : d > -1.0 ? (y < 0.0 ? 4.0 : 1.0) : -2.0; } // une aiguille : son liseré, clair d'un côté
-void main() {
-  vec2 p = floor(vD * ${RD * 16}.0) + 0.5, o1 = inverse(mat2(dFdx(vD), dFdy(vD))) * (p / ${RD * 16}.0 - vD); vec3 vb = vB + dFdx(vB) * o1.x + dFdy(vB) * o1.y; float r = length(p), a = atan(p.x, -p.y) / 6.28318 + 0.5, g = hs(vec3(p, 1.0)), v = -1.0;
-  float ord = (0.62 * abs(a * 2.0 - 1.0) + 0.38 * r / ${RD * 16}.0) * 0.94 + g * 0.05, q = uK * 1.02 - ord; if (q < 0.0) discard; // il se grave depuis l'heure de l'arrêt, des deux côtés à la fois
-  float L = lit(p).r; if (L > 0.5) v = L; L = lit(to(p, uRo.y)).b; if (L > 0.5) v = L; L = lit(to(p, uRo.x)).g; if (L > 0.5) v = L;
-  vec2 h = floor(to(p, uAg.x - 1.5708)) + 0.5; float w, d; if (h.x > -30.0 && h.x < 116.0) { float x = h.x; w = x < 0.0 ? 5.0 - 3.0 * step(-22.0, x) : x < 74.0 ? 2.6 + 1.2 * sin(x * 0.085) : x < 88.0 ? 2.6 + (x - 74.0) * 0.62 : max(0.0, 11.4 - (x - 88.0) * 0.42); d = bord(abs(h.y) - w, h.y); if (d > -0.5) v = d; else if (d < -1.5) v = abs(h.y) < 1.1 && x > 78.0 ? 1.0 : h.y < 0.0 ? 3.4 : 2.4; } // l'heure : un fer de lance
-  h = floor(to(p, uAg.y - 1.5708)) + 0.5; if (h.x > -44.0 && h.x < 178.0) { w = h.x < 0.0 ? 1.6 : 2.5 - h.x * 0.010; float o = abs(length(h - vec2(128.0, 0.0)) - 10.0) - 2.0, o2 = length(h - vec2(-38.0, 0.0)) - 5.0; d = min(min(length(h - vec2(128.0, 0.0)) < 8.0 ? 9.0 : abs(h.y) - w, o), o2); d = bord(d, h.y); if (d > -0.5) v = d; else if (d < -1.5) v = h.y < 0.0 ? 3.6 : 2.6; } // les minutes : un œil ouvert
-  h = floor(to(p, uAg.z - 1.5708)) + 0.5; if (abs(h.y) < 0.6 && h.x > -60.0 && h.x < 205.0) v = 5.0; if (length(h - vec2(-60.0, 0.0)) < 4.5) v = 4.0; if (r < 9.0) v = r < 3.0 ? 1.0 : r < 7.5 ? 3.0 : p.y + p.x < 0.0 ? 5.0 : 1.0;
-  if (v < 0.0 && uB < 0.0 && r > 176.0 && r < 218.0 && mod(p.x + p.y * 2.0, 5.0) < 0.6) v = 0.4; if (v < 0.0 && uB < 0.0 && r > 121.0 && r < 126.0 && mod(p.x + p.y, 2.0) < 0.6) v = 0.6;
-  if (q < 0.035 && uK < 0.999 && v > 0.0) v = 5.0; else if (v > 1.5 && hs(vec3(floor(p / 5.0), floor(uT * 5.0))) > 0.985) v = min(v + 1.0, 5.0);
-  if (vF > 0.0) { float e = min(vb.x, min(vb.y, vb.z)); if (e < 0.0625) v = g > 0.72 ? 5.0 : g > 0.2 ? 4.0 : 3.0; else if (e < 0.14 && v < 0.0) v = 1.0; else if (v < 0.0 && bay(p) < 0.10 && vF > 0.015) v = 1.2 + floor(vS * 2.0); if (vF > 0.03 && g < vF) discard; } // brisé : des arêtes vives, un reste de reflet dans chaque morceau
-  if (v < 0.0) discard; gl_FragColor = vec4(ton(v), 1.0);${FIN}}`;
-const AIG_VS = `attribute vec4 iA, iB, iC; uniform float uK, uR, uB, uT; varying vec3 vO, vN; varying float vS, vL, vE; ${CHUTE}
-void main() { vec3 S = vec3(iA.w * (0.075 + 0.05 * iC.x), iA.w, iA.w * 0.035); vO = position * S; vS = iC.x; vL = iA.w; vE = 1.0 - smoothstep(0.0, 0.35, uK - iC.y * 0.5); vec3 e = iB.xyz; float rest = (1.0 - uK) * (1.0 - uK), an = iB.w - rest * (5.0 + 9.0 * iC.x) + 0.012 * sin(uT * 31.0 + iC.x * 90.0);
-  vec3 c = vec3(iA.x * uR, iA.y, iA.z * uR) * (1.0 + vec3(-0.55, 0.0, -0.55) * rest) + vec3(0.0, 0.03 * sin(uT * 0.7 + iC.x * 40.0) - rest * 2.5, 0.0);
-  if (uB >= 0.0) { float t = max(0.0, uB - 0.12 - iC.y * 0.25), h = max(0.05, c.y - 0.12), v = 1.6 * iC.z, fin = (v + sqrt(v * v + 34.0 * h)) / 17.0, u = min(t, fin); c.y += v * u - 8.5 * u * u; c.xz += (iC.zw - 0.5) * 2.4 * u; an += u * (4.0 + 8.0 * iC.x); if (t > fin) { an = iB.w + fin * (4.0 + 8.0 * iC.x); vE = max(vE, (t - fin) * 0.8); } } // le temps repart : elles tombent, restent là un instant
-  vec3 p = c + tourne(vO, e, an); vN = tourne(normal / S, e, an); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
-const AIG_FS = `uniform vec3 uPal[6]; varying vec3 vO, vN; varying float vS, vL, vE; ${BRUIT} ${TON(6)}
-void main() { vec3 q = floor(vO * 20.0); float g = hs(q + vS * 90.0), y = vO.y / vL; if (vE > 0.0 && g < vE * 1.05) discard; if (y < -0.36 + 0.16 * hs(vec3(floor(vO.x * 20.0), vS * 50.0, 1.0))) discard; // la cassure
-  vec3 n = normalize(vN); float f = 2.6 + 2.6 * dot(n, vec3(-0.45, 0.70, 0.40)); if (g > 0.90) f += 1.0; else if (g < 0.12) f -= 1.0; if (abs(vO.x) < 0.028 && y < 0.2) f = 1.0; if (y > 0.44) f = 5.0; gl_FragColor = vec4(ton(clamp(f, 0.0, 5.0)), 1.0);${FIN}}`;
-export class Arret {
-  
-  constructor(g, R = RD) {
-    this.g = g; this.at = vec(); this.k = 0; this.R = R; this.on = false; this.t = 0; this.b = -1; this.bl = 0; this.h = [0.9, 2.6, 4]; this.ro = [0, 0];
-    const Z = hasard(77), Pts = [[[0, 0]]], T = [], n = [1, 6, 10, 15, 21, 27, 32]; for (let i = 1; i < n.length; i++) { const r = i === n.length - 1 ? 1.08 : [0, 0.14, 0.30, 0.48, 0.68, 0.88][i], a0 = (Z() - 0.5) * 0.5 * TAU / n[i]; Pts.push(Array.from({ length: n[i] }, (_, j) => { const a = a0 + (j + (Z() - 0.5) * 0.5) / n[i] * TAU, q = i === n.length - 1 ? r : r + (Z() - 0.5) * 0.11; return [Math.cos(a) * q, Math.sin(a) * q, a]; })); }
-    for (let j = 0; j < n[1]; j++) T.push([Pts[0][0], Pts[1][j], Pts[1][(j + 1) % n[1]]]); for (let i = 1; i < n.length - 1; i++) { const I = Pts[i], O = Pts[i + 1], ni = I.length, no = O.length, ang = (L, j) => L[j % L.length][2] + Math.floor(j / L.length) * TAU; let a = 0, b = 0; while (ang(O, b + 1) < ang(I, 0)) b++; const b0 = b; while (a < ni || b < b0 + no) { if (b >= b0 + no || (a < ni && ang(I, a + 1) < ang(O, b + 1))) { T.push([I[a % ni], O[b % no], I[(a + 1) % ni]]); a++; } else { T.push([I[a % ni], O[b % no], O[(b + 1) % no]]); b++; } } } 
-    const geo = new THREE.BufferGeometry(), G = { position: [], aC: [], aS: [], aB: [] }; for (const t of T) { const x = (t[0][0] + t[1][0] + t[2][0]) / 3, y = (t[0][1] + t[1][1] + t[2][1]) / 3, s = [Z() * 2 - 1, Z(), Z() * 2 - 1, Z()], S = Math.abs((t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0])); for (let k = 0; k < 3; k++) { const p = t[(k + 1) % 3], q = t[(k + 2) % 3], h = S / Math.max(1e-6, Math.hypot(p[0] - q[0], p[1] - q[1])); G.position.push(t[k][0], t[k][1], 0); G.aC.push(x, y, 0, 0); G.aS.push(...s); G.aB.push(k === 0 ? h : 0, k === 1 ? h : 0, k === 2 ? h : 0); } }
-    for (const k in G) geo.setAttribute(k, new THREE.BufferAttribute(new Float32Array(G[k]), k === 'position' || k === 'aB' ? 3 : 4));
-    this.u = { uTx: { value: cadran() }, uPal: { value: col(PALE) }, uK: { value: 0 }, uR: { value: R }, uB: { value: -1 }, uT: { value: 0 }, uAg: { value: vec() }, uRo: { value: new THREE.Vector2() }, uCh: { value: new THREE.Vector2() } }; this.m = pose(g, geo, matiere(this.u, CADRAN_VS, CADRAN_FS, { transparent: true, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }), 4);
-    
-    const O = [[0, 0.5, 0], [0.5, 0.1, 0], [0, 0.1, 0.5], [-0.5, 0.1, 0], [0, 0.1, -0.5], [0.3, -0.5, 0], [0, -0.5, 0.4], [-0.3, -0.5, 0], [0, -0.5, -0.4]], fa = []; for (let i = 0; i < 4; i++) { const a = 1 + i, b = 1 + (i + 1) % 4; fa.push([0, b, a], [a, b, b + 4], [a, b + 4, a + 4]); } fa.push([5, 6, 7], [5, 7, 8]); const [ga, Q] = carres(46, ['iA', 'iB', 'iC']); ga.setIndex(null); ga.setAttribute('position', new THREE.BufferAttribute(new Float32Array(fa.flat().flatMap((i) => O[i])), 3)); ga.computeVertexNormals(); ga.instanceCount = 46;
-    for (let i = 0; i < 46; i++) { const a = Z() * TAU, r = 0.22 + 0.80 * Math.sqrt(Z()), o = i * 4; A.set(Z() - 0.5, (Z() - 0.5) * 0.5, Z() - 0.5).normalize(); Q.iA.array.set([Math.cos(a) * r, 0.7 + 6.8 * Z() ** 1.5, Math.sin(a) * r, 0.6 + 1.9 * Z() ** 2], o); Q.iB.array.set([A.x, A.y, A.z, Z() * TAU], o); Q.iC.array.set([Z(), Z(), Z(), Z()], o); }
-    this.ma = pose(g, ga, matiere(this.u, AIG_VS, AIG_FS), 4); this.M = [this.m, this.ma];
-  }
-  montre(v) { this.on = !!v; if (v) { this.b = -1; this.bl = 0; } this.voit(); }
-  voit() { this.m.visible = this.ma.visible = this.on && this.k > 0.002; }
-  casse(p = this.at) { if (this.b >= 0) return; this.b = 0; this.u.uCh.value.set((p.x - this.at.x) / this.R, (p.z - this.at.z) / this.R); } 
-  vide() { this.k = 0; this.montre(false); }
-  update(dt) {
-    const u = this.u, v = clamp(1 - this.k, 0, 1) ** 1.4; this.t += dt; if (this.b >= 0 && (this.b += dt) > 4) { this.on = false; this.b = -1; this.k = 0; } if (this.k >= 0.999) this.bl += dt; else this.bl = 0; const h = this.h, q = this.bl > 0 ? Math.exp(-this.bl * 7) * Math.sin(this.bl * 46) * 0.05 : 0; 
-    h[0] += dt * v * 0.8; h[1] += dt * v * 3.2; h[2] += dt * v * 13; this.ro[0] += dt * v * 1.3; this.ro[1] -= dt * v * 0.7; u.uAg.value.set(h[0] % TAU, (h[1] + q) % TAU, (h[2] + q * 2.4) % TAU); u.uRo.value.set((this.ro[0] + q * 0.6) % TAU, this.ro[1] % TAU);
-    u.uK.value = this.k; u.uR.value = this.R; u.uB.value = this.b; u.uT.value = this.t; this.m.position.copy(this.at); this.m.position.y += 0.13; this.m.scale.setScalar(this.R); this.ma.position.copy(this.at); this.voit();
-  }
-  ote() { retire(this.g, this.M); }
-}
 
 
 const NL = 14;
@@ -182954,7 +182807,7 @@ export const METHODES = {
   net3() {
     this.filme(null, { T: 0.8 }); const Z = this.Z, p = Z.pal, r = this.rig, u = Z.ecran.u, V = p.vortex; for (const e of Object.values(p.U ?? {})) e.range?.();
     if (V.on) { Object.assign(V, { k: 0, oeil: 0, bas: 0, v: 1, vif: 0, eclat: 0 }); V.montre(false); } if (p.banc.on) { Object.assign(p.banc, { k: 0, ouvre: 0, eclat: 0 }); p.banc.montre(false); } if (p.yeux.on) { p.yeux.k = p.yeux.feu = 0; p.yeux.montre(false); }
-    if (p.arret.on && p.arret.b < 0) p.arret.vide(); this.pluie.v = 24; p.flottants.fige = p.flottants.partout = false; p.titans?.chronos.morceaux.faux.ote(); for (const t of Object.values(p.titans ?? {})) if (t.la) { t.partage.uFlashC.value.setHex(0xdff0ff, THREE.LinearSRGBColorSpace); t.entier(); t.montre(false); }
+    this.pluie.v = 24; p.flottants.fige = p.flottants.partout = false; p.titans?.kronos.morceaux.faux.ote(); for (const t of Object.values(p.titans ?? {})) if (t.la) { t.partage.uFlashC.value.setHex(0xdff0ff, THREE.LinearSRGBColorSpace); t.entier(); t.montre(false); }
     u.uImp.value = u.uNoir.value = u.uDuo.value = u.uFil.value = 0; Z.ecran.c2 = null; Z.lumB.intensity = 0; r.fige = false; r.tremble = 0; r.lampe.i = 0; r.brins = []; r.ventV = [1, 0, this.phase > 2 ? 0.2 : 0.1]; r.vrai = r.orage = 0; this.sombre = 0; this.vent.veut = 0; Z.tait();
   },
 };
@@ -183280,7 +183133,7 @@ function geste(f, y, R, l, L, { h = 124, r = 36, bas = 16, plie = 14, tord = 1 }
   return { bassin: [8, by, 0], buste: [plie, uy, 0], tete: [2, clamp(-tour / RAD * 0.92, -66, 66), 0], pos, G: bras(-1, 20), D: bras(1, -22), pG: [-13, 0, 12 * p], pD: [13, 0, -12 * p, 0.2] };
 }
 class Tenue { 
-  constructor(C, k = 1.35) { this.C = C; this.c = C.Z.pal.titans.chronos; this.f = this.c.morceaux.faux; this.k = k / 32; this.sens = -1; this.part = 1; this.nt = 1; this.plante = 0; this.c.nuit = this.c.part = 0; C.Z.baton = false; C.Z.pb = null; C.fx.push(this); }
+  constructor(C, k = 1.35) { this.C = C; this.c = C.Z.pal.titans.kronos; this.f = this.c.morceaux.faux; this.k = k / 32; this.sens = -1; this.part = 1; this.nt = 1; this.plante = 0; this.c.nuit = this.c.part = 0; C.Z.baton = false; C.Z.pb = null; C.fx.push(this); }
   pose(f, y, o) { const { C } = this, Z = C.Z, r = C.rig; r.oriente(C.g.camera); Z.pb = null; Z.pose = geste(f, y - (C.p.y - C.sol), r.root.quaternion, r.lacet, 201 * this.k - 0.75, o); this.a = f; this.y = y; if (o?.net && (o.net > 1 || this.nt > 0.041)) { r.pose = Z.pose; r.solve(r.temps); r.ct = 9; this.nt = 0; } } 
   update(dt) {
     this.nt += dt; const { C, f } = this, r = C.rig; if (this.mort) return; if (C.Z.cachee || r.bete || this.part >= 1) { f.root.visible = false; return; } f.root.visible = true; f.vu[this.c.id.faux] = 1; f.sang = 0; f.part = this.part; r.oriente(C.g.camera);
@@ -183345,7 +183198,7 @@ export const MOISSON = {
       
       C.sombre = 0.88; r.fureur = 1; const c0 = vec(lerp(p.x, pl.pos.x, 0.5), C.sol, lerp(p.z, pl.pos.z, 0.5)); C.dedans(c0, 9); const z0 = p.z, cv = vec(); let e = 0; C.ouvre({ vue: 27, part: 1, T: 0.9, vers: () => { const t = g.camTarget; return cv.set(lerp(t.x, c0.x, 0.45), t.y, lerp(clamp(z0 - 2.5, t.z - 11, t.z + 3), lerp(t.z, c0.z, 0.45), e)); } }); 
       C.pose('leve', 0.3); S.coup('accordhaut', 0.6); yield* C.dur(0.42, (k, dt) => { Z.suit(dt); const m = Z.main('G', 0.4, 0); if (Math.random() < dt * 120) { const a = rnd(0, TAU), q = rnd(3, 8); Z.lueurs.add(vec(p.x + Math.cos(a) * q, C.sol + 0.1, p.z + Math.sin(a) * q), vec(-Math.sin(a) * 6, rnd(2, 6), Math.cos(a) * 6), { vie: 0.9, t: rnd(0.07, 0.15), vers: m, k: 40, dans: 0.4, c: Math.random() < 0.6 ? ORV : ORP }); } });
-      C.E.colonne(vec(p.x, C.sol + 4, p.z), { w: 0.7, vie: 0.4, f: 6 }); C.fracas(1); Z.flash(1); Z.eclat(0.4, 0xffe9a8); Z.secoue(0.9); const f1 = fond(C), c1 = f1 < 0 ? -1 : 1; F.sens = -c1; F.pose(f1, LEVEE, { h: 168, r: 18, bas: 0, plie: -8, tord: 0.2, net: true }); Z.pal.sable.explose(vec(p.x, C.sol + 5.5, p.z), 420, 6); Z.onde(vec(p.x, C.sol, p.z), 7, 0xffe9a8); yield* sort(C, F, 0.42); yield* C.dur(0.24, (k) => { F.pose(lerp(f1, c1 * 2.4, vif(k)), lerp(LEVEE, 5, vif(k)), { h: lerp(168, 132, k), tord: lerp(0.2, 1, vif(k)) }); e = 0.3 * doux(k); });
+      C.E.colonne(vec(p.x, C.sol + 4, p.z), { w: 0.7, vie: 0.4, f: 6 }); C.fracas(1); Z.flash(1); Z.eclat(0.4, 0xffe9a8); Z.secoue(0.9); const f1 = fond(C), c1 = f1 < 0 ? -1 : 1; F.sens = -c1; F.pose(f1, LEVEE, { h: 168, r: 18, bas: 0, plie: -8, tord: 0.2, net: true }); Z.pal.fumee.souffle(vec(p.x, C.sol + 5, p.z), 2.6, 14, 'cendre'); Z.onde(vec(p.x, C.sol, p.z), 7, 0xffe9a8); yield* sort(C, F, 0.42); yield* C.dur(0.24, (k) => { F.pose(lerp(f1, c1 * 2.4, vif(k)), lerp(LEVEE, 5, vif(k)), { h: lerp(168, 132, k), tord: lerp(0.2, 1, vif(k)) }); e = 0.3 * doux(k); });
       
       const o = Math.atan2(pl.pos.x - p.x, pl.pos.z - p.z) + rnd(0.5, 0.9), q0 = pl.pos.clone(); C.dedans(q0, 7);
       const L = []; let s = -1, suite = null, dernier = null;
@@ -183382,9 +183235,9 @@ export const MOISSON = {
       ligne = null; r.fige = false; C.pluie.v = 34; Z.noir(0); U.eclate(); S.coup('meteore'); S.coup('reprise', 0.8); S.coup('tranche'); Z.son('tonnerre'); Z.flash(1); Z.secoue(2.3); Z.ecran.c2 = pied.clone(); const mq = g.moi.pos, pres = [...L].sort((m, n) => loin(mq, m.a, m.b) - loin(mq, n.a, n.b)); U.fend(pres.slice(0, 3).map((q) => q.e), mq);
       if (g.moi.alive && mq.y - C.sol < 2.4) { const n = pres[0]; if (n && loin(mq, n.a, n.b) < 1.05) C.blesse(DEGATS_FAUX.moisson, bord(mq, n.a, n.b), 11, 6); }
       for (const [i, q] of L.entries()) { const n = 7; Z.pal.lames.trait(vec(q.a.x, C.sol + MI, q.a.z), vec(q.b.x, C.sol + MI, q.b.z), { w: 0.5, dur: 0.55, c: 'or', devant: false }); C.E.add(() => { const P = zz(vec(q.a.x, C.sol + MI, q.a.z), vec(q.b.x, C.sol + MI, q.b.z), 0.05), S = [{ pts: P, w: 0.5, I: 1.3, glow: 1 }]; for (let k = 0; k < 4; k++) { const m = P[2 + Math.floor(rnd(0, P.length - 4))]; S.push({ pts: zz(m, vec(m.x + rnd(-1.6, 1.6), C.sol + rnd(2.5, 5.5), m.z + rnd(-1.2, 1.2)), 0.3, 3), w: 0.2, I: 1.05, glow: 0, taper: true }); } return S; }, 0.4 + 0.02 * i); for (let k = 0; k < n; k++) { const h = (k + rnd(0.2, 0.8)) / n, at = vec(lerp(q.a.x, q.b.x, h), C.sol, lerp(q.a.z, q.b.z, h)); C.gravats(at, 2, 8); dore(C, at, 3, 9, 0.4); } }
-      for (const q of pres.slice(0, 4)) Z.pal.sable.explose(vec((q.a.x + q.b.x) / 2 + rnd(-3, 3), C.sol + 1, (q.a.z + q.b.z) / 2 + rnd(-3, 3)), 260, 8); let t0 = 0; yield* C.dur(0.42, (k, dt, t) => { Z.ecran.u.uImp.value = t < 0.06 ? 1 : t < 0.15 ? 2 : 0; if (t >= 0.15 && !t0) { t0 = 1; Z.eclat(0.45, 0xffe9a8); } Z.secoue(0.6 * (1 - k)); }); Z.ecran.u.uImp.value = 0; Z.ecran.c2 = null; C.sombre = 0.4; C.pluie.v = 24;
+      for (const q of pres.slice(0, 4)) Z.pal.fumee.souffle(vec((q.a.x + q.b.x) / 2 + rnd(-3, 3), C.sol + 0.6, (q.a.z + q.b.z) / 2 + rnd(-3, 3)), 2.4, 9, 'cendre'); let t0 = 0; yield* C.dur(0.42, (k, dt, t) => { Z.ecran.u.uImp.value = t < 0.06 ? 1 : t < 0.15 ? 2 : 0; if (t >= 0.15 && !t0) { t0 = 1; Z.eclat(0.45, 0xffe9a8); } Z.secoue(0.6 * (1 - k)); }); Z.ecran.u.uImp.value = 0; Z.ecran.c2 = null; C.sombre = 0.4; C.pluie.v = 24;
       
-      C.vuln = 1.4; C.filme(null, { T: 0.8 }); yield* C.dur(0.9, (k) => { r.tremble = k > 0.55 ? 0.5 : 0; }); r.tremble = 0; Z.pal.score.coup('sable', 0.5); const h = F.fer(vec()); Z.pal.sable.explose(h, 380, 4); yield* C.dur(0.3, (k, dt) => { F.part = k; if (Math.random() < dt * 80) dore(C, F.fer(vec()), 1, 3, 0); }); F.finit(); F.range = true; C.vuln = 1; C.pose('roi', 0.35); C.poing(1); yield* C.dur(0.25, (k, dt) => Z.suit(dt));
+      C.vuln = 1.4; C.filme(null, { T: 0.8 }); yield* C.dur(0.9, (k) => { r.tremble = k > 0.55 ? 0.5 : 0; }); r.tremble = 0; Z.pal.score.coup('sable', 0.5); const h = F.fer(vec()); Z.pal.fumee.souffle(h, 2, 12, 'cendre'); yield* C.dur(0.3, (k, dt) => { F.part = k; if (Math.random() < dt * 80) dore(C, F.fer(vec()), 1, 3, 0); }); F.finit(); F.range = true; C.vuln = 1; C.pose('roi', 0.35); C.poing(1); yield* C.dur(0.25, (k, dt) => Z.suit(dt));
     } finally { F.finit(); C.pluie.v = 24; r.fige = false; r.tremble = 0; r.fureur = f0; C.intouchable = false; Z.cachee = false; C.vuln = 1; if (!F.range) Z.vers(POSES.roi, 0.3); }
   },
 
@@ -183402,8 +183255,8 @@ export const MOISSON = {
           const mq = C.g.moi.pos, q = ec(Math.atan2(mq.x - C.p.x, mq.z - C.p.z) - (l0 + 1.5)), de = ((-q % TAU) + TAU) % TAU; if (!ok && ((vu <= de && t >= de) || (vu <= de + TAU && t >= de + TAU)) && C.touche(C.p, R - 0.3, 0.85)) { ok = true; if (C.blesse(DEGATS_FAUX.tour, C.p, 13, 7)) { C.g.hitstop = Math.max(C.g.hitstop ?? 0, 0.06); dore(C, mq, 22, 9, 0.6); } } vu = t;
           for (let i = 0; i < 2; i++) { const a = f + 1.5 + rnd(-0.2, 0.2), d = rnd(5, 7.4); Z.lueurs.add(vec(C.p.x + Math.sin(a) * d, C.sol + rnd(0.1, 0.8), C.p.z + Math.cos(a) * d), vec(-Math.cos(a) * 9 + Math.sin(a) * 3, rnd(1, 5), Math.sin(a) * 9 + Math.cos(a) * 3), { vie: rnd(0.3, 0.7), t: rnd(0.06, 0.14), g: 11, f: 1.4, sol: C.sol + 0.05, c: i ? ORV : ORP }); } if (Math.random() < dt * 60) { const a = f + 1.5; C.gravats(vec(C.p.x + Math.sin(a) * 6.8, 0, C.p.z + Math.cos(a) * 6.8), 2, 6); } }); arc.lache(); a2.lache(); r.lacet = l0;
         
-        F.plante = 0.6; F.pose(0, 1.7, { h: 112, r: 40, bas: 28, plie: 26, net: 2 }); const at = F.pointe(vec()).setY(C.sol); C.fracas(1); Z.son('pose'); Z.secoue(0.8); C.gravats(at, 18, 8); dore(C, at, 20, 8); Z.onde(vec(at.x, C.sol, at.z), 4, 0xffe9a8); Z.pal.sable.explose(vec(at.x, C.sol + 0.6, at.z), 200, 5); C.E.colonne(at, { w: 0.34, vie: 0.34 }); C.lueur(at, 130, 0xffd070); C.vuln = 1.3;
-        yield* C.dur(0.45, (k) => { r.tremble = k > 0.5 ? 0.35 : 0; }); C.vuln = 1; yield* C.dur(0.16, (k) => { F.part = k; }); Z.pal.sable.explose(F.fer(vec()), 160, 3);
+        F.plante = 0.6; F.pose(0, 1.7, { h: 112, r: 40, bas: 28, plie: 26, net: 2 }); const at = F.pointe(vec()).setY(C.sol); C.fracas(1); Z.son('pose'); Z.secoue(0.8); C.gravats(at, 18, 8); dore(C, at, 20, 8); Z.onde(vec(at.x, C.sol, at.z), 4, 0xffe9a8); Z.pal.fumee.souffle(vec(at.x, C.sol + 0.4, at.z), 1.8, 9, 'cendre'); C.E.colonne(at, { w: 0.34, vie: 0.34 }); C.lueur(at, 130, 0xffd070); C.vuln = 1.3;
+        yield* C.dur(0.45, (k) => { r.tremble = k > 0.5 ? 0.35 : 0; }); C.vuln = 1; yield* C.dur(0.16, (k) => { F.part = k; }); Z.pal.fumee.souffle(F.fer(vec()), 1.2, 7, 'cendre');
       } finally { F.finit(); C.vuln = 1; r.tremble = 0; r.marche = null; r.fureur = f0; C.poing(1); Z.vers(POSES.roi, 0.3); } yield* C.dur(0.2, (k, dt) => Z.suit(dt));
     },
   },
@@ -183478,6 +183331,7 @@ export const ORDRE = { nom: 'ordre', P, gestes: {
 
 
 
+
 import * as THREE from 'three';
 import { zigzag } from './pixelLightning.js';
 import { POSES } from './zeusRig.js';
@@ -183489,7 +183343,7 @@ import { Traits, Nuage, Tornade, Onde, Blocs } from './zeusCiel.js';
 import { Autorite } from './zeusAutorite.js';
 import { Eclats } from './zeusViolet.js';
 import { chargeTitans } from './zeusTitans.js';
-import { Sang, Sable, Arret, Lames, Fumee } from './zeusCarnage.js';
+import { Sang, Lames, Fumee } from './zeusCarnage.js';
 import { prepare } from './zeusGrands.js';
 
 const V3 = THREE.Vector3, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, vec = (x = 0, y = 0, z = 0) => new V3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
@@ -183586,16 +183440,18 @@ const SANG = {
 
 
 const TY = [-12.5, 0, -33], KR = [4.6, 0, -7.6]; 
+const DE = [10.5, -30], PAS_K = 0.72; 
 const vue = (a, b, la, lb, fa, fb) => function () { return [this.l(...a), this.l(...b), this.l(...la), this.l(...(lb ?? la)), fa, fb ?? fa]; };
+const DOMINE = vue([6.4, 1.2, 8.2], [4.6, 1.4, 6.8], [2.2, 7.2, -3.4], [1.8, 7.6, -2.8], 62, 56), ATTRAPE = vue([-6.6, 1.5, 9.8], [-5.4, 1.6, 8.0], [1.4, 5.2, -2.0], [0.8, 4.6, -1.2], 54, 46);
 const ANCIENS = {
   n: 3,
   debut() {
     const r = this.rig, p = this.pal, T = p.titans; p.lieu(); this.h = this.l(-2, 0, 10); this.pose_(this.o.x, 0, this.o.z); r.lacet = 0; r.foudre = 1; r.veines = 0.8; r.vrai = r.plaie = 0; this.heros.copy(this.h); this.gauche = p.cote < 0; p.score.debut(3); this.combat.pluie.k = 0.55; this.combat.pluie.veut = 0.55; this.sT = 0;
-    if (p.fissures.k < 1) { p.fissures.pose(this.w(0, 0, 0.8), 15); p.fissures.montre(true); p.fissures.k = 1; } p.dore(0); T.chronos.entier(); T.typhon.entier(); T.typhon.tourne(p.cote * 0.24); T.chronos.tourne(-p.cote * 0.5);
+    if (p.fissures.k < 1) { p.fissures.pose(this.w(0, 0, 0.8), 15); p.fissures.montre(true); p.fissures.k = 1; } p.dore(0); T.kronos.entier(); T.typhon.entier(); T.typhon.tourne(p.cote * 0.24); T.kronos.tourne(-p.cote * 0.5);
   },
   etat() {
     const p = this.pal, r = this.rig, T = p.titans; p.range(); r.taille = 1; r.orage = r.vrai = r.plaie = 0; r.veines = 0.8; r.sang = 0.62; r.tremble = 0; r.fige = false; r.marche = null; r.brins = []; r.lampe.i = 0; r.lacet = 0; r.ventV = [1, 0, 0.2]; this.combat.pluie.v = 24; this.net(); this.cachee = false; this.pose_(this.o.x, 0, this.o.z + 1); this.h ??= this.l(-2, 0, 10); this.heros.copy(this.h);
-    for (const t of [T?.chronos, T?.typhon]) if (t) { t.entier(); t.montre(false); } p.breche.fini(); p.mont(false); p.dore(1); p.fissures.feu = 0.3; p.fissures.k = 1; p.fissures.montre(true); p.flottants.partout = false; p.flottants.fige = false; p.flottants.montre(true); p.flottants.k = 1; p.apres(this); this.combat.sombre = 0;
+    for (const t of [T?.kronos, T?.typhon]) if (t) { t.entier(); t.montre(false); } p.breche.fini(); p.mont(false); p.dore(1); p.fissures.feu = 0.3; p.fissures.k = 1; p.fissures.montre(true); p.flottants.partout = false; p.flottants.fige = false; p.flottants.montre(true); p.flottants.k = 1; p.apres(this); this.combat.sombre = 0;
   },
   plans: [
     { dur: 0.95, cam: vue([4.4, 2.6, 7.4], [3.9, 2.7, 6.8], [0, 3.8, 0], [0.2, 3.5, 0], 42, 39), roulis: -0.06, 
@@ -183613,39 +183469,44 @@ const ANCIENS = {
         if (t > 0.75) this.ty(lerp(-32, 0, vif((t - 0.8) / 1.1))); if (t > 1.5 && this.une('r')) { y.vers('rugit', 0.45, vif); y.gueule = 1; p.score.coup('rugit'); } if (t > 1.75) { this.secoue(1.0); if ((this.sT -= dt) <= 0) { this.sT = 0.34; this.flash(0.9); this.son('coup', 0.4); y.nuit = 0.1; for (let i = 0; i < 2; i++) this.fil(this.W(rnd(-30, 30), 46, -56), this.W(rnd(-30, 30), rnd(4, 14), -52), rnd(0.5, 1.2), 0.24, { n: 5 }); } y.nuit = Math.min(0.5, y.nuit + dt * 1.6); this.penche = 0.3 * Math.min(1, (t - 1.75) * 4); }
       } },
     { dur: 1.7, cam: vue([-4.6, 13.0, -2.5], [-6.0, 15.0, -6.5], [-12.3, 19.0, -31], [-12.4, 20.4, -31], 50, 46), 
-      entre() { this.penche = 0; }, vit(dt, t, k) { const y = this.pal.titans.typhon; if (t > 0.85 && this.une('s')) { this.pal.score.coup('arret'); this.pal.score.fond('horloge'); } this.secoue(1.1 * (1 - k * 0.6)); y.nuit = 0.12; y.lampe.p.set(-90, 260, 190); y.lampe.i = Math.floor(t * 11) % 3 ? 0.9 : 0.25; if ((this.sT -= dt) <= 0) { this.sT = 0.3; this.flash(0.8); } } },
-    { dur: 4.3, cam: vue([-0.4, 1.3, 17.4], [-1.0, 1.5, 15.8], [1.4, 5.6, -3], [1.8, 6.2, -4], 46, 44), 
-      entre() { const p = this.pal, y = p.titans.typhon; y.lampe.i = 0; y.nuit = 0.62; y.fige = true; this.eclat(0.35, 0xffe9a8); p.arret.at.copy(this.w(0, 0, 0)); p.arret.montre(true); p.arret.k = 0; p.flottants.montre(true); p.flottants.partout = true; p.flottants.k = 0.25; p.flottants.fige = true; this.combat.pluie.v = 0; this.combat.pluie.veut = 0.8; this.combat.vent.veut = 0; this.rig.ventV = [0.05, 0.05, 0]; this.rig.fige = true; this.combat.sombre = 0.55; },
-      vit(dt, t) { const p = this.pal, c = p.titans.chronos; this.ecran.u.uImp.value = t < 0.07 ? 2 : 0; p.arret.k = doux(t / 1.6); this.noir(0.28); for (const [i, q] of [0.65, 2.07, 3.27].entries()) if (t > q && this.une('c' + i)) { c.montre(true); c.prend(i < 2 ? 'marche' + (i + 1) : 'arme'); this.kr([10.5, 7.6, KR[0]][i], [-19, -13, KR[2]][i]); c.nuit = [0.92, 0.75, 0.35][i]; c.fige = i < 2; this.secoue(0.35); p.fumee.souffle(this.l([10.5, 7.6, KR[0]][i], 0.3, [-19, -13, KR[2]][i]), 2.4, 2, 'cendre'); } } },
+      entre() { this.penche = 0; }, vit(dt, t, k) { const y = this.pal.titans.typhon; if (t > 1.2 && this.une('s')) { this.pal.score.fond('colosse'); this.pal.score.coup('pasgeant'); this.secoue(1.3); } this.secoue(1.1 * (1 - k * 0.6)); y.nuit = 0.12; y.lampe.p.set(-90, 260, 190); y.lampe.i = Math.floor(t * 11) % 3 ? 0.9 : 0.25; if ((this.sT -= dt) <= 0) { this.sT = 0.3; this.flash(0.8); } } },
+    { dur: 2.9, cam: vue([-0.8, 1.3, -1.6], [0.2, 1.0, -0.6], [7.6, 6.6, -27], [7.2, 10.2, -16.5], 50, 56), 
+      entre() { const p = this.pal, y = p.titans.typhon, c = p.titans.kronos; y.lampe.i = 0; y.nuit = 0.62; this.cachee = true; this.combat.sombre = 0.6; c.montre(true); c.nuit = 1; c.prend('marche1'); this.nK = 0; this.pasK(0); for (let i = 0; i < 7; i++) p.fumee.souffle(this.l(rnd(3, 18), rnd(0.5, 6), rnd(-36, -32)), 6, 8, 'pierre'); this.sT = 0.35; },
+      vit(dt, t) { const p = this.pal, c = p.titans.kronos; this.noir(0.16); this.pasK(t / PAS_K); if ((this.sT -= dt) <= 0) { this.sT = rnd(0.55, 0.85); c.nuit = 0.1; c.lampe.p.set(-90, 260, 190); c.lampe.c.setRGB(0.62, 0.8, 1); c.lampe.i = 1.1; this.flash(0.9); this.son('coup', 0.4); this.fil(this.W(rnd(-20, 30), 46, -56), this.W(rnd(0, 30), rnd(4, 14), -50), rnd(0.5, 1.0), 0.24, { n: 5 }); } c.nuit = Math.min(lerp(0.85, 0.35, t / 2.9), c.nuit + dt * 1.3); c.lampe.i = Math.max(0, c.lampe.i - dt * 3); this.laboure(c, dt); if (Math.random() < dt * 9) p.fumee.souffle(vec(c.lieu.x + rnd(-3, 3), this.P.y + rnd(0.3, 2), c.lieu.z - 2), 3, 2, 'pierre'); } },
+    { dur: 1.75, cam: Object.assign(function (k) { const e = this.fer(this.pal.titans.kronos, 2), q = lerp(6.4, 5.2, k), a = vec(e.x + q, this.P.y + 0.8, e.z + 6.6), b = vec(e.x - 1.2, this.P.y + lerp(1.3, 2.4, k), e.z + 1.5); return [a, a, b, b, 48, 50]; }, { libre: true }), roulis: -0.05, 
+      entre() { const c = this.pal.titans.kronos; c.nuit = 0.4; c.lampe.i = 0; this.cachee = false; },
+      vit(dt, t) { const p = this.pal, c = p.titans.kronos; this.noir(0.12); this.pasK(2.9 / PAS_K + t / PAS_K); c.nuit = lerp(0.5, 0.25, t / 1.7); this.laboure(c, dt); if (t > 0.1 && this.une('tr')) p.score.coup('traine', 1.2); } },
     { dit: 'Encore vous.', pause: 1.1, cam: vue([-1.5, 4.3, 5.2], [-1.0, 4.5, 4.2], [0.5, 5.4, 0], [0.4, 5.3, 0], 42, 38), 
-      entre() { const c = this.pal.titans.chronos; this.rig.fige = false; this.vers(Q.las, 0.6); c.fige = false; c.nuit = 0.3; }, vit(dt, t, k) { this.rig.fureur = 0.2 + 0.5 * k; this.noir(0.28); } },
-    { dur: 1.95, cam: vue([-8.2, 1.4, 9.4], [-7.0, 1.6, 8.6], [1.6, 6.6, -2.4], [1.0, 5.6, -1.6], 54, 48), roulis: 0.05, 
-      entre() { const c = this.pal.titans.chronos; c.vers('leve', 0.55); this.noir(0.2); this.pal.score.coup('fauxsiffle'); },
-      vit(dt, t) { const p = this.pal, c = p.titans.chronos; if (t > 0.84 && this.une('a')) c.vers('abat', 0.2, elan); if (t > 0.88 && this.une('m')) this.vers(Q.attrape, 0.13, vif); if (t > 1.01) this.accroche(c); if (t > 1.05 && this.une('x')) { p.score.coup('attrape'); this.secoue(2.0); this.eclat(0.6); this.ecran.c2 = this.main('D', 0, 0); this.onde(this.w(0, 0, 0), 11, 0xffe9a8); this.onde(this.w(0, 0, 0), 5, 0xffffff); this.gravats(this.w(0, 0.1, 0), 40, 11, 0.4); this.gerbe(this.main('D', 0, 0), 40, 9, ORP, BLANC); } this.ecran.u.uImp.value = t > 1.05 && t < 1.11 ? 1 : t >= 1.11 && t < 1.19 ? 2 : 0; } },
-    { dit: 'Ton temps est passé, père.', pause: 0.9, cam: vue([-2.7, 1.25, 5.0], [-2.3, 1.1, 4.3], [1.7, 7.4, -4], [1.7, 7.8, -4], 58, 54), 
-      entre() { const c = this.pal.titans.chronos; c.tremble = 1.4; this.ecran.u.uImp.value = 0; this.rig.fureur = 0.7; }, vit(dt, t, k) { const c = this.pal.titans.chronos; this.accroche(c); this.noir(0.15); this.secoue(0.12 + 0.2 * k); if (Math.random() < dt * 16) this.lueurs.add(this.main('D', rnd(-0.2, 0.2), 0), vec(rnd(-3, 3), rnd(0, 4), rnd(-1, 3)), { vie: 0.5, t: 0.07, g: 12, c: ORP }); c.lampe.p.set(-40, 60, 120); c.lampe.c.setRGB(0.6, 0.8, 1); c.lampe.i = 0.5 * k; } },
+      entre() { const c = this.pal.titans.kronos; this.vers(Q.las, 0.6); c.vers('arme', 0.7); this.kr(KR[0], KR[2]); c.nuit = 0.28; }, vit(dt, t, k) { this.rig.fureur = 0.2 + 0.5 * k; this.noir(0.2); } },
+    { dur: 1.95, cam(k, t) { return (t < 0.9 ? DOMINE : ATTRAPE).call(this); }, roulis: 0.05, 
+      entre() { const c = this.pal.titans.kronos; c.vers('leve', 0.55); this.noir(0.2); this.pal.score.coup('fauxsiffle'); },
+      vit(dt, t) { const p = this.pal, c = p.titans.kronos; if (t > 0.84 && this.une('a')) c.vers('abat', 0.2, elan); if (t > 0.88 && this.une('m')) this.vers(Q.attrape, 0.13, vif); if (t > 1.01) this.accroche(c); if (t > 1.05 && this.une('x')) { p.score.coup('attrape'); this.secoue(2.0); this.eclat(0.6); this.ecran.c2 = this.main('D', 0, 0); this.onde(this.w(0, 0, 0), 11, 0xffe9a8); this.onde(this.w(0, 0, 0), 5, 0xffffff); this.gravats(this.w(0, 0.1, 0), 40, 11, 0.4); this.gerbe(this.main('D', 0, 0), 40, 9, ORP, BLANC); } this.ecran.u.uImp.value = t > 1.05 && t < 1.11 ? 1 : t >= 1.11 && t < 1.19 ? 2 : 0; } },
+    { dit: "Tu aurais dû m'avaler, père.", pause: 0.9, cam: vue([-2.7, 1.25, 5.0], [-2.3, 1.1, 4.3], [1.7, 7.4, -4], [1.7, 7.8, -4], 58, 54), 
+      entre() { const c = this.pal.titans.kronos; c.tremble = 1.4; this.ecran.u.uImp.value = 0; this.rig.fureur = 0.7; }, vit(dt, t, k) { const c = this.pal.titans.kronos; this.accroche(c); this.noir(0.15); this.secoue(0.12 + 0.2 * k); if (Math.random() < dt * 16) this.lueurs.add(this.main('D', rnd(-0.2, 0.2), 0), vec(rnd(-3, 3), rnd(0, 4), rnd(-1, 3)), { vie: 0.5, t: 0.07, g: 12, c: ORP }); c.lampe.p.set(-40, 60, 120); c.lampe.c.setRGB(0.6, 0.8, 1); c.lampe.i = 0.5 * k; } },
     { dur: 1.9, cam: vue([-6.6, 1.6, 7.6], [-7.6, 1.8, 8.6], [1.4, 4.6, -3], [2.4, 6.0, -4.4], 54, 57), 
-      entre() { const c = this.pal.titans.chronos; c.tremble = 0; this.vers(Q.tire, 0.16, vif); c.vers('tire', 0.2, vif); this.pal.score.coup('arrache'); this.secoue(1); },
+      entre() { const c = this.pal.titans.kronos; c.tremble = 0; this.vers(Q.tire, 0.16, vif); c.vers('tire', 0.2, vif); this.pal.score.coup('arrache'); this.secoue(1); },
       vit(dt, t) {
-        const p = this.pal, c = p.titans.chronos; this.noir(0); if (t > 0.48 && this.une('z')) { this.cachee = true; const a = this.w(0, 3, 0), e = c.monde('brasD', vec()); this.fil(a, e, 0.9, 0.24, { n: 6 }); this.son('file'); }
+        const p = this.pal, c = p.titans.kronos; this.noir(0); if (t > 0.48 && this.une('z')) { this.cachee = true; const a = this.w(0, 3, 0), e = c.monde('brasD', vec()); this.fil(a, e, 0.9, 0.24, { n: 6 }); this.son('file'); }
         if (t > 0.62 && this.une('x')) { const e = c.monde('brasD', vec()), d = vec(p.cote * 0.75, 0.5, 0.5); this.bras = c.coupe('bras', { v: vec(p.cote * 6.5, 10, 0.5), w: vec(2.4, 0.8, -3.6 * p.cote), sol: this.P.y, bas: 0.7 }); p.tombeur(this.bras, 0.7); p.sang.gicle(e, d, { n: 160, v: 14, ouvre: 0.7, c: 'or', t: 0.17 }); this.jA = p.sang.jet({ at: e, dir: d, debit: 90, v: 10, c: 'or', dur: 7 }); this.son('coup', 0.8); this.secoue(2.2); this.eclat(0.5, 0xfff0c0); this.ecran.c2 = e.clone(); c.vers('hurle', 0.22, vif); c.gueule = 1; c.sang = 0.35; this.cachee = false; this.pose_(e.x - this.P.x + 0.4 * p.cote, 0, e.z - this.P.z + 1.4); this.rig.lacet = p.cote * 1.15; this.pose = Q.lanceT; this.pb = null; this.rig.ct = 9; this.rig.sang = 0.22; }
         if (t > 0.66) c.decal.multiplyScalar(Math.exp(-dt * 8)); if (this.jA) c.monde('brasD', this.jA.at); if (t > 0.76 && this.une('c')) p.score.coup('cri'); this.ecran.u.uImp.value = t > 0.62 && t < 0.68 ? 1 : t >= 0.68 && t < 0.75 ? 2 : 0;
         if (t > 1.3 && this.une('f')) { this.cachee = true; const e = this.bras.point('faux', vec()); this.faux = c.coupe('faux', { de: this.bras }); const s = this.l(6.5, 9.5, -13); this.fil(this.rig.mesh.position.clone().setY(this.P.y + 3), e, 0.6, 0.2, { n: 4 }); this.fil(e, s, 0.8, 0.26, { n: 5 }); this.faux.ote(); this.son('coup', 0.7); } } },
-    { dur: 1.35, cam: vue([-11.0, 2.4, 5.0], [-11.4, 2.5, 4.6], [1.0, 6.4, -2], [1.0, 6.5, -2], 58, 57), 
+    { dur: 1.75, cam: vue([-10.6, 2.3, 5.4], [-11.4, 2.5, 4.6], [1.4, 6.4, -2.4], [1.0, 6.5, -2], 58, 57), 
       entre() {
-        const p = this.pal, c = p.titans.chronos, f = c.morceaux.faux; this.baton = false; this.cachee = false; this.rig.lacet = 0; this.pose_(this.o.x - 0.4 * p.cote, 0, this.o.z + 2.6); this.pose = Q.fauche; this.pb = null; this.rig.fureur = 1; this.rig.sang = 0.3; f.root.visible = true; f.sang = 0.35; for (const k of ['faux']) f.vu[c.id[k]] = 1; c.decal.set(0, 0, 0); c.prend('fige'); c.fige = true; c.gueule = 0.6; this.jA?.stop(); p.score.coup('tranche'); this.eclat(0.4); this.secoue(0.8);
-        const b = c.monde('buste', vec()), n = c.monde('cou', vec()), x = p.cote; p.lames.coupe(vec(b.x - 7 * x, b.y + 5, b.z + 2), vec(b.x + 7 * x, b.y - 3, b.z + 2), { w: 1.0, dur: 0.34, courbe: 0.22 }); p.lames.coupe(vec(n.x + 5 * x, n.y + 2, n.z + 2), vec(n.x - 5 * x, n.y - 1.4, n.z + 2), { w: 0.7, dur: 0.3, courbe: -0.2 }); p.lames.coupe(vec(b.x + 6 * x, b.y + 8, b.z + 2), vec(b.x - 6 * x, b.y - 7, b.z + 2), { w: 0.8, dur: 0.38, courbe: 0.16 });
+        const p = this.pal, c = p.titans.kronos, f = c.morceaux.faux; this.baton = false; this.rig.fureur = 1; f.root.visible = true; for (const k of ['faux']) f.vu[c.id[k]] = 1; c.decal.set(0, 0, 0); c.vers('fige', 0.25); c.gueule = 0.8; p.score.fond('massacre'); this.nC = 0; this.av = this.w(3.5, 4, 0); this.tC = 9;
       },
-      vit(dt, t) { const p = this.pal, c = p.titans.chronos; this.enMain(); this.ecran.u.uImp.value = t < 0.06 ? 1 : t < 0.14 ? 2 : 0; if (t > 0.72 && this.une('t')) { const b = c.monde('buste', vec()), x = p.cote; p.lames.trait(vec(b.x - 3.4 * x, b.y + 1.0, b.z + 1.6), vec(b.x + 3.4 * x, b.y - 0.7, b.z + 1.6), { w: 0.10, dur: 0.6, c: 'or' }); } } },
+      vit(dt, t) {
+        const p = this.pal, c = p.titans.kronos, x = p.cote; for (const [i, q] of [0.08, 0.56, 1.06].entries()) if (t > q && this.une('k' + i)) this.fauche3(i); this.tC += dt; this.enMain(); this.ecran.u.uImp.value = this.nC === 3 && this.tC < 0.05 ? 1 : 0;
+        c.decal.multiplyScalar(Math.exp(-dt * 7)); c.tremble = Math.max(0, 2.4 - this.tC * 6); for (const j of this.jK ?? []) c.monde(j.os, j.at); if (this.jA) c.monde('brasD', this.jA.at);
+      } },
     { dur: 2.7, cam: vue([-11.4, 2.5, 4.6], [-12.2, 2.2, 6.0], [1.0, 6.5, -2], [0.6, 4.8, -2], 57, 58), 
       entre() {
-        const p = this.pal, c = p.titans.chronos, x = p.cote; p.score.coup('reprise'); p.score.fond('massacre'); p.arret.casse(); p.flottants.fige = false; p.flottants.partout = false; p.flottants.k = 0; this.combat.pluie.v = 32; this.combat.pluie.veut = 0.34; this.rig.ventV = [0.8, 0, 0.4]; this.secoue(1.2); c.fige = false; p.titans.typhon.fige = false; c.sang = 0.6; const b = c.monde('buste', vec());
-        this.haut = c.coupe('buste', { v: vec(-x * 2.4, 0.2, 0.9), w: vec(0.05, 0, 0.42 * x), g: 3.2, sol: this.P.y, bas: 1.7, sang: 0.5, pivot: vec(b.x - x * 1.5, b.y, b.z) }); this.tete = c.coupe('tete', { de: this.haut, v: vec(x * 2.4, 6.5, 2.2), w: vec(-1.4, 1.1, -2.0 * x), g: 13, sol: this.P.y, bas: 0.9, sang: 0.4 }); p.tombeur(this.haut, 1.2); p.tombeur(this.tete, 0.6); this.b0 = b; p.sable.explose(b, 900, 9); p.sable.coule(b, 2.4, 260); p.score.coup('sable'); this.jB = p.sang.jet({ at: b.clone(), dir: vec(0, 1, 0.1), debit: 130, v: 11, c: 'or', dur: 2.6 });
+        const p = this.pal, c = p.titans.kronos, x = p.cote; this.secoue(1.2); this.jA?.stop(); for (const j of this.jK ?? []) j.stop(); this.jK = null; c.decal.set(0, 0, 0); c.tremble = 0; c.gueule = 0.2; c.sang = 0.6; const b = c.monde('buste', vec());
+        this.haut = c.coupe('buste', { v: vec(-x * 2.4, 0.2, 0.9), w: vec(0.05, 0, 0.42 * x), g: 3.2, sol: this.P.y, bas: 1.7, sang: 0.5, pivot: vec(b.x - x * 1.5, b.y, b.z) }); this.tete = c.coupe('tete', { de: this.haut, v: vec(x * 2.4, 6.5, 2.2), w: vec(-1.4, 1.1, -2.0 * x), g: 13, sol: this.P.y, bas: 0.9, sang: 0.4 }); p.tombeur(this.haut, 1.2); p.tombeur(this.tete, 0.6); this.b0 = b; p.sang.gicle(b, vec(0, 1, 0.25), { n: 190, v: 13, ouvre: 0.9, c: 'or', t: 0.18 }); this.jB = p.sang.jet({ at: b.clone(), dir: vec(0, 1, 0.1), debit: 130, v: 11, c: 'or', dur: 2.6 });
       },
-      vit(dt, t, k) { const p = this.pal, c = p.titans.chronos; this.enMain(); if (t > 0.2 && this.une('gl')) p.score.coup('glisse'); if (t > 0.45) this.haut.g = 20; c.monde('buste', this.jB.at); if (t > 0.5 && this.une('g')) c.vers('croule', 1.1, elan); if (t > 1.35 && this.une('p')) { p.sable.explose(this.l(KR[0], 1.5, KR[2]), 500, 7); this.secoue(1.2); p.sang.flaque(this.l(KR[0] - 1, 0, KR[2] + 2), 3.4, 'or', 1.4); p.fumee.souffle(this.l(KR[0], 0.6, KR[2]), 5, 7, 'pierre'); } if (t > 1.3) c.part = this.haut.part = Math.min(1, (t - 1.3) / 1.2); this.rig.sang = 0.3 + 0.12 * k; } },
+      vit(dt, t, k) { const p = this.pal, c = p.titans.kronos; this.enMain(); if (t > 0.2 && this.une('gl')) p.score.coup('glisse'); if (t > 0.45) this.haut.g = 20; c.monde('buste', this.jB.at); if (t > 0.5 && this.une('g')) c.vers('croule', 1.1, elan); if (t > 1.35 && this.une('p')) { for (let i = 0; i < 5; i++) p.fumee.souffle(this.l(KR[0] + rnd(-3, 3), 0.8, KR[2] + rnd(-2, 2)), 4, 6, 'cendre'); this.secoue(1.2); p.score.coup('sable', 0.6); p.sang.flaque(this.l(KR[0] - 1, 0, KR[2] + 2), 3.4, 'or', 1.4); p.fumee.souffle(this.l(KR[0], 0.6, KR[2]), 5, 7, 'pierre'); } if (t > 1.3) { c.part = this.haut.part = Math.min(1, (t - 1.3) / 1.2); if (Math.random() < dt * 16) p.fumee.souffle(this.l(KR[0] + rnd(-3, 3), rnd(0.5, 4), KR[2] + rnd(-1, 2)), 2.4, 2, 'cendre'); } this.rig.sang = 0.3 + 0.12 * k; } },
     { dur: 1.5, cam: vue([4.6, 1.5, 9.6], [4.2, 1.7, 8.6], [-6.6, 11.5, -20], [-6.4, 10.2, -18], 58, 56), 
-      entre() { const p = this.pal, y = p.titans.typhon; for (const m of [this.haut, this.bras]) m?.ote(); p.titans.chronos.montre(false); p.titans.chronos.part = 0; this.tete.root.visible = false; this.rig.lacet = Math.PI + 0.35 * p.cote; this.pose = Q.appui; this.pb = null; this.baton = true; this.rig.ct = 9; y.nuit = 0.25; y.vers('arme', 0.4); y.gueule = 1; p.score.coup('rugit', 0.9); this.flash(0.7); },
-      vit(dt, t) { const p = this.pal, y = p.titans.typhon; this.enMain(); this.secoue(0.6); if (t > 0.62 && this.une('a')) y.vers('frappe', 0.42, elan); if (t > 0.98 && this.une('z')) { const a = this.w(0, 3, 2.6); this.cachee = true; p.titans.chronos.morceaux.faux.ote(); this.fil(a, y.monde('s2b', vec()), 1.2, 0.3, { n: 7 }); this.colonne(a); this.son('file'); this.eclat(0.5); } if (t > 1.1 && this.une('c')) { this.gravats(this.w(0, 0.2, 1), 70, 13, 0.5); p.fumee.souffle(this.w(0, 0.6, 1), 5, 7, 'pierre'); this.secoue(2); p.score.coup('meteore', 0.8); } } },
+      entre() { const p = this.pal, y = p.titans.typhon; for (const m of [this.haut, this.bras]) m?.ote(); p.titans.kronos.montre(false); p.titans.kronos.part = 0; this.tete.root.visible = false; this.rig.lacet = Math.PI + 0.35 * p.cote; this.pose = Q.appui; this.pb = null; this.baton = true; this.rig.ct = 9; y.nuit = 0.25; y.vers('arme', 0.4); y.gueule = 1; p.score.coup('rugit', 0.9); this.flash(0.7); },
+      vit(dt, t) { const p = this.pal, y = p.titans.typhon; this.enMain(); this.secoue(0.6); if (t > 0.62 && this.une('a')) y.vers('frappe', 0.42, elan); if (t > 0.98 && this.une('z')) { const a = this.w(0, 3, 2.6); this.cachee = true; p.titans.kronos.morceaux.faux.ote(); this.fil(a, y.monde('s2b', vec()), 1.2, 0.3, { n: 7 }); this.colonne(a); this.son('file'); this.eclat(0.5); } if (t > 1.1 && this.une('c')) { this.gravats(this.w(0, 0.2, 1), 70, 13, 0.5); p.fumee.souffle(this.w(0, 0.6, 1), 5, 7, 'pierre'); this.secoue(2); p.score.coup('meteore', 0.8); } } },
     { dur: 3.1, cam: vue([4.5, 15.5, -4.5], [1.0, 18.5, -7.5], [-12, 17.5, -31], [-12.4, 19.5, -32], 50, 48), 
       entre() { this.nT = 0; this.sT = 0.22; this.av = this.pal.titans.typhon.monde('s2b', vec()); this.pal.titans.typhon.vers('rugit', 0.5); this.jets = []; },
       vit(dt, t) {
@@ -183671,20 +183532,33 @@ const ANCIENS = {
       vit(dt, t) { const p = this.pal, T = this.tete; if (t < 0.16) this.trainee(); else if (this.une('l')) { const x = p.cote; T.lache({ v: vec(-0.6 * x, 4.2, 3.9), w: vec(5.2, 0.6, 0.8 * x), sol: this.P.y, bas: 1.3, g: 13 }); T.choc = (m, f) => { if (this.une('ro')) p.score.coup('roule'); this.secoue(Math.min(1, f * 0.12)); p.sang.gicle(m.la(vec()).setY(this.P.y + 0.2), vec(0, 1, 0.4), { n: 24, v: 4, c: 'or' }); }; } if (t > 0.9) { T.v.x *= 1 - 3 * dt; T.v.z *= 1 - 3 * dt; T.w.multiplyScalar(1 - 2.6 * dt); T.vise(COUCHEE.setFromEuler(new THREE.Euler(-0.2, 0.5 * p.cote, 1.15 * p.cote, 'YXZ')), 1 - Math.exp(-dt * 4)); } if (t > 0.7 && this.une('r')) this.vers(Q.las, 0.7); if (t > 1.0) this.penche = 0.22 * Math.max(0, 1 - (t - 1.0) / 0.6); } },
     { dit: "Toi, tu n'es qu'un voleur.", pause: 1.4, cam: vue([2.7, 3.9, 6.6], [1.7, 4.7, 5.9], [-0.1, 4.9, 1], [0, 5.35, 1], 40, 36), 
       entre() { this.vers(POSES.roi, 0.9); this.penche = 0; this.rig.ventV = [1, 0, 0.35]; this.combat.vent.veut = 0; },
-      vit(dt, t, k) { const r = this.rig; r.foudre = clamp((t - 0.9) / 0.4, 0, 1); r.fureur = 0.6 + 0.4 * k; r.veines = 0.8 + 0.2 * k; this.combat.sombre = 0.4 * (1 - k); this.tete.part = clamp((t - 0.5) / 1.4, 0, 1); if (t > 0.5 && this.une('sb')) { this.pal.sable.explose(this.tete.la(vec()), 700, 3); this.pal.score.coup('sable', 0.5); } this.souleve(dt, 26, BLEU, 6); if (t > 0.9 && this.une('f')) { this.son('tonnerre', 0.7); this.flash(1); this.secoue(0.3); this.eclat(0.35); } this.lumB.intensity = 26 + 40 * r.foudre; } },
+      vit(dt, t, k) { const r = this.rig; r.foudre = clamp((t - 0.9) / 0.4, 0, 1); r.fureur = 0.6 + 0.4 * k; r.veines = 0.8 + 0.2 * k; this.combat.sombre = 0.4 * (1 - k); this.tete.part = clamp((t - 0.5) / 1.4, 0, 1); if (t > 0.5 && this.une('sb')) { const o = this.tete.la(vec()); for (let i = 0; i < 4; i++) this.pal.fumee.souffle(vec(o.x + rnd(-1, 1), o.y + rnd(-0.4, 0.8), o.z + rnd(-0.6, 0.6)), 1.8, 7, 'cendre'); this.pal.score.coup('sable', 0.35); } this.souleve(dt, 26, BLEU, 6); if (t > 0.9 && this.une('f')) { this.son('tonnerre', 0.7); this.flash(1); this.secoue(0.3); this.eclat(0.35); } this.lumB.intensity = 26 + 40 * r.foudre; } },
   ],
 };
 Object.assign(M, {
   l(x, y, z) { return this.w(x * this.pal.cote, y, z); },
   ty(y) { const T = this.pal.titans.typhon; T.lieu.copy(this.l(TY[0], 0, TY[2])).setX(this.P.x); T.lieu.y = this.P.y + y; },
-  kr(x, z) { this.pal.titans.chronos.lieu.copy(this.l(x, 0, z)); this.pal.titans.chronos.decal.set(0, 0, 0); },
+  kr(x, z) { this.pal.titans.kronos.lieu.copy(this.l(x, 0, z)); this.pal.titans.kronos.decal.set(0, 0, 0); },
+  pasK(s) { 
+    const p = this.pal, c = p.titans.kronos, N = 6, n = Math.min(N, Math.floor(s)), k = Math.min(1, (n + (s >= N ? 0 : doux((s - n) / 0.9))) / N); this.kr(lerp(DE[0], KR[0], k), lerp(DE[1], KR[2], k)); c.tourne(-p.cote * lerp(0.26, 0.5, k));
+    while (this.nK < n) { this.nK++; const d = this.nK % 2, a = c.monde(d ? 'piedD' : 'piedG', vec()).setY(this.P.y + 0.2); if (this.nK < N) c.vers(d ? 'marche2' : 'marche1', PAS_K * 0.92); p.score.coup('pasgeant', 0.85); this.secoue(1.0); this.saute(this.h, 12); this.gravats(a, 9, 4.5); p.fumee.souffle(a, 2.6, 5, 'pierre'); }
+  },
+  laboure(c, dt) { const e = this.fer(c); if (e.y > this.P.y + 1.4) return; if (Math.random() < dt * 70) for (let i = 0; i < 2; i++) this.lueurs.add(vec(e.x + rnd(-0.3, 0.3), this.P.y + 0.12, e.z + rnd(-0.3, 0.3)), vec(rnd(-2.5, 2.5), rnd(1, 6), rnd(-5, 0)), { vie: rnd(0.25, 0.6), t: rnd(0.05, 0.11), g: 13, sol: this.P.y + 0.05, c: i ? OR : ORP }); if (Math.random() < dt * 14) this.gravats(vec(e.x, this.P.y + 0.15, e.z), 2, 3, 0.16); },
+  fer(c, i) { if (i !== undefined) return c.monde('faux', vec(), ...FER[i]); let b = null; for (const q of FER) { const e = c.monde('faux', vec(), ...q); if (!b || e.y < b.y) b = e; } return b; }, 
+  fauche3(i) { 
+    const p = this.pal, c = p.titans.kronos, x = p.cote, r = this.rig, L = [[5.6, -2.0, -0.9], [1.9, -3.2, 0.8], [-0.4, 2.6, 0]][i], b = c.monde('buste', vec()), n = c.monde('cou', vec()); this.cachee = false; this.pose_(this.o.x + L[0] * x, 0, this.o.z + L[1]); r.lacet = L[2] * x; this.pose = Q.fauche; this.pb = null; r.ct = 9; r.sang = 0.24 + 0.03 * i;
+    const a = this.w(L[0] * x, 3.4, L[1]); this.fil(this.av, a, 0.8, 0.2, { n: 5, jag: 0.12 }); this.av = a; this.gravats(this.w(L[0] * x, 0.1, L[1]), 12, 6); const f = c.morceaux.faux; f.sang = 0.25 + 0.1 * i;
+    const C3 = [[vec(b.x - 7 * x, b.y + 5, b.z + 2), vec(b.x + 7 * x, b.y - 3, b.z + 2), 1.0, 0.22], [vec(b.x + 6 * x, b.y + 8, b.z + 2), vec(b.x - 6 * x, b.y - 7, b.z + 2), 0.9, 0.16], [vec(n.x + 5 * x, n.y + 2, n.z + 2), vec(n.x - 5 * x, n.y - 1.4, n.z + 2), 0.8, -0.2]][i]; p.lames.coupe(C3[0], C3[1], { w: C3[2], dur: 0.32, courbe: C3[3] });
+    const d = C3[1].clone().sub(C3[0]).normalize(), o = i === 2 ? n : b; p.sang.gicle(vec(o.x, o.y, o.z + 1), vec(d.x, 0.45, 0.5), { n: 130 + 20 * i, v: 15, ouvre: 0.6, c: 'or', t: 0.17 }); const j = p.sang.jet({ at: o, dir: vec(d.x * 0.6, 0.5, 0.7), debit: 60, v: 9, c: 'or', dur: 1.6 }); j.os = i === 2 ? 'cou' : 'buste'; (this.jK ??= []).push(j);
+    c.decal.set(d.x * 1.5, 0, -0.9); c.vers(['recule1', 'recule2', 'fige'][i], 0.16, vif); c.sang = 0.35 + 0.1 * i; c.gueule = i < 2 ? 1 : 0.3; p.score.coup(i < 2 ? 'tetecoupee' : 'tranche', i < 2 ? 0.8 : 1); if (!i) p.score.coup('cri', 0.8); this.son('coup', 0.5); this.secoue(1.6 + 0.3 * i); this.flash(0.6); this.ecran.c2 = o.clone(); this.tC = 0; this.nC = i + 1;
+  },
   accroche(c) { const h = this.main('D', 0, 0), b = c.monde('faux', vec(), ...LAME); c.decal.add(h.sub(b)); }, 
-  enMain() { const f = this.pal.titans.chronos.morceaux.faux; if (!f.root.visible) return; const r = this.rig, a = r.monde(r.paume('G', vec()), vec()), b = r.monde(r.paume('D', vec()), vec()), d = a.clone().sub(b); if (this.baton) { b.y = this.P.y + 5.2; f.tient('faux', b, vec(0, 1, 0), vec(Math.cos(r.lacet), 0, -Math.sin(r.lacet)), 1.7 / 32); return; } f.tient('faux', b.addScaledVector(d, 0.5), d, vec(Math.sin(r.lacet), -0.5, Math.cos(r.lacet)), 1.7 / 32); },
+  enMain() { const f = this.pal.titans.kronos.morceaux.faux; if (!f.root.visible) return; const r = this.rig, a = r.monde(r.paume('G', vec()), vec()), b = r.monde(r.paume('D', vec()), vec()), d = a.clone().sub(b); if (this.baton) { b.y = this.P.y + 5.2; f.tient('faux', b, vec(0, 1, 0), vec(Math.cos(r.lacet), 0, -Math.sin(r.lacet)), 1.7 / 32); return; } f.tient('faux', b.addScaledVector(d, 0.5), d, vec(Math.sin(r.lacet), -0.5, Math.cos(r.lacet)), 1.7 / 32); },
   dosZ(y, t) { const q = y.monde('buste', vec(), 0, 62, -14), z = this.rig.mesh.position; z.x = q.x; z.z = q.z; this.vol = q.y - this.P.y; },
   trainee() { const r = this.rig, h = r.monde(r.paume('D', vec()), vec()), t = vec(h.x + 0.5 * this.pal.cote, this.P.y + 0.95, h.z - 2.1), d = t.clone().sub(h); this.tete.tient('barbe2', h, d, vec(0, 1, 0.2)); this.tete.sang = 0.45; }, 
 });
 const COUCHEE = new THREE.Quaternion(); 
-const LAME = [0, 96, 30]; 
+const FER = [[0, 96, 30], [0, 94, 50], [0, 84, 70], [0, 64, 84], [0, 48, 90]], LAME = [0, 96, 30]; 
 
 Object.assign(M, {
   goutte(at, t = 0.1) { this.lueurs.add(at, vec(rnd(-0.2, 0.2), 0, rnd(0, 0.3)), { vie: 0.8, t, g: 14, sol: this.P.y + 0.04, c: Math.random() < 0.7 ? OR : ORP }); },
@@ -183696,7 +183570,7 @@ export class Paliers {
   constructor(Z) { 
     this.Z = Z; const g = Z.g, A = g.levelDef.cite.arena, c = this.C = vec(A.c[0] * 2, Z.P.y, A.c[1] * 2), rx = A.r[0] * 2, rz = A.r[1] * 2; Object.assign(Z, M); Z.o = vec();
     this.blocs = []; this.vortex = new Vortex(g, vec(c.x, c.y, c.z - 44)); this.banc = new Banc(g, c); this.yeux = new Yeux(g); this.fissures = new Fissures(g, c.y, Z.sillon); this.breche = new Breche(g, c, rx, rz); this.flottants = new Flottants(g, c, rx, rz); this.score = new ScoreZeus(Z);
-    this.sang = new Sang(g, c.y); this.sable = new Sable(g, c.y); this.arret = new Arret(g); this.lames = new Lames(g); this.fumee = new Fumee(g, c.y); this.titans = null; this.U = prepare(g, this); this.fc0 = this.fissures.u.uFc.value.map((q) => q.clone()); 
+    this.sang = new Sang(g, c.y); this.lames = new Lames(g); this.fumee = new Fumee(g, c.y); this.titans = null; this.U = prepare(g, this); this.fc0 = this.fissures.u.uFc.value.map((q) => q.clone()); 
     this.flaque = nappe('ichor', 1, { trouble: 0.4, plat: true }); this.flaque.visible = false; this.flaqueR = 0; g.scene.add(this.flaque); this.range(); this.fissures.montre(false); this.flottants.montre(false); this.flottants.k = 0;
   }
   charge() { return chargeTitans(this.Z.rig, this.Z.g.scene).then((T) => { this.titans = T; }); } 
@@ -183718,10 +183592,10 @@ export class Paliers {
   }
   joue(n) { this.Z.scene(n === 2 ? SANG : this.titans ? ANCIENS : { n: 3, plans: [], debut() { this.pal.lieu(); this.h = this.l(-2, 0, 10); }, etat: ANCIENS.etat }); } 
   lieu(neuf) { const Z = this.Z, x = Z.rig.mesh.position.x - Z.P.x; if (neuf || !this.cote) this.cote = x > 0 ? 1 : -1; Z.o.set(12.5 * this.cote, 0, -5); Z.h = Z.w(2, 0, 10); } 
-  range() { for (const o of [this.vortex, this.banc, this.yeux, this.arret]) o.montre(false); this.flaque.visible = false; Object.assign(this.vortex, { k: 0, oeil: 0, bas: 0, v: 1, vif: 0, eclat: 0 }); Object.assign(this.banc, { k: 0, ouvre: 0, eclat: 0 }); this.yeux.k = this.yeux.feu = 0; const Z = this.Z; if (this.scoreOn) this.score.fin(); this.scoreOn = false; if (Z.combat) { Z.combat.vent.veut = 0; Z.combat.pluie.v = 24; } }
+  range() { for (const o of [this.vortex, this.banc, this.yeux]) o.montre(false); this.flaque.visible = false; Object.assign(this.vortex, { k: 0, oeil: 0, bas: 0, v: 1, vif: 0, eclat: 0 }); Object.assign(this.banc, { k: 0, ouvre: 0, eclat: 0 }); this.yeux.k = this.yeux.feu = 0; const Z = this.Z; if (this.scoreOn) this.score.fin(); this.scoreOn = false; if (Z.combat) { Z.combat.vent.veut = 0; Z.combat.pluie.v = 24; } }
   scene(d, reel) { this.scoreOn = true; if (this.titans) for (const t of Object.values(this.titans)) if (t.la) t.update(d); const Z = this.Z, g = Z.g, s = Z.ecran.pas(g.renderer.getDrawingBufferSize(S2)), cam = g.camera; for (const o of [this.vortex, this.banc, this.yeux]) o.update(d, cam, s); this.score.update(reel); this.reste(d); this.roule(d); if (this.flaque.visible) { const r = this.flaque.scale.x; this.flaque.scale.setScalar(r + (Math.max(0.02, this.flaqueR) - r) * Math.min(1, d * 7)); } }
   update(dt) { const Z = this.Z, g = Z.g; if (this.titans) for (const t of Object.values(this.titans)) if (t.la) t.update(dt); const L = [this.vortex, this.banc, this.yeux].filter((o) => o.on); if (L.length) { const s = Z.ecran.pas(g.renderer.getDrawingBufferSize(S2)); for (const o of L) o.update(dt, g.camera, s); } for (const e of Object.values(this.U)) e.update?.(dt); this.reste(dt); if (this.blocs.length) this.roule(dt); } 
-  get C5() { return [this.sang, this.sable, this.arret, this.lames, this.fumee]; }
+  get C5() { return [this.sang, this.lames, this.fumee]; }
   reste(dt) { for (const c of this.C5) c.update(dt); this.fissures.update(dt); this.breche.update(dt); this.flottants.update(dt); }
   bloc(at, v) { const a = rnd(0, TAU), s = rnd(0.3, 1) * v, L = this.Z.combat.B.L; this.Z.combat.B.add(at, vec(Math.cos(a) * s, 0, Math.sin(a) * s), rnd(0.3, 0.8)); const b = L[L.length - 1]; b.vy = rnd(4, 10); this.blocs.push(b); }
   roule(dt) { const L = this.Z.combat.B.L; this.blocs = this.blocs.filter((b) => { b.v.multiplyScalar(Math.exp(-0.8 * dt)); if (b.t < b.r + 1.1 && dt < 9) return true; const i = L.indexOf(b); if (i >= 0) L.splice(i, 1); this.Z.gravats(vec(b.p.x, this.Z.P.y + 0.3, b.p.z), 5, 3.5); return false; }); } 
@@ -184751,8 +184625,6 @@ const TITANS = [
   [6.4, [[0, 42, 3.2], [3.3, 41, 3.1]], [[0, [49, 54], [57, 61], [54, 57, 61], 3.2], [3.3, [53, 60], [56, 65], [53, 56, 60], 3.1]], [[0, 42, 1], [3.3, 41, 0.9], [5.2, 41, 0.6]]],
   [7, [[0, 35, 3], [3.1, 36, 3.9]], [[0, [47, 53], [59, 68], [47, 53, 62], 3], [3.1, [48, 55], [63, 72], [48, 55, 60, 63], 3.9]], [[0, 35, 0.9], [2.2, 35, 0.6], [3.1, 36, 1], [6.2, 36, 0.55]]]];
 
-const TICTAC = [[1.42, 1, 0], [1.2, 0.8, 1], [1.7, 0.95, 0], [1.08, 0.7, 1], [2.35, 1, 0], [1.3, 0.9, 1], [1.55, 0.5, 0], [0.92, 1, 1], [1.95, 0.85, 1], [1.4, 0, 0], [1.25, 0.95, 1], [1.62, 0.75, 0], [2.7, 1, 1], [1.12, 0.6, 0], [1.48, 0.9, 1], [1.84, 1, 0], [1.3, 0, 1], [1.05, 0.8, 0], [2.1, 0.95, 1]];
-
 const PAS = 0.46, MARCHE = [[8, '0:36 2:36 3:36 4:36 6:36 7:37'], [8, '0:36 2:36 4:36 5:36 6:39', 3], [8, '0:36 1:36 2:36 4:37 6:36'], [6, '0:36 2:36 3:37 4:36 5:36', 1], [8, '0:36 2:36 4:42 5:41 6:39 7:37'], [10, '0:36 2:36 3:36 4:36 6:37 8:36 9:36', 5], [8, '0:36 3:36 4:36 6:36 7:34', 2], [8, '0:36 2:36 3:39 4:36 6:37 7:36'],
   [8, '0:36 1:36 2:36 4:36 5:36 6:42', 7], [6, '0:37 2:36 4:36 5:34'], [8, '0:36 2:36 4:36 6:36 7:36', 3], [10, '0:36 2:37 4:36 5:36 6:39 8:37 9:36'], [8, '0:36 3:36 4:37 5:36 6:36', 1]];
 const CRAN = [[48, 51, 55], [49, 52, 56], [50, 53, 56], [51, 54, 58], [53, 56, 60], [54, 57, 61], [55, 58, 61], [56, 59, 63], [57, 60, 63], [58, 61, 65], [59, 62, 65], [60, 63, 67]]; 
@@ -184834,13 +184706,6 @@ const FONDS = {
     },
     (J, i, t) => { tient(J, 'timbaleroul', 36, t, 2.6, 0.08, 0.6, { rang: 'timbales', att: 1, lache: 0.12 }); return [3.4, 6.1, 5.4, 7.2][i % 4]; }, 
     (J, i, t) => { if (!i) return 3.3; J.tonne(t, 0.45, i % 2 ? 3 : 1); return rnd(6.5, 9.5); },
-  ] },
-  horloge: { entre: 0.3, sort: 0.3, voix: [
-    (J, i, t, F) => { if (!i) return 1.5; const [d, k, g] = TICTAC[(i - 1) % TICTAC.length]; if (k) tictac(atelier(J, F, 'tic'), t, g, 0.62 * k); return d + J.hum(0.05); },
-    (J, i, t) => { 
-      const c = J.ctx; for (const [f, v, l] of [[2959.96, 0.021, 0.061], [2960.21, 0.016, 0.043], [5920.4, 0.0016, 0.09]]) { const o = c.createOscillator(), g = c.createGain(), w = c.createOscillator(), wg = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 3); w.frequency.value = l; wg.gain.value = v * 0.3; w.connect(wg).connect(g.gain); o.connect(g).connect(J.rangs.verre); o.start(t); w.start(t + 3); J.garde(o); J.garde(w); } return SANS_FIN;
-    },
-    (J, i, t) => { if (!i) return 6; tient(J, 'violon', i % 2 ? 90 : 89, t, 2.6, 0.012, 0.03, { rang: 'violon', att: 1.2, lache: 0.5 }); return rnd(7, 12); }, 
   ] },
   massacre: { entre: 0.08, sort: 0.5, voix: [
     (J, i, t, F) => {
@@ -185646,13 +185511,15 @@ class Morceau {
 
 const CH = {
   repos: {},
-  marche1: { pos: [0, -5, 0], bassin: [4, 6, 0], buste: [12, -8, 0], tete: [8, 4, 0], cuisseG: [-24, 0, 0], jambeG: [16, 0, 0], cuisseD: [16, 0, 0], jambeD: [18, 0, 0], brasG: [14, 0, -8], avantG: [-16, 0, 0], brasD: [-14, 0, 12], avantD: [-24, 0, 0] },
-  marche2: { pos: [0, -5, 0], bassin: [4, -6, 0], buste: [14, 8, 0], tete: [10, -4, 0], cuisseD: [-24, 0, 0], jambeD: [16, 0, 0], cuisseG: [16, 0, 0], jambeG: [18, 0, 0], brasG: [-18, 0, -8], avantG: [-26, 0, 0], brasD: [-30, 0, 18], avantD: [-40, 0, 0] },
+  marche1: { pos: [0, -5, 0], bassin: [4, 6, 0], buste: [12, -8, 0], tete: [8, 4, 0], cuisseG: [-24, 0, 0], jambeG: [16, 0, 0], cuisseD: [16, 0, 0], jambeD: [18, 0, 0], brasG: [14, 0, -8], avantG: [-16, 0, 0], brasD: [2, 0, 20], avantD: [-14, 0, 0], faux: [128, 180, 0] }, 
+  marche2: { pos: [0, -5, 0], bassin: [4, -6, 0], buste: [14, 8, 0], tete: [10, -4, 0], cuisseD: [-24, 0, 0], jambeD: [16, 0, 0], cuisseG: [16, 0, 0], jambeG: [18, 0, 0], brasG: [-18, 0, -8], avantG: [-26, 0, 0], brasD: [-4, 0, 22], avantD: [-12, 0, 0], faux: [124, 180, 0] },
   arme: { pos: [0, -4, 0], bassin: [0, -14, 0], buste: [-6, -20, 0], tete: [20, 26, 0], brasD: [-120, 0, 34], avantD: [-50, 0, 0], brasG: [-40, 30, -10], avantG: [-60, 0, 0], cuisseG: [-14, 0, -6], jambeG: [14, 0, 0], cuisseD: [8, 0, 8], jambeD: [8, 0, 0] },
   leve: { pos: [0, -2, -4], bassin: [-4, -20, 0], buste: [-16, -26, 0], tete: [30, 36, 0], brasD: [-158, 0, 26], avantD: [-46, 0, 0], brasG: [-60, 34, -14], avantG: [-70, 0, 0], cuisseG: [-18, 0, -6], jambeG: [16, 0, 0], cuisseD: [12, 0, 8], jambeD: [6, 0, 0] },
   abat: { pos: [0, -18, 12], bassin: [16, 10, 0], buste: [38, 12, 0], tete: [-14, -10, 0], brasD: [-86, 0, 6], avantD: [-20, 0, 0], brasG: [-50, 20, -10], avantG: [-60, 0, 0], cuisseG: [-46, 0, -6], jambeG: [44, 0, 0], cuisseD: [4, 0, 8], jambeD: [26, 0, 0] },
   tire: { pos: [0, -30, 22], bassin: [26, 16, 0], buste: [48, 22, 0], tete: [-34, -16, 0], brasD: [-96, 0, 2], avantD: [-4, 0, 0], brasG: [30, 0, -34], avantG: [-40, 0, 0], cuisseG: [-60, 0, -6], jambeG: [62, 0, 0], cuisseD: [2, 0, 8], jambeD: [40, 0, 0] },
   hurle: { pos: [0, -8, -8], bassin: [-6, -8, 0], buste: [-24, -14, 8], tete: [-34, 10, 0], brasD: [-30, 0, 30], brasG: [-60, 40, -20], avantG: [-96, 0, 0], cuisseG: [-10, 0, -8], jambeG: [18, 0, 0], cuisseD: [6, 0, 10], jambeD: [18, 0, 0] },
+  recule1: { pos: [0, -16, -14], bassin: [-4, -20, 6], buste: [-18, -38, 12], tete: [-26, 26, 10], brasD: [-20, 0, 30], brasG: [-96, 30, -46], avantG: [-50, 0, 0], cuisseG: [-30, 0, -10], jambeG: [34, 0, 0], cuisseD: [18, 0, 12], jambeD: [20, 0, 0] },
+  recule2: { pos: [0, -22, -6], bassin: [8, 22, -8], buste: [26, 40, -14], tete: [-10, -30, -12], brasD: [-20, 0, 24], brasG: [34, 20, -58], avantG: [-70, 0, 0], cuisseG: [10, 0, -12], jambeG: [30, 0, 0], cuisseD: [-34, 0, 12], jambeD: [46, 0, 0] },
   fige: { pos: [0, -10, 0], bassin: [2, -6, 0], buste: [-6, -8, 4], tete: [6, 14, 6], brasD: [-20, 0, 24], brasG: [-34, 20, -26], avantG: [-60, 0, 0], cuisseG: [-16, 0, -8], jambeG: [24, 0, 0], cuisseD: [2, 0, 10], jambeD: [20, 0, 0] },
   croule: { pos: [0, -74, 6], bassin: [10, -6, 6], cuisseG: [-84, 0, -8], jambeG: [128, 0, 0], cuisseD: [-70, 0, 12], jambeD: [122, 0, 0], piedG: [-40, 0, 0], piedD: [-40, 0, 0] },
 };
@@ -185680,11 +185547,11 @@ function vieT(b, t) {
 }
 const BRAS = ['brasD', 'avantD', 'mainD', 'doigtsD', 'faux'], TETE = ['tete', 'machoire', 'barbe1', 'barbe2'];
 export const TITANS = {
-  chronos: { f: 'assets/zeus/chronos.bin', taille: 2.35, porte: true, feu: 0, chair: 'or', num: 130, renverse: 0, coupes: { bras: BRAS, faux: ['faux'], buste: ['buste', 'cou', ...TETE, 'brasG', 'avantG', 'mainG', 'doigtsG', ...BRAS], tete: TETE }, poses: CH, vie: vieC },
+  kronos: { f: 'assets/zeus/kronos.bin', taille: 2.35, porte: true, feu: 0, chair: 'or', num: 130, renverse: 0, coupes: { bras: BRAS, faux: ['faux'], buste: ['buste', 'cou', ...TETE, 'brasG', 'avantG', 'mainG', 'doigtsG', ...BRAS], tete: TETE }, poses: CH, vie: vieC },
   typhon: { f: 'assets/zeus/typhon.bin', taille: 3.7, feu: 4, chair: 'noir', num: 190, renverse: 0, coupes: { ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`s${n}`, [`s${n}b`, `s${n}c`, `s${n}t`, `s${n}m`]])), aileG: ['aileG1', 'aileG2', 'aileG3'], aileD: ['aileD1', 'aileD2', 'aileD3'] }, poses: TYP, vie: vieT },
 };
 export async function chargeTitans(rig, scene) {
-  const T = {}; for (const [k, o] of Object.entries(TITANS)) T[k] = new Titan(rig, scene, await lire(o.f), o); rig.acteurs = [T.chronos, T.typhon]; return T;
+  const T = {}; for (const [k, o] of Object.entries(TITANS)) T[k] = new Titan(rig, scene, await lire(o.f), o); rig.acteurs = [T.kronos, T.typhon]; return T;
 }
 
 
