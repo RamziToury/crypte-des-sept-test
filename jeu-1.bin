@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-cc7a';</script>
+  <script>window.VERSION_JEU = '2027-01-02-7d25';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -27342,15 +27342,17 @@ export class BossLife {
       constructor() {
         super(D.g, D.boss.position, { id: 'boss_final_combat', name: LIFE.name, sprite: 'hero', hp: LIFE.hp, speed: 0, radius: 1.1, aggro: 0, attackRange: 0, windup: 1, cooldown: 1, damage: 0, dropChance: 0 });
         this.dummy = true; this.sprite.mat.visible = false; this.hide(); this.alerted = true;
+        this.etats = new Set(['saignement', 'poison']); 
       }
       hide() { this.sprite.mesh.visible = false; this.blob.visible = false; this.bar.visible = false; }
       hit(n, dir, force, dot) { life.hurt(n, dot); }
       die() {}
       get intangible() { return !!life.M.p2.p3?.fin?.spectre?.on; } 
       through() { life.M.p2.p3.fin.spectre.pass(); }
-      update() {
+      update(dt) {
         const B = D.boss.position, p = D.g.moi, k = D.k ?? 1; this.hp = life.hp; this.dead = life.down; this.kb.set(0, 0, 0); this.alerted = true; this.hide();
         this.radius = 0.9 * k + 0.15 + (life.M.p2.p3?.fin?.mounted ? 0.9 : life.M.p2.p3?.fin?.titan?.on ? 1.9 : 0); life.M.dodge.at(p.pos.y + 0.3, this.pos); this.pos.y -= 0.3; 
+        if (!life.down && life.M.p2.ouvert && !life.M.dodge.dash && !this.intangible && !D.g.cine) { this.saigne(dt); if (!life.down) this.ronge(dt); } 
       }
     }
     const bt = +M.g.run?.bossTest || 0; if (bt) this.hp = LIFE.hp * (bt >= 3 ? 0.33 : 0.67); 
@@ -28587,8 +28589,9 @@ export class BossPhase2 {
   get surPlanete() { return true; } 
   constructor(M) { this.M = M; this.D = M.D; this.g = M.g; this.L = M.L; this.on = this.wanted = this.fighting = false; this.shot = ''; this.t = 0; this.w = {}; this.ck = 0; this.clasp = null; this.claspAt = new THREE.Vector3(); this.yaw = null; this.soar = false; this.feet = vec(0, 0, 0); this.p3 = new BossPhase3(this); this.p3want = false; this.flair = new FlairVol(); this.dt0 = 0; }
   
+  get ouvert() { return !(this.wanted || this.p3want || (this.on && !this.fighting)); } 
   takes(life, n, max) {
-    if (this.wanted || this.p3want || (this.on && !this.fighting)) return false;
+    if (!this.ouvert) return false;
     if (this.on && !this.p3.done && life.hp - n <= max * P3.at) { life.hp = life.target.hp = max * P3.at; this.p3want = true; return false; } 
     if (!this.on && life.hp - n <= max * P2.at) { life.hp = life.target.hp = Math.min(life.hp, max * P2.at); this.wanted = true; return false; }
     return true;
@@ -66870,20 +66873,21 @@ export class Enemy {
   }
 
   
+  tic(dt, st, dmg, name, color) {
+    const g = this.game; st.t -= dt; st.acc += dt;
+    if (Math.random() < dt * 10) g.effects.sparks(new THREE.Vector3(this.pos.x, this.pos.y + 0.5, this.pos.z), color, 1);
+    if (st.acc < 0.5) return; st.acc -= 0.5; if (st.ami) return; 
+    g.hitCtx = { weapon: name, weaponName: name, method: 'effet', par: st.par };
+    g.damageEnemy(this, Math.max(1, Math.round(dmg * 0.5)), null, 0, false, false, true);
+  }
+  
+  ronge(dt) {
+    const P = this.poison; if (!P) return false; this.tic(dt, P, this.def.hp * P.pct, 'Poison', 0x7ad35a);
+    if (this.dead) { this.contamine(P); return true; } if (P.t <= 0) this.poison = null; return false;
+  }
   updateStatus(dt) {
-    const g = this.game, d = this.def;
-    const tickDot = (st, dmg, name, color) => {
-      st.t -= dt; st.acc += dt;
-      if (Math.random() < dt * 10) g.effects.sparks(new THREE.Vector3(this.pos.x, this.pos.y + 0.5, this.pos.z), color, 1);
-      if (st.acc >= 0.5) { 
-        st.acc -= 0.5; if (st.ami) return;
-        g.hitCtx = { weapon: name, weaponName: name, method: 'effet', par: st.par };
-        g.damageEnemy(this, Math.max(1, Math.round(dmg * 0.5)), null, 0, false, false, true);
-      }
-    };
-    if (this.burn) { tickDot(this.burn, this.burn.dps, 'Brûlure', this.burn.tint ?? 0xff8a2a); if (this.burn.t <= 0) this.burn = null; }
-    if (this.dead) return;
-    if (this.poison) { const P = this.poison; tickDot(P, d.hp * P.pct, 'Poison', 0x7ad35a); if (this.dead) return this.contamine(P); if (P.t <= 0) this.poison = null; }
+    if (this.burn) { this.tic(dt, this.burn, this.burn.dps, 'Brûlure', this.burn.tint ?? 0xff8a2a); if (this.burn.t <= 0) this.burn = null; }
+    if (this.dead || this.ronge(dt)) return;
     if (this.frost && (this.frost.t -= dt) <= 0) this.frost = null;
     if (this.soakT > 0) { 
       this.soakT -= dt;
@@ -164254,14 +164258,14 @@ export class Etats {
     for (const e of g.enemies) {
       if (e.dead || e.removed) continue; let q = this.L.get(e), n = 0; const loin = e.parked || e.fall || e.raised || Math.abs(e.pos.x - p.x) > 26 || Math.abs(e.pos.z - p.z) > 22;
       if (!loin) for (let k = 0; k < ETATS.length; k++) {
-        const E = ETATS[k], t = E[1](e, now), o = q?.ic.get(k); if (!(t > 0)) { if (o) { o.el.remove(); q.ic.delete(k); } continue; } n++;
+        const E = ETATS[k]; if (e.etats && !e.etats.has(E[0])) continue; const t = E[1](e, now), o = q?.ic.get(k); if (!(t > 0)) { if (o) { o.el.remove(); q.ic.delete(k); } continue; } n++;
         if (!q) { if (this.L.size >= PLEIN) { n = 0; break; } q = this.libres.pop() ?? { el: this.neuf(), ic: new Map() }; q.el.style.display = ''; this.L.set(e, q); }
         let c = o; if (!c) { const el = document.createElement('span'); el.className = 'et'; el.innerHTML = `${pico(E[0])}<i><u></u></i>`; c = { el, u: el.querySelector('u'), max: t, cran: -1, n: 0 }; if (t === Infinity) el.classList.add('sans-fin'); q.ic.set(k, c); q.el.append(el); }
         if (t > c.max) c.max = t; const w = t === Infinity ? CRANS : Math.max(1, Math.ceil(t / c.max * CRANS)); if (w !== c.cran) { c.cran = w; c.u.style.width = `${w / CRANS * 100}%`; }
         const m = E[2]?.(e) ?? 0; if (m !== c.n) { c.n = m; let b = c.el.querySelector('b'); if (!m) b?.remove(); else { if (!b) c.el.append((b = document.createElement('b'))); b.textContent = m; } }
       }
       if (!q) continue; if (!n) { this.L.delete(e); this.range(q); continue; }
-      V.set(e.pos.x, e.pos.y + (e.def.barY ?? 1.35) + 0.16, e.pos.z).project(g.camera); const vu = V.z < 1 && Math.abs(V.x) < 1.05 && Math.abs(V.y) < 1.4 && e.sprite?.mesh?.visible !== false || !!e.def.boss; q.el.style.visibility = vu ? '' : 'hidden'; if (!vu) continue;
+      V.set(e.pos.x, e.pos.y + (e.def.barY ?? 1.35) + 0.16, e.pos.z).project(g.camera); const vu = V.z < 1 && Math.abs(V.x) < 1.05 && Math.abs(V.y) < 1.4 && e.sprite?.mesh?.visible !== false || !!e.def.boss || !!e.etats; q.el.style.visibility = vu ? '' : 'hidden'; if (!vu) continue;
       q.el.style.transform = `translate(${Math.round((V.x + 1) / 2 * innerWidth)}px, ${Math.round(Math.max(e.def.boss ? 150 : 34, (1 - V.y) / 2 * innerHeight))}px) translate(-50%, -100%)`;
     }
   }
