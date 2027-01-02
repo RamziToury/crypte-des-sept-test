@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-ec16';</script>
+  <script>window.VERSION_JEU = '2027-01-02-5555';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -122636,8 +122636,15 @@ export class Mine {
   pose(id, { pos, d = null, F = filon(id, 1 + Math.floor(Math.random() * 9000)), r = RAYON }) {
     const g = this.g, L = g.level, f = { pos: pos.clone(), mesh: F.G, stick: true, r, id, coups: 0, F, fini: false, tB: Math.random() * 2 };
     if (L.def.tiles === 'vaisseau') this.tole(F.G); F.G.position.copy(pos).y -= 0.04; F.G.rotation.y = (Math.random() - 0.5) * 0.5;
-    if (d) { F.G.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(UP, d.clone().applyQuaternion(L.Q).normalize())); L.obstacles.push(f.obs = { d: d.clone(), r }); } else L.rockObs.push(f.obs = { x: pos.x, z: pos.z, r, top: Infinity });
+    if (d) { this.assied(F.G, d, L); L.obstacles.push(f.obs = { d: d.clone(), r }); } else L.rockObs.push(f.obs = { x: pos.x, z: pos.z, r, top: Infinity });
     g.scene.add(F.G); this.filons.push(f); return f;
+  }
+  
+  assied(G, d, L) {
+    const a = V(0, 0, 0).crossVectors(d, Math.abs(d.y) < 0.9 ? UP : V(1, 0, 0)).normalize(), b = V(0, 0, 0).crossVectors(d, a), c = L.toWorld(d, L.heightAt(d)), n = V(0, 0, 0), P = [];
+    for (const r of [1.25, 0.7]) for (let k = 0; k < 12; k++) { const e = d.clone().addScaledVector(a, Math.cos(k * 0.5236) * r / L.R).addScaledVector(b, Math.sin(k * 0.5236) * r / L.R).normalize(); P.push(L.toWorld(e, L.heightAt(e)).sub(c)); }
+    for (let k = 0; k < 12; k++) n.add(V(0, 0, 0).crossVectors(P[k], P[(k + 1) % 12])); n.normalize(); if (n.dot(d.clone().applyQuaternion(L.Q)) < 0) n.negate();
+    G.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(UP, n)); G.position.copy(c).addScaledVector(n, -0.06 - Math.min(0.5, Math.max(0, ...P.map((q) => -q.dot(n)))));
   }
   tole(G) { 
     const C = new Chantier(), m = matiere('metal', ['#20242e', '#343a48', '#525a6c', '#7c869a', '#aab4c6']); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283 + h2(k, 3) * 0.3, r = 1.12 + h2(k, 5) * 0.14, h = 0.34 + h2(k, 7) * 0.34; C.box(m, 0.5 + h2(k, 9) * 0.2, h, 0.07, Math.sin(a) * r, h * 0.36, Math.cos(a) * r * 0.86, 0.5 + h2(k, 11) * 0.35, a, 0, 0.8 + h2(k, 13) * 0.4); } const g = C.build(); G.add(...g.children);
@@ -145652,7 +145659,7 @@ export class PlanetLevel {
     const P = this.P = PLANETS[this.k], R = this.R = P.R;
     this.C = new THREE.Vector3(0, -R, 0);
     this.gravity = P.g; 
-    this.allureMax = this.k < 6 ? 7.6 : 0; 
+    this.allureMax = this.k < 6 ? 6.5 : 7.6; this.courseMax = this.k < 6 ? 10.4 : 12.2; 
     this.theme = { planet: true, ambient: 1, sky: 0x000000 };
     
     this.marks = { lavafall: [], torch: [], pool: [], column: [], fountain: [], banner: [], gate: [], hedge: [], parterre: [] };
@@ -145755,7 +145762,8 @@ export class PlanetLevel {
   }
   
   freine(g, dt, c) {
-    this.allant = Math.min(24, (this.allant ?? 24) + 45 * dt); if (c || this.ami) { this.ami = c; return; } 
+    const q = g.player, simple = !c && q.grounded && !q.rolling && !(q.swingT >= 0) && !this.space && !this.land; this.allant = Math.min(24, (this.allant ?? 24) + (simple ? this.courseMax * 1.25 : 45) * dt); 
+    if (c || this.ami) { this.ami = c; return; } 
     const P = g.player.pos, d = Math.hypot(P.x, P.z); if (!(d < 1e6)) { P.set(0, Number.isFinite(P.y) ? P.y : this.groundAt(0, 0) || 0, 0); return; }
     if (d > this.allant) { const k = this.allant / d; P.x *= k; P.z *= k; this.allant = 0; } else this.allant -= d;
   }
@@ -148315,7 +148323,7 @@ export class Player {
       const firing = bow?.auto && input.mouse.right && (bow.mag ?? 0) > 0 && this.reloadT < 0;
       const crouchMult = this.pasAccroupi = this.crouching ? SKILL_FX.accroupiVitesse(g.skills.level('discretion')) : 1; 
       const mult = crouchMult * (this.degaine ? DEGAINE.lent : 1) * (firing ? bow.moveSlow : this.scoping ? (this.equipment.ranged?.scope?.moveSlow ?? 0.5) : this.guarding ? (duo.parade(this)?.moveSlow ?? 0.5) : this.plunge ? 0.35 : this.swingT >= 0 ? (this.swingStep?.moveSlow ?? 0.45) : drawing ? (g.styles.freeDraw(bow) ? 1 : bow?.moveSlow ?? 1) : this.sprinting ? SPRINT_MULT : 1);
-      const sp = this.alpha || this.timeDash || this.chain || this.lapRun || this.tsunami ? 0 : this.allure() * mult * (input.force ?? 1) * (g.passages?.slow(this) ?? 1) * (g.lave?.frein ?? 1) * (this.mirrorT > 0 ? this.mirrorCfg.moveSlow : 1); 
+      const sp0 = this.alpha || this.timeDash || this.chain || this.lapRun || this.tsunami ? 0 : this.allure() * mult * (input.force ?? 1) * (g.passages?.slow(this) ?? 1) * (g.lave?.frein ?? 1) * (this.mirrorT > 0 ? this.mirrorCfg.moveSlow : 1), sp = g.level.courseMax && !g.level.space && !g.level.land ? Math.min(sp0, g.level.courseMax) : sp0; 
       if (g.suit?.inSpace(this)) g.suit.spaceMove(dt, sp ? mv : { x: 0, z: 0 }, this); 
       else if (NU) NU.glisse(dt, mv, sp); 
       else if (g.zeroG) { 
