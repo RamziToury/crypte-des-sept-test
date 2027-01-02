@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-5486';</script>
+  <script>window.VERSION_JEU = '2027-01-02-1ec5';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -9,6 +9,10 @@
   <title>Sevenfall</title>
   <script>/* le jeu en anglais : rien d'écrit en français ne se montre avant d'être traduit (src/langue/index.js enlève `muet`) */
     try { let s; try { s = localStorage.getItem('crypte-des-sept.settings'); } catch { try { s = JSON.parse(window.name).all.settings; } catch { /* rien */ } } s = JSON.parse(s ?? null); if (!(s?.langueChoisie && s.langue === 'fr')) { document.documentElement.lang = 'en'; document.documentElement.classList.add('muet'); } } catch { /* réglages illisibles */ }</script>
+  <style>/* l'amorce (plus bas) : écrite ici, elle n'attend aucun autre fichier */
+    #amorce { position: fixed; inset: 0; z-index: 101; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 0 6vw; text-align: center; background: #08070b; color: #ecdcb8; font: 24px/1.5 'KenMini', monospace; } #amorce.la { display: flex; }
+    #amorce b { font: normal 60px/1.1 'KenHigh', monospace; color: #ffd66a; text-transform: uppercase; text-shadow: 0 4px 0 #3a2410; } #amorce.echec b { font-size: 44px; } #amorce i { display: block; width: min(520px, 80vw); height: 18px; margin: 34px 0 20px; background: #1a1620; box-shadow: 0 0 0 3px #6a4a1c, 0 0 0 6px #08070b; } #amorce u { display: block; width: 0; height: 100%; background: linear-gradient(#ffe48a 0 30%, #ffc83a 30% 70%, #c8861e 70%); }
+    #amorce.echec i { display: none; } #amorce.echec small { margin-top: 24px; } #amorce small { font-size: 24px; } #amorce em { font-style: normal; font-size: 16px; color: #9a8e78; margin-top: 14px; } #amorce em:empty { display: none; } #amorce button { display: none; margin-top: 34px; padding: 10px 24px; font: 24px/1 'KenHigh', monospace; text-transform: uppercase; color: #2a1a08; background: #ffc83a; border: 0; box-shadow: inset 0 4px 0 #ffe48a, inset 0 -4px 0 #c8861e, 0 0 0 4px #08070b; cursor: pointer; } #amorce.echec button { display: block; }</style>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="inventory.css">
   <link rel="stylesheet" href="menu.css">
@@ -54,6 +58,26 @@
 <body>
   <div id="voile"></div>
   <script>try { const k = 'crypte-des-sept.voile', s = sessionStorage.getItem(k), v = document.getElementById('voile'); if (s) { sessionStorage.removeItem(k); v.innerHTML = s; v.className = 'la'; } } catch { /* l'onglet n'a pas de mémoire : pas d'écran de chargement (src/voile.js) */ }</script>
+  <div id="amorce"><b>Sevenfall</b><i><u></u></i><small></small><em></em><button type="button"></button></div>
+  <script>/* Le jeu, ce sont plus de mille fichiers : tant qu'ils arrivent, une barre ; s'il en manque un, on recommence tout seul deux fois, puis on le dit (avant : un écran noir, pour toujours). Écrit simplement : un vieux navigateur doit savoir le lire. */
+  (function () {
+    var A = document.getElementById('amorce'), q = function (s) { return A.querySelector(s); }, en = document.documentElement.lang === 'en', T = document.querySelectorAll('link[rel=modulepreload]').length, n = 0, vu = Date.now(), fini = false, CLE = 'crypte-des-sept.amorce';
+    var dit = function (fr, an) { return en ? an : fr; }, essais = 9; try { essais = +(sessionStorage.getItem(CLE) || 0); } catch (e) { /* l'onglet n'a pas de mémoire : pas de nouvel essai tout seul */ }
+    var garde = function (v) { try { if (v) sessionStorage.setItem(CLE, v); else sessionStorage.removeItem(CLE); } catch (e) { /* rien */ } }, app = function () { return window.patch ? dit(' Ou joue dans l’application Patch.', ' Or play in the Patch app.') : ''; };
+    var montre = function () { if (!fini && !document.querySelector('#voile.la')) A.className = 'la'; };
+    var echec = function (titre, texte, detail) { if (fini || window.game || document.querySelector('.vo-panne')) return; fini = true; A.className = 'la echec'; q('b').textContent = titre; q('small').textContent = texte + app(); q('em').textContent = detail || ''; q('button').textContent = dit('Réessayer', 'Try again'); };
+    q('button').onclick = function () { garde(0); location.reload(); };
+    var coupe = function () { if (fini || window.game) return; if (essais < 2) { garde(essais + 1); fini = true; q('small').textContent = dit('Connexion coupée, on recommence…', 'Connection lost, trying again…'); setTimeout(function () { location.reload(); }, 1500); return; } echec(dit('Le jeu n’a pas fini de charger', 'The game did not finish loading'), dit('Vérifie ta connexion, puis réessaie.', 'Check your connection, then try again.')); };
+    window.amorceCoupee = coupe; /* (un fichier du jeu n'est pas arrivé : la balise de src/main.js, tout en bas) */
+    addEventListener('error', function (e) { if (fini || window.game || !e.message) return; var m = String(e.message); if (/SyntaxError/.test(m)) return echec(dit('Ton navigateur est trop ancien', 'Your browser is too old'), dit('Mets-le à jour, puis reviens.', 'Update it, then come back.'), m.slice(0, 120)); setTimeout(function () { echec(dit('Le jeu n’a pas pu démarrer', 'The game could not start'), dit('Réessaie dans un instant.', 'Try again in a moment.'), m.slice(0, 120)); }, 4000); });
+    try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (/\.js(\?|$)/.test(e.name)) { n++; vu = Date.now(); } }); }).observe({ type: 'resource', buffered: true }); } catch (e) { T = 0; }
+    setTimeout(montre, document.querySelector('#voile.la') ? 9000 : 300);
+    var tic = setInterval(function () {
+      if (window.game || document.querySelector('.vo-panne')) { fini = true; clearInterval(tic); garde(0); A.className = ''; return; } if (fini) return;
+      var k = T ? Math.min(1, n / T) : 0; q('u').style.width = Math.round(k * 20) * 5 + '%'; q('i').style.visibility = T ? '' : 'hidden'; q('small').textContent = T && k < 1 ? dit('Chargement', 'Loading') + ' ' + Math.round(k * 100) + dit(' %', '%') : dit('Le jeu s’ouvre…', 'Opening the game…');
+      if (Date.now() - vu > 40000) { vu = Infinity; A.className = 'la echec'; q('small').textContent = dit('C’est très long. Ta connexion est peut-être coupée.', 'This is taking a long time. Your connection may be down.') + app(); q('button').textContent = dit('Réessayer', 'Try again'); fini = true; var at = setInterval(function () { if (window.game) { clearInterval(at); garde(0); A.className = ''; } }, 500); clearInterval(tic); }
+    }, 200);
+  })();</script>
   <div id="hud">
     <div id="soulbar" class="hidden"><div id="soulfill"></div><span id="soultext"></span></div>
     <div id="purse"><span class="coin" title="Argent"><i></i><b>0</b></span><span class="dice" title="Dés du destin : retirer les bonus d'une arme"><i></i><b>0</b></span><span class="bonus" title="Bonus d'arme restant à choisir (inventaire)"><i></i><b>0</b></span></div>
@@ -219,7 +243,7 @@
     </div>
   </div>
 
-  <script type="module" src="src/main.js"></script>
+  <script type="module" src="src/main.js" onerror="amorceCoupee()"></script>
 </body>
 </html>
 
@@ -37814,6 +37838,7 @@ import { pico } from './data/icones.js';
 import { bulle } from './bulle.js';
 import { ironKit } from './ironKit.js';
 import { make, pen, noise, IRON } from './gameBar.js';
+import { signeURL, quelJeu } from './manetteSignes.js';
 
 
 const FAMILLES = {
@@ -37894,6 +37919,34 @@ function souris(allume) {
 }
 
 
+
+const PAD_SEUL = {
+  PadL: ['bouger', 'botte', 'Marcher', 'Le héros va où tu pousses le stick.'],
+  PadR: ['combat', 'cible', 'Viser', 'Le coup part où tu pousses le stick.'],
+  Pad4: ['objets', 'double', 'Deuxième rôle', 'Garde-le enfoncé : les autres boutons font ce que montre la rangée du dessous.'],
+  Pad6: FAIT.tirer, Pad7: FAIT.frapper, Pad9: FAIT.pause,
+};
+const COTES = [['Pad6', 'Pad4', 'Pad8', 'PadL', 'Pad10', 'Pad12', 'Pad14', 'Pad13', 'Pad15'], ['Pad9', 'Pad5', 'Pad7', 'Pad2', 'Pad3', 'Pad1', 'Pad0', 'PadR', 'Pad11']], FENETRES = { Pad0: 'Dans les fenêtres : choisir', Pad1: 'Dans les fenêtres : retour' };
+
+const PLACES = (ps) => ({ Pad6: [15, 0], Pad7: [72, 0], Pad4: [15, 10], Pad5: [72, 10], [ps ? 'PadC' : 'PadL']: [17, 27], [ps ? 'PadL' : 'PadC']: [31, 41], PadR: [58, 41], Pad8: [37, 23], Pad9: [51, 23], Pad3: [72, 21], Pad0: [72, 39], Pad2: [63, 30], Pad1: [81, 30] });
+let corps = null; function corpsManette() { 
+  if (corps) return corps; const c = make(100, 70), r = pen(c), K = '#08070b', oval = (x, y, X, Y, a, b) => Math.abs((x - X) / a) ** 2.6 + Math.abs((y - Y) / b) ** 2.6 < 1, dedans = (x, y) => oval(x, y, 49.5, 34, 41, 18) || oval(x - (y - 50) * -0.22, y, 15, 48, 13, 21) || oval(x + (y - 50) * -0.22, y, 84, 48, 13, 21);
+  for (let y = 0; y < 70; y++) for (let x = 0; x < 100; x++) if (dedans(x, y)) { const bord = !dedans(x - 1, y) || !dedans(x + 1, y) || !dedans(x, y - 1) || !dedans(x, y + 1); r(bord ? K : !dedans(x, y - 2) ? '#6a6078' : !dedans(x, y + 2) ? '#1c1724' : IRON(noise(x >> 1, y >> 1), y < 40), x, y); }
+  return corps = c.toDataURL();
+}
+export function dessinManette(game) {
+  const M = game.manette, seul = new Map(Object.entries(PAD_SEUL).map(([c, F]) => [c, [F, '']])), avec = new Map(), sac = new Map(); if (!M) return '';
+  for (const [id, l] of Object.entries(M.map)) { const F = FAIT[id]; if (!F) continue; for (const c of l) if (c) { if (id === 'jeter' || id === 'coffre') sac.set(c, F[2]); else if (!c.startsWith('Pad4+')) seul.set(c, [F, id]); else avec.set(c.slice(5), [F, id]); } }
+  const img = (c) => `<img src="${signeURL(c)}" alt="" draggable="false">`;
+  const case_ = (c, T, lb) => { const q = T.get(c); if (!q || q[0][4] && !q[0][4](game)) return lb ? '' : `<i class="ky">${img(c)}</i>`; const [F, id] = q, [, a, b, d] = FAMILLES[F[0]], plus = lb ? '' : [FENETRES[c], sac.has(c) && `Dans l'inventaire : ${sac.get(c)}`].filter(Boolean).map((t) => `<small>${t}</small>`).join('');
+    return `<button type="button" tabindex="-1" class="ky"${id ? ` data-de="${id}"` : ''} aria-label="${F[2]}" style="--kf:${a};--kl:${b};--kd:${d}" ${bulle(F[3] + plus, F[2])}>${img(c)}${pico(F[1])}</button>`; };
+  const P = PLACES(quelJeu() === 'ps'), lb = [...COTES[0], ...COTES[1]].map((c) => case_(c, avec, true)).join('');
+  return `<div class="cm-pad"><div class="cm-cote">${COTES[0].map((c) => case_(c, seul)).join('')}</div>
+      <div class="cm-corps" style="background-image:url(${corpsManette()})">${Object.entries(P).map(([c, [x, y]]) => `<img src="${signeURL(c)}" alt="" draggable="false" style="left:${x}%;top:${(y / 0.7).toFixed(2)}%;width:${/^Pad[4-7]$/.test(c) ? 13 : 11}%">`).join('')}</div>
+      <div class="cm-cote">${COTES[1].map((c) => case_(c, seul)).join('')}</div></div>${lb ? `<div class="cm-lb"><span>${img('Pad4')}+</span>${lb}</div>` : ''}`;
+}
+
+
 function drawCommandes(host, game) {
   ironKit(); const map = game.input.binds.map, qui = new Map(Object.entries(FIXES));
   for (const a of ACTIONS) if (FAIT[a.id] && (!FAIT[a.id][4] || FAIT[a.id][4](game))) { const l = map[a.id].filter(Boolean), m = a.letter && l.find((c) => keyName(c) === a.letter); for (const c of m ? [m] : l) qui.set(c, a.id); } 
@@ -37909,7 +37962,7 @@ function drawCommandes(host, game) {
       <div class="cm-clavier">${clavier}</div>
       <div class="cm-souris" style="background-image:url(${souris(Object.fromEntries(Object.entries(S).map(([k, id]) => [k, id && FAIT[id][0]])))})">
         ${zone('gauche', 'frapper', 'Gauche')}${zone('droit', 'tirer', 'Droit')}${Object.entries(codeDe).map(([k, c]) => zone(k, S[k], c)).join('')}${zone('dos', 'viser', 'Souris')}</div>
-    </div>
+    </div>${dessinManette(game)}
     <div class="cm-legende">${Object.values(FAMILLES).map(([n, a, b, c]) => `<span style="--kf:${a};--kl:${b};--kd:${c}"><i></i>${n}</span>`).join('')}${reste.length ? `<span class="cm-reste">${reste.map(([c]) => touche(c)).join('')}</span>` : ''}</div>`;
 }
 
@@ -42199,7 +42252,7 @@ import { Nef } from './nef.js';
 import { Notes } from './notes.js';
 import { Regne } from './regne.js';
 import { decale } from '../trouDeVer/ensemble.js';
-import { accueilDe, quittePartie, MAX } from './seance.js';
+import { accueilDe, quittePartie, sEntend, MAX } from './seance.js';
 import { commence, libere, avec } from '../defi/hasard.js';
 import { seance, chezUnAmi, writeVrai, saveStatus } from '../save.js';
 import { Manette } from '../finA/miroir.js';
@@ -42214,7 +42267,7 @@ export class Coop {
     const A = (type, f) => this.desabonne.push(lien.sur(type, f)); this.A = A; this.regne = new Regne(this);
     this.repere = Repere.pour(this); this.amis = new Allies(this); this.monstres = new Monstres(this); this.etage = new Etage(this); this.vie = new Vie(this); this.depart = new Depart(this); this.films = new Films(this); this.monde = new Monde(this); this.objets = new Objets(this); this.notes = new Notes(this); this.affiche = new Affiche(this); this.planete = Planete.pour(this); this.titan = Titan.pour(this); this.faitsDuJeu();
     
-    A('entre', (v, de) => { if (!this.chef) return; let s = Z.sieges[de]; if (s === undefined) { s = [1, 2, 3, 0].find((k) => !Object.values(Z.sieges).includes(k)); if (s === undefined) { const vieux = Object.keys(Z.sieges).find((id) => id !== this.moi && !lien.joueurs.some((j) => j.id === id)); if (!vieux) return; s = Z.sieges[vieux]; delete Z.sieges[vieux]; } Z.sieges[de] = s; this.garde(); } g.saveLobby(); lien.dit('accueil', accueilDe(this, s), de); lien.dit('sieges', Z.sieges); });
+    A('entre', (v, de) => { if (!this.chef) return; if (!sEntend(v?.e)) return lien.dit('autre', null, de); let s = Z.sieges[de]; if (s === undefined) { s = [1, 2, 3, 0].find((k) => !Object.values(Z.sieges).includes(k)); if (s === undefined) { const vieux = Object.keys(Z.sieges).find((id) => id !== this.moi && !lien.joueurs.some((j) => j.id === id)); if (!vieux) return; s = Z.sieges[vieux]; delete Z.sieges[vieux]; } Z.sieges[de] = s; this.garde(); } g.saveLobby(); lien.dit('accueil', accueilDe(this, s), de); lien.dit('sieges', Z.sieges); });
     A('sieges', (v) => { for (const id in Z.sieges) if (v[id] === undefined && Object.values(v).includes(Z.sieges[id])) delete Z.sieges[id]; Object.assign(Z.sieges, v); this.garde(); });
     A('ville?', (v, de) => { if (this.chef && g.inLobby && g.state !== 'start' && v.tour === Z.tour && (v.regne ?? 0) <= (Z.regne ?? 0)) { g.saveLobby(); lien.dit('ville', accueilDe(this, 0).monde, de); } });
     A('bonjour', (v, de) => { if (v.tour !== Z.tour) { if (this.chef && v.tour < Z.tour) this.depart.rappelle(de); return; } if (v.graine && v.graine !== Z.graine) { if (v.siege > Z.siege) this.depart.rappelle(de); else if (v.neuf) lien.dit('bonjour', this.bonjour(false), de); return; }   this.amis.arrive(de, v); if (v.neuf) lien.dit('bonjour', this.bonjour(false), de); if (this.chef && v.neuf) lien.dit('etat', this.etat(), de); });
@@ -43188,7 +43241,8 @@ async function serre(t) { if (!window.CompressionStream) return { t }; return { 
 async function desserre(z) { const b = Uint8Array.from(atob(z), (c) => c.charCodeAt(0)); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
 
 export class Lien {
-  static async cree(max = 4) { const R = await porteur(); return new Lien(await R.create({ max, listed: false, keep: 20 })); }
+  
+  static async cree(max = 4) { const R = await porteur(), o = { max, listed: false, keep: 20 }; return new Lien(await R.create({ ...o, anyRelease: true }).catch((e) => { if (e?.code !== 'bad_options') throw e; return R.create(o); })); }
   static async rejoint(code) { const R = await porteur(); return new Lien(await R.join(code)); }
   constructor(salon) {
     this.S = salon; this.file = new Map(); this.ecoute = new Map(); this.minute = null; this.gros = new Map(); this.nGros = 0; this.chaine = Promise.resolve(); this.recu = Promise.resolve(); this.dehors = false; this.trop = 0;
@@ -43404,8 +43458,11 @@ import { Lien } from './reseau.js';
 import { niveauStuff, armeDe } from '../data/equilibre.js';
 
 export const MAX = 4, VERSION = 1;
+
+export const ENTENTE = window.ENTENTE ?? 'atelier', sEntend = (e) => e === undefined || e === ENTENTE; 
+const autreVersion = () => Object.assign(new Error('autre version'), { code: 'room_needs_update' });
 export const graineNeuve = () => Math.random().toString(36).slice(2, 12);
-export const MOTS = { room_not_found: 'Cette partie n’existe plus', room_full: 'Cette partie est déjà pleine', room_needs_update: 'Ton ami joue une autre version : rechargez la page tous les deux', bad_code: 'Ce code n’existe pas', no_rooms: 'À plusieurs, c’est sur patch.gg', room_unreachable: 'Le salon ne répond pas', no_patch: 'À plusieurs, c’est sur patch.gg', seul: 'Personne ne répond' };
+export const MOTS = { room_not_found: 'Cette partie n’existe plus', room_full: 'Cette partie est déjà pleine', room_needs_update: 'Ton ami joue une autre version : relancez le jeu tous les deux', bad_code: 'Ce code n’existe pas', no_rooms: 'À plusieurs, c’est sur patch.gg', room_unreachable: 'Le salon ne répond pas', no_patch: 'À plusieurs, c’est sur patch.gg', seul: 'Personne ne répond' };
 export const INSCRIS = 'inscris', pasInscrit = () => Object.assign(new Error(INSCRIS), { code: INSCRIS }); 
 export const motDe = (e) => MOTS[e?.code] ?? 'Le salon ne répond pas';
 const delai = (p, ms, code) => Promise.race([p, new Promise((_, n) => { setTimeout(() => n(Object.assign(new Error(code), { code })), ms); })]);
@@ -43429,9 +43486,9 @@ export const sansHeros = (run) => Object.fromEntries(Object.entries(run ?? {}).f
 
 export async function ouvrePartie(g, { n = currentSlot(), signal } = {}) {
   if (ferme(slotInfo(n).read('run'))) throw pasInscrit(); const L = await salonDe(Lien.cree(MAX), signal); lien = L;
-  if (n !== currentSlot()) { const p = slotInfo(n).read('run')?.player; chooseSlot(n, 'play'); seance.garde({ v: VERSION, code: L.code, siege: 0, sieges: { [L.moi]: 0 }, tient: 0, regne: 0, graine: graineNeuve(), tour: 1, n: 1, niv: niveauStuff(p?.equipment), arme: armeDe(p) }); return L; }
+  if (n !== currentSlot()) { const p = slotInfo(n).read('run')?.player; chooseSlot(n, 'play'); seance.garde({ v: VERSION, e: ENTENTE, code: L.code, siege: 0, sieges: { [L.moi]: 0 }, tient: 0, regne: 0, graine: graineNeuve(), tour: 1, n: 1, niv: niveauStuff(p?.equipment), arme: armeDe(p) }); return L; }
   if (g?.inLobby && g.state !== 'start') g.saveLobby(); const run = { level: 0, floor: 0, ...readSave('run'), auto: true }; writeSave('run', run); 
-  seance.garde({ v: VERSION, code: L.code, siege: 0, sieges: { [L.moi]: 0 }, tient: 0, regne: 0, graine: graineNeuve(), tour: 1, n: 1, niv: niveauStuff(run?.player?.equipment), arme: armeDe(run?.player) }); return L;
+  seance.garde({ v: VERSION, e: ENTENTE, code: L.code, siege: 0, sieges: { [L.moi]: 0 }, tient: 0, regne: 0, graine: graineNeuve(), tour: 1, n: 1, niv: niveauStuff(run?.player?.equipment), arme: armeDe(run?.player) }); return L;
 }
 
 
@@ -43440,10 +43497,10 @@ export async function rejointPartie(code, { n = currentSlot(), signal } = {}) {
   const mienne = SLOTS.find((k) => maPartie(k)?.code === code); if (mienne) n = mienne;
   const L = await salonDe(Lien.rejoint(code), signal).catch((e) => { if (mienne === currentSlot() && e?.code === 'room_not_found') writeVrai('partie', null); throw e; });
   try {
-    const A = await delai(new Promise((oui, non) => { L.sur('accueil', (v) => oui(v)); const frappe = () => { if (!L.dehors) L.dit('entre', { v: VERSION }); }; frappe(); const t = setInterval(frappe, 2500); L.sur('accueil', () => clearInterval(t)); setTimeout(() => clearInterval(t), 30000); signal?.addEventListener('abort', () => non(Object.assign(new Error('annule'), { code: 'annule' }))); }), 30000, 'seul');
+    const A = await delai(new Promise((oui, non) => { L.sur('accueil', (v) => oui(v)); L.sur('autre', () => non(autreVersion())); const frappe = () => { if (!L.dehors) L.dit('entre', { v: VERSION, e: ENTENTE }); }; frappe(); const t = setInterval(frappe, 2500); L.sur('accueil', () => clearInterval(t)); setTimeout(() => clearInterval(t), 30000); signal?.addEventListener('abort', () => non(Object.assign(new Error('annule'), { code: 'annule' }))); }), 30000, 'seul');
     if (ferme(A.run)) throw pasInscrit(); lien = L; const player = slotInfo(n).read('run')?.player ?? undefined; if (n !== currentSlot()) chooseSlot(n);
     if (mienne) poseVille(n, A.monde, A.run); else entreBac('coop', { copie: false, donnees: { ...A.monde, casino: avecPerso('casino', A.monde.casino, { ...readVrai('casino'), table: 0 }), run: { ...A.run, player, auto: true } } });
-    seance.garde({ v: VERSION, code: L.code, siege: A.siege, sieges: A.sieges, tient: A.tient, regne: A.regne, bourse: A.bourse, graine: A.graine, tour: A.tour, n: A.n, niv: A.niv, arme: A.arme, tresors: A.tresors }); return L;
+    seance.garde({ v: VERSION, e: ENTENTE, code: L.code, siege: A.siege, sieges: A.sieges, tient: A.tient, regne: A.regne, bourse: A.bourse, graine: A.graine, tour: A.tour, n: A.n, niv: A.niv, arme: A.arme, tresors: A.tresors }); return L;
   } catch (e) { L.dit('adieu'); L.quitte(); throw e; }
 }
 
@@ -43471,6 +43528,7 @@ export async function prepare() {
   const Z = seance.lit(); if (!Z) { if (chezUnAmi()) { sortBac(); location.reload(); await new Promise(() => {}); } return null; }
   const duel = !!readSave('run')?.epreuve?.duel;
   try {
+    if (!sEntend(Z.e)) throw autreVersion(); 
     lien = await delai(Lien.rejoint(Z.code), duel ? 12000 : 30000, 'room_unreachable');
     if (readSave('run')?.epreuve?.duel) return { lien, Z, salle: true }; 
     if ((Z.tient ?? 0) !== Z.siege && readSave('run')?.lobby) { const M = await attendVille(Z); if (M) for (const [n, v] of Object.entries(M)) writeSave(n, avecPerso(n, v, readSave(n))); }
@@ -90835,6 +90893,7 @@ import { Progress } from './progress.js';
 import { ACTIONS, FIXED, keyName, mouseCode } from './keybinds.js';
 import { SETTINGS, CATEGORIES } from './settings.js';
 import { ouvreCommandes } from './commandes.js';
+import { signe } from './manetteSignes.js';
 import { aVoir, debloques } from './fonds/index.js';
 import { ARMOR_SLOTS, MATERIAL, ARMOR_CLASSES, armorReduction, armorClassCount, armorMaterialCount } from './data/armors.js';
 import { barIcon, paintOrb } from './gameBar.js';
@@ -90946,7 +91005,7 @@ export class InventoryUI {
     });
     document.getElementById('keysheet').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.closest('.cm-page')) { const r = e.detail && document.querySelector(`#keysheet .kbtn[data-act="${b.dataset.de}"]`)?.closest('.krow'); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.remove('vu'); void r.offsetWidth; r.classList.add('vu'); } return; } 
+      if (b.closest('.cm-page')) { const r = e.detail && document.querySelector(`#keysheet .kbtn:is([data-act="${b.dataset.de}"], [data-pad="${b.dataset.de}"])`)?.closest('.krow'); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.remove('vu'); void r.offsetWidth; r.classList.add('vu'); } return; } 
       const S = this.game.settings;
       if (b.dataset.reset === 'keys') { this.binds.reset(); this.listening = null; }
       else if (b.dataset.reset === 'all') { S.reset(); S.apply(this.game); }
@@ -91089,17 +91148,18 @@ export class InventoryUI {
   }
 
   renderKeys() {
+    const M = this.game.manette, pad = (t) => `<em class="padbtn">${t}</em>`; M?.pret(); 
     const L = this.listening, groups = [...new Set(ACTIONS.map((a) => a.group))];
     const keyBtn = (a, i) => {
       const wait = L && L.id === a.id && L.slot === i, code = this.binds.map[a.id][i];
       return `<button class="kbtn${wait ? ' wait' : ''}${code ? '' : ' none'}" data-act="${a.id}" data-slot="${i}">${wait ? 'Appuie…' : keyName(code)}</button>`;
     };
-    document.getElementById('keysheet').innerHTML = `<div class="cm-page"></div>${L ? '<p class="khint">Appuie sur la nouvelle touche. Échap : annuler. Retour arrière : effacer.</p>' : ''}<div class="khead"><span>Action ${aide('Clique une case, puis appuie sur la touche ou le bouton de souris (molette, côtés).<br>Une touche déjà prise est retirée de l\'autre action.', '', 'Changer une touche')}</span><span>Principale</span><span>Secondaire</span></div>`
+    document.getElementById('keysheet').innerHTML = `<div class="cm-page"></div>${L ? '<p class="khint">Appuie sur la nouvelle touche. Échap : annuler. Retour arrière : effacer.</p>' : ''}<div class="khead"><span>Action ${aide('Clique une case, puis appuie sur la touche ou le bouton de souris (molette, côtés).<br>Une touche déjà prise est retirée de l\'autre action.<br>Les boutons de la manette se changent dans l\'onglet « Manette ».', '', 'Changer une touche')}</span><span>Principale</span><span>Secondaire</span><span>Manette</span></div>`
       + groups.map((g) => `<h4 class="kgroup">${g}</h4>` + ACTIONS.filter((a) => a.group === g).map((a) =>
-        `<div class="krow"><span>${a.label}</span>${keyBtn(a, 0)}${keyBtn(a, 1)}</div>`).join('')).join('')
+        `<div class="krow"><span>${a.label}</span>${keyBtn(a, 0)}${keyBtn(a, 1)}${pad(M?.bouton(a.id) ?? '—')}</div>`).join('')).join('')
       + `<h4 class="kgroup">Non modifiables</h4>`
-      + [['Attaque / dessiner un sort', 'Clic gauche'], ['Tirer, parer, bloquer', 'Clic droit'], ['Fermer, annuler', 'Échap'], ["Onglets de l'inventaire", '1  à  5']]
-        .map(([k, v]) => `<div class="krow fixed"><span>${k}</span><em>${v}</em><em></em></div>`).join('')
+      + [['Attaque / dessiner un sort', 'Clic gauche', 'Pad7'], ['Tirer, parer, bloquer', 'Clic droit', 'Pad6'], ['Fermer, annuler', 'Échap', 'Pad1'], ["Onglets de l'inventaire", '1  à  5', 'Pad4 Pad5']]
+        .map(([k, v, p]) => `<div class="krow fixed"><span>${k}</span><em>${v}</em><em></em>${pad(signe(p))}</div>`).join('')
       + `<button class="kreset" data-reset="keys">Touches par défaut</button>`;
     ouvreCommandes(document.querySelector('#keysheet .cm-page'), this.game); 
   }
@@ -95427,6 +95487,14 @@ export default {
   "ArrowLeft ArrowDown ArrowRight": "=",
   "Ctrl": "=",
   "Verr": "Caps",
+  "Marcher": "Walk",
+  "Le héros va où tu pousses le stick.": "The hero walks where you push the stick.",
+  "Le coup part où tu pousses le stick.": "Your attack goes where you push the stick.",
+  "Deuxième rôle": "Second role",
+  "Garde-le enfoncé : les autres boutons font ce que montre la rangée du dessous.": "Hold it: the other buttons do what the row below shows.",
+  "Dans les fenêtres : choisir": "In windows: select",
+  "Dans les fenêtres : retour": "In windows: back",
+  "Dans l'inventaire : {0}": "In the inventory: {0}",
   "Une pression : tu cours jusqu'à ce que tu t'arrêtes. Plus bruyant.": "One press: you run until you stop. Noisier.",
   "Aussi : {0}": "Also: {0}",
   "Mouse1": "=",
@@ -95830,7 +95898,7 @@ export default {
   
   "Cette partie n’existe plus": "This game no longer exists",
   "Cette partie est déjà pleine": "This game is already full",
-  "Ton ami joue une autre version : rechargez la page tous les deux": "Your friend is on another version: both of you, reload the page",
+  "Ton ami joue une autre version : relancez le jeu tous les deux": "Your friend is on another version: both of you, restart the game",
   "Ce code n’existe pas": "This code does not exist",
   "Le salon ne répond pas": "The room is not answering",
   "Personne ne répond": "No one is answering",
@@ -101395,10 +101463,12 @@ export default {
   "Appuie sur la nouvelle touche. Échap : annuler. Retour arrière : effacer.": "Press the new key. Esc: cancel. Backspace: clear.",
   "Clique une case, puis appuie sur la touche ou le bouton de souris (molette, côtés).": "Click a box, then press the key or mouse button (wheel, side buttons).",
   "Une touche déjà prise est retirée de l'autre action.": "A key already in use is removed from the other action.",
+  "Les boutons de la manette se changent dans l'onglet « Manette ».": "The gamepad buttons are changed in the “Gamepad” tab.",
   "Changer une touche": "Change a key",
   "Action {0}": "Action {0}",
   "Principale": "Primary",
   "Secondaire": "Second",
+  "Manette": "Gamepad",
   "Non modifiables": "Can't be changed",
   "Attaque / dessiner un sort": "Attack / draw a spell",
   "Tirer, parer, bloquer": "Shoot, parry, block",
@@ -102272,8 +102342,6 @@ export default {
   "Détails": "Details",
   "Onglets": "Tabs",
   "Défiler": "Scroll",
-  
-  "Manette": "Gamepad",
   
   "Grande porte": "Great door",
   "Gardien": "Guardian",
@@ -104016,7 +104084,14 @@ export default {
   "Ta partie est gardée.": "Your game is saved.",
   "Tu reprendras au début de l’étage.": "You'll resume at the start of the floor.",
   "Ferme le navigateur, puis rouvre le jeu.": "Close the browser, then reopen the game.",
-  "Pas d’image 3D": "No 3D picture",
+  "Ouvre cette page dans un nouvel onglet :": "Open this page in a new tab:",
+  "Active « accélération graphique », puis relance le navigateur.": "Turn on “graphics acceleration”, then restart the browser.",
+  "Dans les réglages du navigateur, active l’accélération graphique, puis relance-le.": "In the browser settings, turn on graphics acceleration, then restart it.",
+  "Ou joue dans l’application Patch.": "Or play in the Patch app.",
+  "Ton navigateur n’utilise pas ta carte graphique": "Your browser is not using your graphics card",
+  "Le jeu va être très lent": "The game will be very slow",
+  "Ton navigateur n’utilise pas ta carte graphique.": "Your browser is not using your graphics card.",
+  "Jouer quand même": "Play anyway",
   
   "Cratère": "Crater",
   "Gouffre !": "Chasm!",
@@ -116876,7 +116951,7 @@ import './toiles.js';
 import * as THREE from 'three';
 import './peauPixels.js'; 
 import { CineSkip } from './cineSkip.js';
-import { Secours, sansCarte, ditSansCarte } from './secours.js';
+import { Secours, sansCarte, ditSansCarte, ditLent } from './secours.js';
 import { Manette } from './manette.js'; 
 import { Input } from './input.js';
 import { Settings, VIEW_SIZE, tickFps } from './settings.js';
@@ -117114,7 +117189,7 @@ class Game {
     this.isLastFloor = this.inLobby || this.secret || run.floor >= lvl.floors.length - 1;
     this.hasNextLevel = !!LEVELS[run.level + 1];
     
-    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    try { this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); } catch { this.renderer = new THREE.WebGLRenderer({ antialias: false }); } 
     this.renderer.setSize(innerWidth, innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -118976,6 +119051,7 @@ if (loadRun()?.lobby) await chargeSol();
 else { const R = loadRun(); if (LEVELS[R?.level]?.floors[R.floor]?.planet === 6) await chargeDerniere(); } 
 try {
   window.game = new Game(loadRun() ?? { level: 0, floor: 0 }, coop?.salle ? null : coop); if (coop?.salle) game.safe(() => new SalleVagues(game, coop)); 
+  if (game.state === 'start') game.safe(() => ditLent(game.renderer));
 } catch (e) { 
   if (sansCarte(e)) { ditSansCarte(); throw e; }
   if (!loadRun()) throw e;
@@ -120576,6 +120652,7 @@ import { ACTIONS, keyName } from './keybinds.js';
 import { tr } from './langue/index.js';
 import { TILE } from './config.js';
 import { Focus } from './manetteFocus.js';
+import { dessinManette } from './commandes.js';
 import { signe, signeURL, estSigne, autreJeu, quelJeu, choisitJeu, posePolice } from './manetteSignes.js';
 
 
@@ -120754,7 +120831,7 @@ export class Manette {
   
   allume() { this.on = true; this.glisse = 0; posePolice(); this.style(); this.I.binds.pad = (id) => this.code(id); document.body.classList.add('manette'); this.rafraichit(); }
   eteint() { if (!this.on) return; this.on = false; this.I.binds.pad = null; document.body.classList.remove('manette'); this.focus.quitte(); this.focus.cadre(); this.I.force = 1; this.rafraichit(); }
-  rafraichit() { if (this.g.hud) this.g.hud.promptCle = ''; this.passe = 0; this.g.tutorial?.refresh?.(); this.touches(); if (this.g.state === 'inventory' && this.g.inventory.tab === 'settings' && this.g.inventory.setCat === 'manette' && !this.ecoute) this.g.inventory.renderSettings(); this.g.menus?.refresh?.(); }
+  rafraichit() { if (this.g.hud) this.g.hud.promptCle = ''; this.passe = 0; this.g.tutorial?.refresh?.(); this.touches(); if (this.g.state === 'inventory' && this.g.inventory.tab === 'settings' && ['manette', 'commandes'].includes(this.g.inventory.setCat) && !this.ecoute && !this.g.inventory.listening) this.g.inventory.renderSettings(); this.g.menus?.refresh?.(); }
   change() { if (!this.on) return; this.style(true); for (const k of document.getElementsByTagName('kbd')) if (estSigne(k.textContent)) k.textContent = autreJeu(k.textContent); this.focus.html = ''; } 
   
   noms() { 
@@ -120781,13 +120858,16 @@ export class Manette {
     const E = this.ecoute; if (E.neuf) { if (!this.bas.some((b) => b)) E.neuf = false; return; } 
     for (let i = 0; i < 17; i++) if (this.bas[i] && !this.av[i]) { if (i === 9 && !this.bas[4]) { this.ecoute = null; this.g.inventory.renderSettings(); return; } if (i === 16 || i !== 9 && FIXES.has(i)) { if (i !== 4) this.g.bruits?.joue('interface/refus', null, { echo: 0 }); continue; } this.ecoute = null; this.regle(E.id, E.rang, `${this.bas[4] ? 'Pad4+' : ''}Pad${i}`); this.g.inventory.renderSettings(); this.focus.t = 0; return; }
   }
+  pret() { posePolice(); if (this.la < 0) this.dessins(); this.style(); this.relit(); } 
+  
+  bouton(id) { return MARCHE.has(id) ? signe('PadL') : signe(this.map[id]?.filter(Boolean).join(' ') ?? '') || '—'; }
   liste(host) {
-    posePolice(); this.style(); this.relit(); const E = this.ecoute, dit = (c) => (c ? signe(c) : '—');
+    this.pret(); const E = this.ecoute, dit = (c) => (c ? signe(c) : '—');
     const cas = (id, r) => { const w = E?.id === id && E.rang === r, c = this.map[id][r]; return `<button type="button" class="kbtn padbtn${w ? ' wait' : ''}${c ? '' : ' none'}" data-pad="${id}" data-rang="${r}">${w ? 'Appuie…' : dit(c)}</button>`; };
     const groupes = [...new Set(ACTIONS.map((a) => a.group))], nom = this.la < 0 ? 'Aucune manette branchée. Branche-la, puis appuie sur un de ses boutons.' : `Manette ${quelJeu() === 'ps' ? 'PlayStation' : 'Xbox'} branchée.`;
     const L = groupes.map((g) => { const A = ACTIONS.filter((a) => a.group === g && this.map[a.id]); return A.length ? `<h4 class="kgroup">${g}</h4>${A.map((a) => `<div class="krow"><span>${a.label}</span>${cas(a.id, 0)}${cas(a.id, 1)}</div>`).join('')}` : ''; }).join('');
     const fixe = FIXE.map(([t, c]) => `<div class="krow fixed"><span>${t}</span><em class="padbtn">${signe(c)}</em><em></em></div>`).join('');
-    const bas = host.querySelector('.obtns'), neuf = document.createElement('div'); neuf.className = 'padliste'; neuf.innerHTML = `<p class="khint">${E ? `Appuie sur le nouveau bouton, seul ou en gardant <kbd>${signe('Pad4')}</kbd> <kbd>${signe('Pad9')}</kbd> annule.` : nom}</p><div class="khead"><span>Action</span><span>Principal</span><span>Secondaire</span></div>${L}<h4 class="kgroup">Non modifiables</h4>${fixe}<button type="button" class="kreset" data-padreset="1">Boutons par défaut</button>`;
+    const bas = host.querySelector('.obtns'), neuf = document.createElement('div'); neuf.className = 'padliste'; neuf.innerHTML = `<div class="cm-page">${dessinManette(this.g)}</div><p class="khint">${E ? `Appuie sur le nouveau bouton, seul ou en gardant <kbd>${signe('Pad4')}</kbd> <kbd>${signe('Pad9')}</kbd> annule.` : nom}</p><div class="khead"><span>Action</span><span>Principal</span><span>Secondaire</span></div>${L}<h4 class="kgroup">Non modifiables</h4>${fixe}<button type="button" class="kreset" data-padreset="1">Boutons par défaut</button>`;
     host.insertBefore(neuf, bas); neuf.querySelectorAll('kbd').forEach((k) => k.classList.add('pad'));
   }
 
@@ -161362,8 +161442,19 @@ export class Secours {
 
 
 export const sansCarte = (e) => /webgl/i.test(String(e?.message ?? e));
+
+const ou = () => { const U = navigator.userAgent; return navigator.brave ? 'brave://settings/system' : /Edg\//.test(U) ? 'edge://settings/system' : /OPR\//.test(U) ? 'opera://settings/system' : /Chrome\//.test(U) ? 'chrome://settings/system' : ''; };
+const remede = () => `${ou() ? `<span>Ouvre cette page dans un nouvel onglet :</span><br><em translate="no">${ou()}</em><br><span>Active « accélération graphique », puis relance le navigateur.</span>` : '<span>Dans les réglages du navigateur, active l’accélération graphique, puis relance-le.</span>'}${window.patch ? '<br><span>Ou joue dans l’application Patch.</span>' : ''}`;
 export function ditSansCarte() {
-  const v = document.getElementById('voile'); v.innerHTML = texte('Pas d’image 3D', 'Ferme le navigateur, puis rouvre le jeu.<br>Ta partie est gardée.'); v.className = 'la';
+  const v = document.getElementById('voile'); v.innerHTML = texte('Ton navigateur n’utilise pas ta carte graphique', remede()); v.className = 'la';
+}
+
+const LOGICIEL = /swiftshader|llvmpipe|softpipe|basic render|software/i, CLE = 'crypte-des-sept.lent';
+export function ditLent(renderer) {
+  try { if (sessionStorage.getItem(CLE)) return; } catch {   }
+  const gl = renderer.getContext(), X = gl.getExtension('WEBGL_debug_renderer_info'), nom = String(gl.getParameter(X ? X.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); if (!LOGICIEL.test(nom)) return;
+  try { sessionStorage.setItem(CLE, '1'); } catch {   }
+  const v = document.getElementById('voile'); v.innerHTML = texte('Le jeu va être très lent', `<span>Ton navigateur n’utilise pas ta carte graphique.</span><br>${remede()}`).replace(/<button.*<\/button>/, '<button type="button" class="sg-b sg-panne"><span>Jouer quand même</span></button>'); v.className = 'la'; const b = v.querySelector('button'), ferme = () => { v.className = ''; v.textContent = ''; }; b.onclick = ferme; b.focus();
 }
 
 
@@ -191768,7 +191859,7 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
 #inventory .obar { display: flex; gap: 2px; width: 180px; height: 18px; padding: 2px; box-sizing: border-box; background: var(--k); box-shadow: 0 0 0 2px #8a5f22; }
 #inventory .obar i { flex: 1; background: #221b2c; } #inventory .obar i.on { background: linear-gradient(#fff0c0 0 4px, #e2b866 4px 10px, #a87a34 10px); }
 #inventory .obtns { display: flex; justify-content: flex-end; margin-top: 16px; }
-#inventory .khead, #inventory .krow { display: grid; grid-template-columns: 1fr 170px 170px; gap: 10px; align-items: center; padding: 4px; } #inventory .khead { color: var(--dim); } #inventory .khead span:not(:first-child) { text-align: center; }
+#inventory .khead, #inventory .krow { display: grid; grid-template-columns: 1fr 170px 170px; gap: 10px; align-items: center; padding: 4px; } #inventory :is(.khead, .krow):has(> :nth-child(4)) { grid-template-columns: 1fr 170px 170px 130px; } #inventory .krow .padbtn { font-style: normal; text-align: center; white-space: nowrap; } #inventory .khead { color: var(--dim); } #inventory .khead span:not(:first-child) { text-align: center; }
 #inventory .kgroup { margin: 14px 0 6px; font: 24px/1 'KenHigh', monospace; color: var(--gold); text-shadow: var(--edge); } #inventory .krow:nth-of-type(even) { background: #ffffff08; }
 #inventory .krow.fixed em { font-style: normal; text-align: center; color: var(--dim); } #inventory .krow.fixed > span { color: var(--dim); }
 #inventory .kbtn { height: 38px; padding: 2px 8px 0; } #inventory .kbtn.none { color: #6a6078; } #inventory .kbtn.wait { animation: kwait .6s steps(2) infinite; } @keyframes kwait { 50% { filter: brightness(1.25); } }
@@ -191792,7 +191883,7 @@ body.cine :is(#alnoms, #depart) { opacity: 0 !important; }
   #inventory .doll { grid-template-columns: repeat(3, 78px); gap: 12px 36px; } #inventory .slot, #inventory .ds-ammo .slot { width: 70px; height: 70px; } #inventory :is(.ds-melee, .ds-ranged) .slot { width: 78px; height: 78px; }
   #inventory .gslot { width: 40px; height: 40px; left: 100%; } #inventory .gslot img { width: 24px; height: 24px; }
   #inventory .hero-orb { width: 90px; height: 90px; } #inventory .hero-orb b { top: 34px; font-size: 24px; } #inventory .hero-portrait { width: 92px; height: 120px; } #inventory .hero-knight { width: 64px; height: 112px; }
-  #inventory .khead, #inventory .krow { grid-template-columns: 1fr 130px 130px; } #inventory .obar { width: 110px; }
+  #inventory .khead, #inventory .krow { grid-template-columns: 1fr 130px 130px; } #inventory :is(.khead, .krow):has(> :nth-child(4)) { grid-template-columns: 1fr 130px 130px 110px; } #inventory .obar { width: 110px; }
 }
 @media (max-width: 760px) { #inventory .inv-page { grid-template-columns: 1fr !important; overflow-y: auto; align-content: start !important; } #inventory .inv-panel { overflow: visible; max-height: none; } }
 
@@ -192130,6 +192221,10 @@ button.ky { cursor: help; color: #ffe9b0; outline: none; } button.ky:hover, butt
 .cm-souris .sty { --sty: calc(var(--u) * .7); margin: 0; }
 .so-gauche { left: 8%; top: 11%; width: 34%; height: 36%; } .so-droit { right: 8%; top: 11%; width: 34%; height: 36%; } .so-dos { left: 16%; top: 52%; width: 72%; height: 38%; }
 .so-molette { left: 41%; top: 17%; width: 18%; height: 21%; } .so-avant { left: 0; top: 50%; width: 16%; height: 12%; } .so-arriere { left: 0; top: 63%; width: 16%; height: 12%; } .cm-souris :is(.so-molette, .so-avant, .so-arriere) .sty { --sty: 24px; }
+.cm-pad { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * .4); margin: 4px 0 12px; } .cm-page .cm-corps { position: relative; flex: none; width: calc(var(--u) * 5.6); height: calc(var(--u) * 3.92); background: center / 100% 100% no-repeat; image-rendering: pixelated; } .cm-corps img { position: absolute; image-rendering: pixelated; }
+.cm-cote { display: grid; grid-template-columns: repeat(3, calc(var(--u) * 2.4)); } .cm-cote .ky, .cm-lb .ky { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * .14); height: calc(var(--u) * 1.15); padding: 0 0 3px; } .cm-lb .ky { width: calc(var(--u) * 2.1); }
+.cm-page .cm-pad .ky .sty, .cm-page .cm-lb .ky .sty { --sty: calc(var(--u) * .62); position: static; } .cm-pad .ky img, .cm-lb img { height: 22px; image-rendering: pixelated; } .cm-cote i.ky img { opacity: .45; } @container (min-width: 1021px) { .cm-pad .ky img, .cm-lb img { height: 33px; } }
+.cm-lb { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; margin-bottom: 18px; } .cm-lb > span { display: flex; align-items: center; gap: 8px; margin-right: 8px; font: 28px/1 'KenHigh', monospace; color: #ffd66a; }
 .cm-legende { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 34px; font-size: 20px; color: #ecdcb8; }
 .cm-legende span { display: flex; align-items: center; gap: 12px; } .cm-legende span > i { width: 26px; height: 26px; background: var(--kf); box-shadow: inset 0 3px 0 var(--kl), inset 0 -5px 0 var(--kd), 0 0 0 2px #08070b; }
 .cm-reste button.ky { width: auto; min-width: calc(var(--u) * 1.5); height: var(--u); padding: 0 calc(var(--u) * .56) 0 0; } .cm-reste .ky b { position: static; padding: 0 8px; }
@@ -193049,7 +193144,7 @@ body.tuto #prompt { bottom: calc(var(--s) * 52 + var(--tuto-h, 82px) + 30px); }
 #voile .vo-bas { position: absolute; left: 4vw; right: 4vw; bottom: 4vh; display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; }
 #voile b { display: block; font: normal 60px/1 'KenHigh', monospace; color: #ffd66a; text-transform: uppercase; text-shadow: 0 4px 0 #3a2410, 0 -2px 0 #08070b, 3px 0 0 #08070b, -3px 0 0 #08070b, 0 8px 0 #08070b; }
 #voile small { display: block; margin-top: 12px; font: 24px/1 'KenMini', monospace; color: #ecdcb8; text-shadow: 0 2px 0 #08070b, 2px 0 0 #08070b, -2px 0 0 #08070b, 0 -2px 0 #08070b; }
-#voile .vo-panne { position: absolute; left: 6vw; right: 6vw; top: 50%; transform: translateY(-50%); text-align: center; } #voile .vo-panne b { font-size: 44px; } #voile .vo-panne small { line-height: 1.5; margin-top: 22px; }
+#voile .vo-panne { position: absolute; left: 6vw; right: 6vw; top: 50%; transform: translateY(-50%); text-align: center; } #voile .vo-panne b { font-size: 44px; } #voile .vo-panne small { line-height: 1.5; margin-top: 22px; } #voile .vo-panne em { font-style: normal; color: #ffd66a; user-select: text; pointer-events: auto; cursor: text; }
 #voile .vo-cierges { display: flex; gap: 16px; flex: none; margin-left: auto; }
 #voile .vo-cierges i { position: relative; width: 25px; height: 50px; background: var(--eteint) 0 0 / 100% 100%; image-rendering: pixelated; }
  
@@ -193059,7 +193154,7 @@ body.tuto #prompt { bottom: calc(var(--s) * 52 + var(--tuto-h, 82px) + 30px); }
 @keyframes vo-vacille { 0% { opacity: 0; } 50% { opacity: 1; } }
 @media (max-width: 900px) { #voile b { font-size: 40px; } #voile small { font-size: 16px; } #voile .vo-cierges { gap: 9px; } #voile .vo-cierges i { width: 15px; height: 30px; } }
  
-html.muet body > :not(#voile, #start), html.muet #start :is(.mm-sub, .mm-list, .mm-hint, .mm-page, .cd-plaque) { visibility: hidden !important; }
+html.muet body > :not(#voile, #start, #amorce), html.muet #start :is(.mm-sub, .mm-list, .mm-hint, .mm-page, .cd-plaque) { visibility: hidden !important; }
 /**
  * @license
  * Copyright 2010-2024 Three.js Authors
