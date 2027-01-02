@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-1ec5';</script>
+  <script>window.VERSION_JEU = '2027-01-02-0e8a';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -3309,7 +3309,7 @@ import { EAU } from './liquides.js';
 import { soak } from './foamMagic.js';
 import { BoltMesh, zigzag, ARC as FOUDRE } from './pixelLightning.js';
 import { glowTex, sprite } from './pixelFire.js';
-import { TirLaser } from './laser/tir.js'; import { TirPhase } from './laser/dephaseur.js'; import { TirReduc } from './laser/reducteur.js';
+import { TirLaser } from './laser/tir.js'; import { TirPhase } from './laser/dephaseur.js'; import { TirReduc } from './laser/reducteur.js'; import { TirBalise } from './laser/balise.js';
 
 const TAU = Math.PI * 2, V = new THREE.Vector3(), U = new THREE.Vector3(), HAUT = new THREE.Vector3(0, 1, 0), rnd = (a, b) => a + Math.random() * (b - a), un = (L) => L[Math.floor(Math.random() * L.length)];
 const T = Object.fromEntries(Object.entries({
@@ -3567,7 +3567,7 @@ const PAYE = new Set(['murmures', 'sang']);
 
 
 export function creeTir(g, o, dir, w, damage, speed, tir) {
-  if (w.pile) return new (w.reduit ? TirReduc : w.dephase ? TirPhase : TirLaser)(g, o, dir, w, damage, speed, tir); 
+  if (w.pile) return new (w.reduit ? TirReduc : w.dephase ? TirPhase : w.balise ? TirBalise : TirLaser)(g, o, dir, w, damage, speed, tir); 
   const D = tir.don ?? donDe(w), A = g.arcs, R = tir.rose; if (!D || g.vrai || !A || g.range?.on || (R && !tir.seul && (D.type === 'sansnom' || D.type === 'orbites')) || (D.type === 'sansnom' && g.aim3?.target?.isAimTarget)) return new Projectile(g, o, dir, w, damage, speed);
   if (D.type === 'sept') { if (R) A.septN = (R.sept + tir.i) % 7; else { A.septN = A.sept; A.sept = (A.sept + 1) % 7; } w = { ...w, element: SEPT[A.septN][0] }; }
   if (PAYE.has(D.type)) { if (R ? R.paye : A.paye) w = { ...w, ammo: 'fleche' }; else if (w.ammo === 'fleche') return new Projectile(g, o, dir, { ...w, vraie: true, arrowGravity: 7, projectileSpeed: 30 }, damage, Math.max(speed, 24)); }
@@ -12315,18 +12315,18 @@ export class PetitSablier {
 
 
 
+
 import * as THREE from 'three';
 import { loadTexture, spriteURL } from './sprites.js';
 import { Carres, PX, Panneau, image, toile, tons } from './artefacts/aventureOutils.js';
-import { activeBonuses } from './items.js';
-import { BONUSES } from './data/bonuses.js';
-import { Eclat, Rai } from './laser/tir.js';
+import { Eclat } from './laser/tir.js';
+import { BLEU } from './laser/balise.js';
 import { sons } from './laser/sons.js';
 
 const { max, min, sin, cos, abs, hypot, atan2, floor, round, sqrt, PI } = Math, TAU = PI * 2;
 const TEMPS = { vole: 0.42, ouvre: 0.34, finie: 0.9, ferme: 0.2, rentre: 0.38 }, TETE = 0.78, ANNEAU = 0.55; 
-const BLEU = tons(['#ffffff', '#e8feff', '#3ac8f0', '#1a6ab0', '#123058']), FUMEE = tons(['#d3d0d8', '#9a96a4', '#6a6674']), FER = tons(['#222222', '#8e93a0', '#565c6c', '#cfccc4']), ROUGE = tons(['#ff5a4a', '#7a1a1a']);
-const A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3(), H = new THREE.Vector3(), F = new THREE.Vector3(), O = new THREE.Vector3();
+const FUMEE = tons(['#d3d0d8', '#9a96a4', '#6a6674']), FER = tons(['#222222', '#8e93a0', '#565c6c', '#cfccc4']), ROUGE = tons(['#ff5a4a', '#7a1a1a']);
+const A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3(), H = new THREE.Vector3(), F = new THREE.Vector3(), O = new THREE.Vector3(), HAUT = new THREE.Vector3(0, 1, 0);
 const ANGLE = (a) => atan2(sin(a), cos(a)), doux = (k) => k * k * (3 - 2 * k), rnd = (a, b) => a + Math.random() * (b - a);
 const vivant = (e) => !e.dead && !e.removed && !e.raised && !e.parked && !e.intangible && !e.fall && !e.leurre && e.def?.id !== 'cristal'; 
 const sol = (g, x, z, y) => { const h = g.level.groundAt(x, z); return Number.isFinite(h) && abs(h - y) < 3 ? h : null; };
@@ -12369,7 +12369,7 @@ function lance(p, w, T) {
 
 class Poste {
   constructor(g, p, w, T, vers) {
-    const a = p.aimFacing ?? 0; Object.assign(this, { g, p, w, K: w.balise, _T: T, B: activeBonuses(w), dead: false, etat: 'vole', t: 0, vie: 0, ang: a, tour: 0, tirT: 0, cote: 1, recul: 0, cherche: 0, sonde: 0, anneau: -1, _c: null });
+    const a = p.aimFacing ?? 0; Object.assign(this, { g, p, w, K: w.balise, _T: T, dead: false, etat: 'vole', t: 0, vie: 0, ang: a, tour: 0, tirT: 0, cote: 1, recul: 0, cherche: 0, sonde: 0, anneau: -1, _c: null });
     this.pos = new THREE.Vector3(p.pos.x + sin(a) * 0.4, p.pos.y + 0.7, p.pos.z + cos(a) * 0.4); this.de = this.pos.clone(); this.vers = vers;
   }
   get M() { return this.g.moves.medium(this.p); }
@@ -12413,17 +12413,18 @@ class Poste {
     for (const v of grands) essaie(v.cible, v); for (const e of g.enemies) if (!pris.has(e)) essaie(e, null); return bon;
   }
   tire(c, at) {
-    const { g, w } = this, P = this.pos, arcs = g.arcs, sx = sin(this.ang), sz = cos(this.ang); w.mag--; this.tirT = w.cooldown * (g.styles?.rate(w) ?? 1) * g.maitrise.tirVite(); this.cote *= -1; this.recul = 0.09; sons(g).balise(P, w.mag === 0); g.makeNoise(P, w.noise);
-    g.camera.matrixWorld.extractBasis(D, H, F); const bout = O.copy(P).addScaledVector(H, TETE - 0.03); bout.x += sx * 0.74 + sz * 0.09 * this.cote; bout.z += sz * 0.74 - sx * 0.09 * this.cote; const fin = at.clone();
-    if (arcs) { arcs.fx.push(new Rai(arcs, [bout.clone(), fin], BLEU, 0.6, 0.2), new Eclat(bout.clone(), 0.08, 3, BLEU), new Eclat(fin.clone(), 0.13, 4, BLEU)); arcs.gerbe(fin, BLEU, 5, { v: 2.4, g: 6, vie: 0.35, k: 1.5 }); }
-    this.coup(c.e, { x: sx, z: sz });
+    const { g, p, w } = this, P = this.pos, sx = sin(this.ang), sz = cos(this.ang); w.mag--; this.tirT = w.cooldown * (g.styles?.rate(w) ?? 1) * g.maitrise.tirVite(); this.cote *= -1; this.recul = 0.09; sons(g).balise(P, w.mag === 0);
+    g.camera.matrixWorld.extractBasis(D, H, F); const bout = O.copy(P).addScaledVector(H, TETE - 0.03); bout.x += sx * 0.74 + sz * 0.09 * this.cote; bout.z += sz * 0.74 - sx * 0.09 * this.cote; g.arcs?.fx.push(new Eclat(bout.clone(), 0.08, 3, BLEU));
+    const de = new THREE.Vector3(P.x + sx * 0.3, P.y + TETE, P.z + sz * 0.3), vers = at.clone(), dir = vers.clone().sub(de).normalize(), C = { ...c };
+    (g.tirPoste ?? g.fireProjectile).call(g, p, w, 1, { 
+      de, vers, a: this.ang, bout: bout.clone(), aim: { target: c.v ?? c.e, aimPoint: (_, o) => this.point(C, o), valid: () => vivant(C.e) },
+      gerbe: (angles) => { const L = this.autres(C.e, de, angles.length); return angles.map((a, i) => L[i] ?? dir.clone().applyAxisAngle(HAUT, a)); },
+    });
   }
-  coup(e, kd) { 
-    const { g, p, w } = this, BN = this.B = activeBonuses(w), un = [{ e, kd }], avant = e.state; let n = w.damage * p.stats.damageMult * g.skills.damageMult(w); for (const id of BN) n *= BONUSES[id]?.dmgMult ?? 1; if (!e.struck) e.alertedBefore = !!e.alerted;
-    if (BN.has('embuscade') && !e.alerted && !e.def.boss) { n *= BONUSES.embuscade.mult; g.effects.floater('Embuscade !', e.pos, '#b9a4ff'); }
-    const tm = g.gear.targetMult(p, w, BN, e); n *= g.styles.mult(p, w, BN) * g.gear.strikeMult(p, w, BN, null) * g.styles.target(p, w, BN, e) * (tm === 'kill' ? 1 : tm); if (BN.has('pointFaible') && (e.state === 'stun' || e.frost || e.bleed)) { n *= BONUSES.pointFaible.mult; g.effects.sparks(e.pos.clone().setY(e.pos.y + 0.7), 0xffd84a, 6); }
-    g.hitCtx = { weapon: w.id, weaponName: w.baseName ?? w.name, method: 'Balise' }; g.range?.onShot?.(e); g.dmgElement = w.element; let fait = 0; try { fait = g.damageEnemy(e, n, kd, w.knockback, false); } finally { g.dmgElement = null; }
-    g.maitrise.apprend(w, e); g.gear.afterHit(p, w, BN, e, kd, avant); g.styles.hit(p, w, BN, e, kd, fait); g.gear.afterStrike(p, w, BN, un, fait, {}); g.styles.struck(p, w, BN, un, fait);
+  
+  autres(sauf, de, n) {
+    const P = this.pos, R = this.w.maxRange, haut = this.M === 'sol' ? 3.2 : 7, L = [], out = []; for (const e of this.g.enemies) { if (e === sauf || !vivant(e)) continue; const d = hypot(e.pos.x - P.x, e.pos.z - P.z); if (d < R + (e.radius ?? 0) && abs(e.pos.y - P.y) < haut) L.push({ e, d }); }
+    L.sort((a, b) => a.d - b.d); for (const { e } of L.slice(0, 12)) { if (out.length >= n) break; const q = this.point({ e }, new THREE.Vector3()); if (this.voit(q)) out.push(q.sub(de).normalize()); } return out;
   }
 
   
@@ -29880,7 +29881,7 @@ export class BossPhase3 {
   }
   build() { 
     const p = this.p, g = this.g, c = p.feet.clone(); p.D.beam.visible = false; if (p.debris) p.debris.G.visible = false; if (p.impact?.G) p.impact.G.visible = false;
-    const H = this.hall = new Backrooms(g, c); p.D.r.hudText = () => 'Les arrière-salles'; p.grabbing = false; p.unseen = true; p.up = false; p.feet.copy(H.start); g.player.pos.copy(H.start);
+    const H = this.hall = new Backrooms(g, c); g.arriereSalles = true; p.D.r.hudText = () => 'Les arrière-salles'; p.grabbing = false; p.unseen = true; p.up = false; p.feet.copy(H.start); g.player.pos.copy(H.start);
     this.vis = true; this.mvis = true; this.bat = H.start.clone().add(vec(0, P3.float, -5.6)); this.M.roam.at.copy(this.bat); this.M.view.visible = true; this.fpOn(0);
   }
   
@@ -29957,7 +29958,7 @@ export class BossPhase3 {
   
   land(dt) {
     const p = this.p, g = this.g, R = this.M.roam, pl = g.player, P = pl.pos;
-    if (this.once('swap')) { if (this.M.net) P.x = P.z = 0; g.music?.finale?.(); this.geiger(false); this.fpOff(); this.hall?.dispose(); this.hall = null; p.unseen = false; this.M.view.visible = true; this.M.view.scale.setScalar(1); const W = this.world = new Lumen(g); W.place(P.x, P.z); W.boss = R.at; p.L.land = W; P.y = p.feet.y = W.heightAt(P.x, P.z); pl.vy = 0; pl.grounded = true; g.suit?.vel.set(0, 0, 0); 
+    if (this.once('swap')) { if (this.M.net) P.x = P.z = 0; g.music?.finale?.(); this.geiger(false); this.fpOff(); this.hall?.dispose(); this.hall = null; g.arriereSalles = false; p.unseen = false; this.M.view.visible = true; this.M.view.scale.setScalar(1); const W = this.world = new Lumen(g); W.place(P.x, P.z); W.boss = R.at; p.L.land = W; P.y = p.feet.y = W.heightAt(P.x, P.z); pl.vy = 0; pl.grounded = true; g.suit?.vel.set(0, 0, 0); 
       p.D.r.hudText = () => LUMEN.name; this.fin = new BossFinale(this); this.fin.start(P.clone().add(vec(0.4, 0, -6.5))); }
     this.keep(); this.fin.scene(dt); 
   }
@@ -33969,7 +33970,7 @@ export class Casino {
   gagne(n) { 
     const d = this.d; if (n >= 0) { const b = Math.min(n, BANQUE - d.banque); d.banque += b; d.caisse += n - b; } else { let p = -n; const c = Math.min(p, d.caisse); d.caisse -= c; d.banque = Math.max(0, d.banque - (p - c)); } this.sale ||= 0.01;
   }
-  verse() { const n = this.d.caisse; if (n > 0) { this.d.caisse = 0; this.save(); this.g.purse.add({ gold: n }); } return n; }
+  verse() { const n = this.d.caisse; if (n > 0) { this.d.caisse = 0; this.save(); const M = this.g.coop?.monde, f = () => this.g.purse.add({ gold: n }); if (M) M.patron(f); else f(); } return n; } 
   
   get fonds() { return this.d.caisse + this.d.banque; }
   peutMise(n, x = 2) { return this.g.purse.gold >= n && this.fonds + n >= n * x; }
@@ -37823,7 +37824,7 @@ export class CoffrePirate {
     if (this.secoue > 0) { this.secoue -= dt; this.ch.position.x = this.secoue > 0 ? Math.sign(Math.sin(this.secoue * 60)) * 0.05 : 0; }
     if (this.etat === 'souvre') {
       this.t += dt; const u = Math.min(1, this.t / this.F.T); this.F.pose(u);
-      if (!this.jet && u >= this.F.jet) { this.jet = true; const or = OR[g.run.floor] ?? 200, b = this.bouche(); if (!this.deAmi) { g.purse.add({ gold: or }); g.gear?.onGold?.(or); this.gerbes.push(new Gerbe(g, b, or)); } g.bruits?.joue('tresors/gerbe', b, { loin: 18 }); g.effects.sparks(b, 0xffe07a, 14); }
+      if (!this.jet && u >= this.F.jet) { this.jet = true; const or = OR[g.run.floor] ?? 200, b = this.bouche(); g.purse.add({ gold: or }); if (!this.deAmi) g.gear?.onGold?.(or); this.gerbes.push(new Gerbe(g, b, or)); g.bruits?.joue('tresors/gerbe', b, { loin: 18 }); g.effects.sparks(b, 0xffe07a, 14); }
       if (u >= 1) { this.etat = 'ouvert'; if (g.state === 'playing' && g.player.alive && d < 5) g.openPanel(this); }
     }
     if (this.etat !== 'pris' && (this.luit -= dt) <= 0) { this.luit = 1.6 + Math.random() * 2; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: brillant()[0], color: 0xffd866, transparent: true, depthWrite: false })); s.scale.setScalar(0.8); s.position.copy(this.F.G.localToWorld(this.F.eclat.clone())); s.position.x += (Math.random() - 0.5) * 1.2; s.position.z += 0.15; s.renderOrder = 6; g.scene.add(s); this.etoiles.push({ s, t: 0 }); }
@@ -38381,8 +38382,8 @@ export class Commerce {
   clear() { for (const c of [...this.clients]) c.remove(); for (const h of [...this.props]) h.remove(); this.clients.length = 0; this.props.length = 0; }
 
   
-  pay(n) {
-    n = Math.floor(n); if (!(n > 0)) return 0;
+  pay(n) { 
+    n = Math.floor(n); if (!(n > 0)) return 0; const M = this.g.coop?.monde; if (M?.tresor && !this.g.purse.patron) { M.patron(() => this.g.purse.add({ gold: n })); this.g.loot.gold(n); return n; }
     this.g.purse.add({ gold: n }); this.g.loot.gold(n); return n;
   }
   
@@ -38634,7 +38635,7 @@ export class Concert {
     const S = this.s, n = N.want, gate = n * PRICES[N.price][0], tips = there ? Math.round(gate * TIPS * effet(this.g, 'projecteurs', 'chapeau')) : 0, won = gate + tips, fill = n / HALL.seats, was = S.fame, again = S.last?.id === N.id;
     S.fame = clamp(was + (fill >= FAME.win && !again ? 1 : fill < FAME.lose ? -1 : 0), 0, FAME.max);
     S.last = { id: N.id, n: again ? S.last.n + 1 : 1 }; S.count++; S.seen[N.id] = S.count; S.day = N.d; S.past.push([N.d, N.id, n, won - N.paid]); S.past = S.past.slice(-6); S.next = null; this.save(); setAffiche(null);
-    if (there) g.commerce.pay(won); else g.purse.add({ gold: won });
+    if (there) g.commerce.pay(won); else if (g.coop) g.coop.monde.patron(() => g.purse.add({ gold: won })); else g.purse.add({ gold: won });
     g.ledger?.income('concert', won, !there); g.ledger?.tell(`Concert « ${MORCEAUX[N.id].name} » : ${many(n, 'spectateur')}${there ? '' : ', sans toi'}`);
     return { id: N.id, n, price: PRICES[N.price][0], gate, tips, paid: N.paid, net: won - N.paid, was, fame: S.fame, again };
   }
@@ -40255,7 +40256,7 @@ export class Contrats {
   touche(id) { 
     const g = this.g, s = this.s, C = s.pris.find((o) => o.id === id); if (C?.etat !== 'fait') return null; s.pris = s.pris.filter((o) => o !== C); const O = s.offres.find((o) => o.id === id); if (O) O.etat = 'paye'; const r0 = this.rang; s.faits++; const R = { or: C.or, des: C.des }; g.purse.add({ gold: C.or, dice: C.des }); g.loot.gold(C.or); g.loot.dice(C.des); g.gear?.onGold?.(C.or);
     if (this.rang > r0) { const G = gainDe(this.rang); R.rang = this.rang; R.gain = G; s.tetes.push({ type: C.type, nom: C.nom }); if (s.tetes.length > 12) s.tetes.shift(); g.purse.add({ gold: G.or, dice: G.des }); g.loot.gold(G.or); g.loot.dice(G.des); }
-    this.sauve(); if (R.rang) accrocheEncore(); this.panneau?.dessine(); return R;
+    g.coop?.fait('primeChasse', [C.or + (R.gain?.or ?? 0), C.des + (R.gain?.des ?? 0)]); this.sauve(); if (R.rang) accrocheEncore(); this.panneau?.dessine(); return R;
   }
   get aToucher() { return this.s.pris.filter((o) => o.etat === 'fait'); }
   
@@ -40800,7 +40801,7 @@ export class Gestes {
     };
     p.startSwing = function (w, step) { if (this.lightBlade && w === this.lightBlade.item && step.comboIndex !== undefined) G.dit(LAME, step.comboIndex, this.aimFacing); else if (step.facon === 'riposte') G.riposte(this, w, step); return part.call(this, w, step); };
     p.breakLightBlade = function (fini) { if (this.lightBlade) G.dit(BRISE, fini ? 1 : 0, this.aimFacing); return brise.call(this, fini); };
-    g.fireProjectile = function (q, w, charge = 1) { const moi = q === g.moi, a = q.attackDir, r = tire.call(this, q, w, charge); if (moi) G.dit(TIR, G.C.amis.habits.tir, a, round(min(1, charge) * 255)); return r; }; 
+    g.fireProjectile = function (q, w, charge = 1, poste = null) { const moi = q === g.moi && !poste  , a = q.attackDir, r = tire.call(this, q, w, charge, poste); if (moi) G.dit(TIR, G.C.amis.habits.tir, a, round(min(1, charge) * 255)); return r; }; 
   }
   
   riposte(p, w, step) { const o = {}; for (const [k, v] of Object.entries(step)) if (v !== w[k] && k !== 'proie' && k !== 'bonusSlots' && (typeof v !== 'object' || v === null || Array.isArray(v) || Object.getPrototypeOf(v) === Object.prototype)) o[k] = v; try { this.C.lien.dit('geste', [w === p.equipment.gauche ? 1 : 0, R2(p.aimFacing), JSON.parse(JSON.stringify(o))]); } catch {   } }
@@ -40835,7 +40836,7 @@ export class Gestes {
 
 export function branche(a) {
   const B = a.B, m = a.m; a.file = []; a.vus = null; a.vitesse = 1; a.tire = Object.getPrototypeOf(a.g).fireProjectile;
-  B.attack = rien; B.atkSpeedMult = () => a.vitesse; B.shadowStep = rien; m.fireProjectile = rien; B.updateMagazine = function (gun) { this.scoping = !!gun.scope && !!(a.P.etats & E.lunette); }; m.aim3 = new AimLock(m); m.aim3.update = rien;
+  B.attack = rien; B.atkSpeedMult = () => a.vitesse; B.shadowStep = rien; m.fireProjectile = rien; m.tirPoste = (...x) => a.tire.apply(m, x); B.updateMagazine = function (gun) { this.scoping = !!gun.scope && !!(a.P.etats & E.lunette); }; m.aim3 = new AimLock(m); m.aim3.update = rien;
   B.updateLightBlade = function (dt) { 
     const L = this.lightBlade; if (!this.tient(L.scepter)) return proto.breakLightBlade.call(this, false); if (L.pauseT > 0) L.pauseT -= dt; L.age = (L.age ?? 0) + dt; if (!(this.swingT >= 0 || this.leap || this.plunge || this.alpha || this.dive || this.pendingThen)) { if (L.idx >= L.item.combo.length && !L.item.holdAfterCombo) proto.breakLightBlade.call(this, true); else if (L.age > 20) proto.breakLightBlade.call(this, false); } else L.age = 0;
   };
@@ -41899,7 +41900,7 @@ export class Duels {
   retour(t) {
     const C = this.C, Z = C.Z, V = Z.vagues, g = this.g; if (!V || g.state !== 'playing' || !g.inLobby || this.D) return; if (V.res === undefined) { delete Z.vagues; return C.garde(); } this.tr ??= t; const a = C.amis.de(V.a.id); if (t - this.tr < 1200 || !a?.la && t - this.tr < 15000) return;
     delete Z.vagues; const r = V.res, D = this.D = new Duel(this, { id: V.id, jeu: 'vagues', graine: V.graine, rang: V.rang, a: a ?? { ...V.a, B: { equipment: {} } }, X: V.X, Y: V.Y }); D.res = D.sien = r; D.tf = t; D.pourquoi = V.pourquoi || ''; D.vagues = V.moi && V.lui ? [V.moi.vague, V.lui.vague] : null;
-    if (V.moi?.gold || V.moi?.dice) g.purse.add({ gold: V.moi.gold, dice: V.moi.dice }); const n = r ? Math.max(1, combien(V.moi) + combien(V.lui)) : r === null ? combien(V.moi) : 0; D.gains = objets(g, n); for (const it of D.gains) { it.neuf = 1; g.moi.inventory.push(it); } D.or = [(V.moi?.gold ?? 0) + (V.lui?.gold ?? 0), (V.moi?.dice ?? 0) + (V.lui?.dice ?? 0)];
+    const or = (k) => (r === false ? 0 : (V.moi?.[k] ?? 0) + (r ? V.lui?.[k] ?? 0 : 0));   D.or = [or('gold'), or('dice')]; if (D.or[0] || D.or[1]) g.purse.add({ gold: D.or[0], dice: D.or[1] }); const n = r ? Math.max(1, combien(V.moi) + combien(V.lui)) : r === null ? combien(V.moi) : 0; D.gains = objets(g, n); for (const it of D.gains) { it.neuf = 1; g.moi.inventory.push(it); }
     g.openPanel({ open() {}, close() {}, keys() {} }); D.P = { recoit() {}, ferme: () => g.closeDialog() }; this.regle(D); this.carte(D); g.saveLobby(); C.garde();
   }
 
@@ -41948,7 +41949,7 @@ import { combat } from '../artefacts/aventureOutils.js';
 import { JEUX } from './duels.js';
 
 const INVITE = '[E] Échanger avec', DEFI = '[E] Répondre au défi de', CALME = 4000, MAX = 12, PAR = 10, LOIN = 6, { hypot, min, max } = Math, now = () => performance.now(), esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const AIDE = 'Clique une chose de ton sac : elle est proposée. Clique-la encore : tu la reprends. Tu peux aussi la glisser.<p></p>Munitions : par dix. Maj enfoncée : toutes.<p></p>Dès qu’une offre change, les deux accords tombent. Rien ne quitte ton sac avant que vous soyez d’accord tous les deux.<p></p>L’or et les ressources sont déjà à tout le monde.<p></p>En ville, choisis un jeu en haut : vos offres deviennent vos mises. Le gagnant prend celle de l’autre. Sans mise, c’est pour l’honneur.';
+const AIDE = 'Clique une chose de ton sac : elle est proposée. Clique-la encore : tu la reprends. Tu peux aussi la glisser.<p></p>Munitions : par dix. Maj enfoncée : toutes.<p></p>Dès qu’une offre change, les deux accords tombent. Rien ne quitte ton sac avant que vous soyez d’accord tous les deux.<p></p>Les ressources sont déjà à tout le monde.<p></p>En ville, choisis un jeu en haut : vos offres deviennent vos mises. Le gagnant prend celle de l’autre. Sans mise, c’est pour l’honneur.';
 const NON = { sac: 'Ton sac est plein', potions: 'Tu as déjà assez de potions', munitions: 'Tu as déjà assez de ces munitions', artefact: 'Tu as déjà cet artéfact' };
 const LUI = { sac: 'Son sac est plein', potions: 'Il a déjà assez de potions', munitions: 'Il a déjà assez de ces munitions', artefact: 'Il a déjà cet artéfact', occupe: 'L’échange ne s’est pas fait', perdu: 'L’échange ne s’est pas fait', change: 'L’offre a changé' };
 const cle = (c) => (c.o ? `o${c.o.uid}` : c.m ? `m${c.m}` : c.p ? 'p' : `a${c.a}`), compte = (c) => c.n ?? c.p ?? 1;
@@ -42130,6 +42131,7 @@ function ouvre(demande) {
   return new Promise((oui, non) => {
     const ws = new WebSocket(`ws://${location.host}/salon`), S = new Salon(ws); ws.onopen = () => ws.send(JSON.stringify({ ...demande, id: moi, nom: new URLSearchParams(location.search).get('nom') ?? `Joueur ${moi.slice(0, 3)}` })); ws.onerror = () => non(Object.assign(new Error('relais absent'), { code: 'room_unreachable' }));
     ws.onmessage = (e) => { if (S.code) return S.recoit(e); const m = JSON.parse(e.data); if (m.err) { S.fini = true; ws.close(); return non(Object.assign(new Error(m.err), { code: m.err })); } S.code = m.code; S.players = m.players; S.host = m.host; S.data = m.data ?? {}; S.d = m.now - Date.now(); oui(S); };
+    addEventListener('pagehide', () => ws.close(), { once: true }); 
     ws.onclose = () => { if (!S.fini && S.code) { S.fini = true; S.emet('close', { code: 'lost', message: 'Connexion perdue' }); } };
   });
 }
@@ -42236,6 +42238,7 @@ export class Films {
 
 
 
+
 import { Allies } from './allie.js';
 import { Monstres } from './monstres.js';
 import { Vie } from './vie.js';
@@ -42252,9 +42255,9 @@ import { Nef } from './nef.js';
 import { Notes } from './notes.js';
 import { Regne } from './regne.js';
 import { decale } from '../trouDeVer/ensemble.js';
-import { accueilDe, quittePartie, sEntend, MAX } from './seance.js';
+import { accueilDe, quittePartie, sEntend, ENTENTE, FABRIQUE, MAX } from './seance.js';
 import { commence, libere, avec } from '../defi/hasard.js';
-import { seance, chezUnAmi, writeVrai, saveStatus } from '../save.js';
+import { seance, chezUnAmi, writeVrai, saveStatus, needsFlush, flushSave } from '../save.js';
 import { Manette } from '../finA/miroir.js';
 import { niveauStuff, armeDe } from '../data/equilibre.js';
 
@@ -42267,10 +42270,12 @@ export class Coop {
     const A = (type, f) => this.desabonne.push(lien.sur(type, f)); this.A = A; this.regne = new Regne(this);
     this.repere = Repere.pour(this); this.amis = new Allies(this); this.monstres = new Monstres(this); this.etage = new Etage(this); this.vie = new Vie(this); this.depart = new Depart(this); this.films = new Films(this); this.monde = new Monde(this); this.objets = new Objets(this); this.notes = new Notes(this); this.affiche = new Affiche(this); this.planete = Planete.pour(this); this.titan = Titan.pour(this); this.faitsDuJeu();
     
-    A('entre', (v, de) => { if (!this.chef) return; if (!sEntend(v?.e)) return lien.dit('autre', null, de); let s = Z.sieges[de]; if (s === undefined) { s = [1, 2, 3, 0].find((k) => !Object.values(Z.sieges).includes(k)); if (s === undefined) { const vieux = Object.keys(Z.sieges).find((id) => id !== this.moi && !lien.joueurs.some((j) => j.id === id)); if (!vieux) return; s = Z.sieges[vieux]; delete Z.sieges[vieux]; } Z.sieges[de] = s; this.garde(); } g.saveLobby(); lien.dit('accueil', accueilDe(this, s), de); lien.dit('sieges', Z.sieges); });
+    A('entre', (v, de) => { if (!this.chef) return; if (!sEntend(v?.e)) { if (!this.vieux(v.f)) lien.dit('autre', null, de); return; } let s = Z.sieges[de]; if (s === undefined) { s = [1, 2, 3, 0].find((k) => !Object.values(Z.sieges).includes(k)); if (s === undefined) { const vieux = Object.keys(Z.sieges).find((id) => id !== this.moi && !lien.joueurs.some((j) => j.id === id)); if (!vieux) return; s = Z.sieges[vieux]; delete Z.sieges[vieux]; } Z.sieges[de] = s; this.garde(); } g.saveLobby(); lien.dit('accueil', accueilDe(this, s), de); lien.dit('sieges', Z.sieges); });
     A('sieges', (v) => { for (const id in Z.sieges) if (v[id] === undefined && Object.values(v).includes(Z.sieges[id])) delete Z.sieges[id]; Object.assign(Z.sieges, v); this.garde(); });
     A('ville?', (v, de) => { if (this.chef && g.inLobby && g.state !== 'start' && v.tour === Z.tour && (v.regne ?? 0) <= (Z.regne ?? 0)) { g.saveLobby(); lien.dit('ville', accueilDe(this, 0).monde, de); } });
-    A('bonjour', (v, de) => { if (v.tour !== Z.tour) { if (this.chef && v.tour < Z.tour) this.depart.rappelle(de); return; } if (v.graine && v.graine !== Z.graine) { if (v.siege > Z.siege) this.depart.rappelle(de); else if (v.neuf) lien.dit('bonjour', this.bonjour(false), de); return; }   this.amis.arrive(de, v); if (v.neuf) lien.dit('bonjour', this.bonjour(false), de); if (this.chef && v.neuf) lien.dit('etat', this.etat(), de); });
+    A('bonjour', (v, de) => { if (v.tour !== Z.tour) { if (v.tour < Z.tour && (this.chef || this.siegeDe(de) === this.tient)) this.depart.rappelle(de); return; } if (!sEntend(v.e) && this.vieux(v.f)) return; if (v.graine && v.graine !== Z.graine) { if (v.siege > Z.siege) this.depart.rappelle(de); else if (v.neuf) lien.dit('bonjour', this.bonjour(false), de); return; }   this.amis.arrive(de, v); if (v.neuf) lien.dit('bonjour', this.bonjour(false), de); if (v.neuf && (this.chef || v.revient)) lien.dit('etat', this.etat(), de); });
+    
+    A('ligne', (v) => { if (v !== 'connected' || g.reloading || g.state === 'start') return; lien.dit('bonjour', { ...this.bonjour(true), revient: 1 }); lien.dit('etat', this.etat()); this.monde.demande?.(); });
     A('fait', ([nom, a], de) => this.rejoue(nom, a, de)); A('etat', (v) => this.reprend(v));
     A('choix', ([cle, v]) => { const F = this.tirages.get(cle) ?? this.tirages.set(cle, { L: [], t: 0 }).get(cle); F.L.push(v); });
     A('salle', (v, de) => { const a = this.amis.de(de); if (a) { a.salle = performance.now(); this.affiche.dit(a, 'part pour la Salle du temps'); } if (this.duels.D?.jeu !== 'vagues') this.regne.parti(de); }); 
@@ -42279,6 +42284,11 @@ export class Coop {
     A('ferme', (code, t) => { if (!g.reloading && code !== 'left') quittePartie(g, 'Connexion perdue'); });
   }
   garde() { if (!this.fini) seance.garde(this.Z); }
+  
+  vieux(f) {
+    const g = this.g, Z = this.Z; if (!(f > FABRIQUE) || g.reloading) return false; const M = Z.maj?.[0] === Z.tour ? Z.maj[1] : 0; if (M >= 2 || !(g.inLobby && g.state === 'playing') && performance.now() - (this.entreA ?? performance.now()) > 15000) return false;
+    Z.maj = [Z.tour, M + 1]; this.garde(); if (g.inLobby && g.state !== 'start') { g.saveLobby(); this.monde.ferme(); } g.allowUnload = g.reloading = true; g.state = 'descending'; const va = () => setTimeout(() => location.reload(), 400); if (needsFlush()) flushSave().finally(va); else va(); return true;
+  }
   get tient() { return this.Z.tient ?? 0; } get chef() { return this.tient === this.Z.siege; } 
   get proprio() { return !chezUnAmi(); } 
   siegeDe(id) { return this.Z.sieges[id] ?? 9; }
@@ -42308,10 +42318,10 @@ export class Coop {
     this.declare('fini', (muet) => { for (const e of g.enemies) if (e.def.boss && !e.dead && muet !== true) return void (this.attendFini = { muet, t: performance.now() }); g.completeLevel(!!muet); }); 
   }
   
-  begin() { if (this.proprio) writeVrai('partie', { code: this.lien.code, at: Date.now() }); this.lien.fiche({ s: this.Z.siege, p: this.proprio ? 1 : 0, niv: Math.round(niveauStuff(this.g.moi.equipment) * 10) / 10, arme: armeDe(this.g.moi), inv: saveStatus().cloud === 'guest' ? 1 : undefined   }); this.amis.change = true; this.lien.dit('bonjour', this.bonjour(true)); this.coteACote(); this.monde.begin(); }
+  begin() { this.entreA = performance.now(); if (this.proprio) writeVrai('partie', { code: this.lien.code, at: Date.now() }); this.lien.fiche({ s: this.Z.siege, p: this.proprio ? 1 : 0, niv: Math.round(niveauStuff(this.g.moi.equipment) * 10) / 10, arme: armeDe(this.g.moi), inv: saveStatus().cloud === 'guest' ? 1 : undefined   }); this.amis.change = true; this.lien.dit('bonjour', this.bonjour(true)); this.coteACote(); this.monde.begin(); }
   
   coteACote() { const g = this.g, p = g.moi, S = g.level.spawns?.player; if (!S || g.inLobby || g.eveil || g.run.secret || g.run.level > 5 || p.held || p.fall || Math.hypot(p.pos.x - S.x, p.pos.z - S.z) > 0.3) return; const x = decale(g, S.x, S.z); p.pos.x += x; if (x) g.camTarget?.copy(p.pos); }
-  bonjour(neuf) { return { regne: this.regne.mot, tour: this.Z.tour, graine: this.Z.graine, neuf, siege: this.Z.siege, nom: this.nom, ...this.amis.tenue() }; }
+  bonjour(neuf) { return { e: ENTENTE, f: FABRIQUE, regne: this.regne.mot, tour: this.Z.tour, graine: this.Z.graine, neuf, siege: this.Z.siege, nom: this.nom, ...this.amis.tenue() }; }
 
   
   
@@ -42361,6 +42371,8 @@ export class Coop {
 
 
 
+
+
 import { quandEcrit, poseMonde, readSave, readVrai, writeVrai, MONDE, PERSO } from '../save.js';
 import { diff, lis, pose, empreinte, copie } from './ops.js';
 import { Toit } from './toit.js';
@@ -42370,7 +42382,7 @@ import { LEVELS } from '../levels/index.js';
 
 
 const VIFS = {
-  purse: (g) => [g.purse, ['gold', 'dice']], town: (g) => [g.town?.s], besace: (g) => [g.besace?.s], commerce: (g) => [g.commerce?.s], jobs: (g) => [g.jobs?.s], metier: (g) => [g.metier, ['xp', 'pick']], ledger: (g) => [g.ledger?.s],
+  purse: (g) => [g.coop?.monde?.tresor ?? g.purse, ['gold', 'dice']], town: (g) => [g.town?.s], besace: (g) => [g.besace?.s], commerce: (g) => [g.commerce?.s], jobs: (g) => [g.jobs?.s], metier: (g) => [g.metier, ['xp', 'pick']], ledger: (g) => [g.ledger?.s],
   concert: (g) => [g.concert?.s], chantiers: (g) => [g.chantiers?.s], courant: (g) => [g.courant?.s], casino: (g) => [g.casino?.d], voisins: (g) => [g.voisins?.s], contrats: (g) => [g.contrats?.s],
 };
 
@@ -42382,6 +42394,7 @@ export class Monde {
   constructor(C) {
     this.C = C; this.g = C.g; const Z = C.Z; this.suit = !C.chef; this.vue = {}; this.sale = new Set(); this.faux = 0; this.touche = new Set(); this.debut = false; this.pret = C.chef; this.file = []; this.garder = new Set(); this.voir = new Set(); this.t = 0; this.tg = 0.6; this.th = 1.5; this.ta = 9;
     this.n = Z.mn ?? Date.now(); this.envois = Z.me ?? []; this.recus = Z.mr ?? {}; this.abonnes = new Set(); 
+    this.tresor = C.proprio ? null : { gold: +readSave('purse')?.gold || 0, dice: +readSave('purse')?.dice || 0 }; this.or = this.g.purse?.gold ?? 0;
     this.lieux = new Map(); this.ici = ''; this.seul = true; this.ouverts = null; this.toit = new Toit(this);
     quandEcrit((n) => { if (this.debut) (this.faux ? this.touche : this.sale).add(n); });
     const A = C.A, h = (de) => C.siegeDe(de) === C.tient;
@@ -42389,11 +42402,16 @@ export class Monde {
     A('monde?', (noms, de) => { if (!C.chef || !this.debut) return; this.envoie(); this.abonnes.add(de); const o = {}; for (const n of noms ?? MONDE) o[n] = this.vue[n]; C.lien.dit('monde', { o, r: this.recus, n: this.recus[de] ?? 0, e: noms ? undefined : this.faits() }, de); this.heure(de); });
     A('monde', (v, de) => { if (!C.chef && this.debut && h(de)) this.entier(v); });
     A('accord', ([n, H], de) => { if (!C.chef && this.pret && h(de)) this.accord(n, H); });
-    A('heure', (v, de) => { if (!C.chef && h(de)) this.cale(v); });
+    A('heure', (v, de) => { if (!C.chef && h(de)) this.cale(v); }); A('rendu', (n, de) => { if (h(de) && n > 0) this.g.purse.add({ gold: n }); });
     A('nuit', (v, de) => { if (C.chef) this.nuit(C.amis.de(de)?.nom ?? '', de); }); A('nuitee', ([nom, id], de) => { if (h(de) && id !== C.moi) this.toit.dort(nom); });
     A('lieu', (v, de) => { this.lieux.set(de, v); this.place(); }); A('bonjour', (v, de) => { if (!v.neuf) return; C.lien.dit('lieu', this.monLieu(), de); if (this.suit && this.pret && this.debut && h(de) && v.tour === Z.tour) { this.pret = false; this.td = 2.5; this.demande(); } }); 
     A('adieu', (v, de) => this.sans(de)); A('part', (p) => this.sans(p.id));
     C.declare('jourFini', () => { if (C.chef) this.g.town.etageReussi(); }); C.declare('concert', () => { if (this.g.concert?.here) this.g.concert.launch(); }, { garde: false });
+  }
+  
+  patron(f) {
+    const T = this.tresor, P = this.g.purse; if (!T || P.patron) return f(); const { gold, dice } = P; P.gold = T.gold; P.dice = T.dice; P.patron = true;
+    try { return f(); } finally { T.gold = P.gold; T.dice = P.dice; P.gold = gold; P.dice = dice; P.patron = false; }
   }
   sans(de) { this.lieux.delete(de); this.abonnes.delete(de); }
   get hote() { const S = this.C.Z.sieges, t = this.C.tient; return Object.keys(S).find((id) => S[id] === t); }
@@ -42411,12 +42429,12 @@ export class Monde {
   ramasse(noms = null) {
     if (!noms && !this.sale.size) return; const L = noms ?? [...this.sale], F = {}; let k = 0;
     for (const n of L) { this.sale.delete(n); const o = this.etat(n), S = this.suit ? SANS[n] : null, v = this.vue[n], ops = diff(v, o, S); if (S) for (const c of S) { if (v[c] === undefined) delete o[c]; else o[c] = v[c]; } this.vue[n] = o; if (ops.length) { F[n] = ops; k++; } if (n === 'casino') this.mien(); }
-    if (k) this.file.push(F);
+    const or = this.g.purse.gold, paye = this.or - or; this.or = or; if (k && paye > 0) F.$ = paye; if (k) this.file.push(F); 
   }
   
   get enPleinJour() { const g = this.g, d = g.town?.s.day, t = performance.now(); if (this.suit || !g.inLobby || g.commerce?.s.day === d && (!g.jobs?.ready || g.jobs.s.day === d)) { this.jourT = 0; return false; } this.jourT ||= t; return t - this.jourT < 1500; }
   envoie() {
-    if (this.enPleinJour) return; this.ramasse(); if (!this.file.length) return; const C = this.C;
+    if (this.enPleinJour) return; if (!this.sale.size) this.or = this.g.purse.gold; this.ramasse(); if (!this.file.length) return; const C = this.C;
     if (C.chef) { const L = this.file; this.file = []; for (const id of this.abonnes) C.lien.dit('m', [this.recus[id] ?? 0, L], id); }
     else if (this.pret && this.hote) { const L = this.file; this.file = []; this.envois.push([++this.n, L]); C.lien.dit('m', [this.n, L], this.hote); if (this.clos) this.ecrit(); }
   }
@@ -42428,10 +42446,10 @@ export class Monde {
   
   duJoueur(n, L, de) {
     const C = this.C; if (n <= (this.recus[de] ?? 0)) return void C.lien.dit('m', [this.recus[de], []], de); this.recus[de] = n; this.envoie(); const R = {}; let rendu = 0;
-    for (const F of L) { let deux = false; for (const [nom, ops] of Object.entries(F)) { if (!MONDE.includes(nom)) continue; const r = this.applique(nom, ops, true); deux ||= r.double && nom !== 'contrats'; if (r.length) (R[nom] ??= []).push(...r.map(([p]) => p)); } if (deux) for (const [p, q, x, y] of F.purse ?? []) if (p[0] === 'gold' && q === 'n' && y < x) rendu += x - y; }
+    for (const F of L) { let deux = false; for (const [nom, ops] of Object.entries(F)) { if (!MONDE.includes(nom)) continue; const r = this.applique(nom, ops, true); deux ||= r.double && nom !== 'contrats'; if (r.length) (R[nom] ??= []).push(...r.map(([p]) => p)); } if (deux && F.$ > 0) rendu += F.$; }
     for (const nom in R) R[nom] = R[nom].map((p) => { const v = lis(this.vue[nom], p); return v === undefined ? [p, 'd'] : [p, 's', copie(v), null]; }); 
     const juste = Object.keys(R).length ? [R] : []; for (const id of this.abonnes) if (id !== de) C.lien.dit('m', [this.recus[id] ?? 0, [...L, ...juste], [de, n]], id); C.lien.dit('m', [n, juste], de); 
-    const P = this.g.purse; if (rendu) P.add({ gold: rendu }); if (P.gold < 0 || P.dice < 0) P.add({}); 
+    if (rendu) C.lien.dit('rendu', rendu, de); const P = this.tresor ?? this.g.purse; if (P.gold < 0) P.gold = 0; if (P.dice < 0) P.dice = 0;
   }
   deLHote(n, L) { this.envois = this.envois.filter(([k]) => k > n); if (!this.pret) return; for (const F of L) for (const [nom, ops] of Object.entries(F)) this.applique(nom, ops); }
   
@@ -42449,7 +42467,7 @@ export class Monde {
   accord(n, H) { this.envois = this.envois.filter(([k]) => k > n); if (this.envois.length || this.file.length || this.sale.size) return; const L = Object.keys(H).filter((k) => this.vue[k] && empreinte(this.vue[k]) !== H[k]); if (L.length) { (this.ecarts ??= []).push(...L); this.C.lien.dit('monde?', L, this.hote); } }
 
   
-  blanc(f) { if (!this.debut || this.faux) return f(); const J = this.g.ledger; if (J?.dirty) J.save(); this.ramasse(); this.faux++; try { return f(); } finally { this.faux--; this.rends(); } }
+  blanc(f) { if (!this.debut || this.faux) return f(); const J = this.g.ledger; if (J?.dirty) J.save(); this.ramasse(); this.faux++; try { return this.patron(f); } finally { this.faux--; this.rends(); } }
   rends() {
     const N = this.touche, L = this.g.ledger, t = performance.now(); if (N.size || !(t - this.tf < 400)) { this.tf = t; for (const n of ['jobs', 'metier', 'purse']) N.add(n); } 
     if (L?.dirty) { N.add('ledger'); L.dirty = false; }
@@ -42729,10 +42747,10 @@ export class Notes {
 
 
 
+
 import * as THREE from 'three';
 import { AmmoPickup, ResourcePickup, WeaponPickup } from '../interactables.js';
 import { objetSain, uidsAPart } from '../items.js';
-import { Purse } from '../purse.js';
 import { AMMO } from '../data/items.js';
 import { RES } from '../data/resources.js';
 import { rarityOf } from '../data/rarities.js';
@@ -42743,18 +42761,18 @@ import { Troc } from './troc.js';
 import { Echange } from './echange.js';
 import { Duels } from './duels.js';
 
-const LOIN = 14, V = new THREE.Vector3(), { hypot, abs, min } = Math, now = () => performance.now();
-const PLAFOND = { munitions: { ecart: 5000, max: 30 } }; 
+const LOIN = 14, VU = 11, V = new THREE.Vector3(), { hypot, abs, min } = Math, now = () => performance.now(); 
 const arr = (v) => Math.round(v * 100) / 100, vec = (p) => new THREE.Vector3(p.x, p.y, p.z);
 
 export class Objets {
   constructor(C) {
-    this.C = C; const g = this.g = C.g, A = C.A; uidsAPart(); Purse.muet = () => this.deja;
-    this.pret = false; this.sol = new Map(); this.res = new Map(); this.prises = new Map(); this.attente = []; this.tard = []; this.plafonds = {}; this.n = 0; this.base = `${C.Z.siege}${(Date.now() % 1e9).toString(36)}`; this.st = 0; this.at = 0;
+    this.C = C; const g = this.g = C.g, A = C.A; uidsAPart();
+    this.pret = false; this.sol = new Map(); this.res = new Map(); this.prises = new Map(); this.loins = []; this.tard = []; this.n = 0; this.base = `${C.Z.siege}${(Date.now() % 1e9).toString(36)}`; this.st = 0; this.at = 0;
     this.troc = new Troc(C, this); this.echange = C.echange = new Echange(C, this.troc); C.duels = new Duels(C);
     
     C.declare('coffre', (k) => { const c = this.coffreDe(k); if (!c) return; if (c.sort < 1) this.tard.push([c, C.rattrape]); else if (!c.opened) c.open(); }); 
     C.declare('coffreX', ([p, t]) => { const at = this.lis(p), c = g.chests.find((q) => q.rangCoop === undefined && q.pos.distanceTo(at) < 1.5); if (c) { if (!c.opened) { c.rejoue = true; c.open(); } } else this.pres(at, (a) => g.spawnLoot({ pos: a, table: t, opened: true })); }, { garde: false }); 
+    C.declare('primeChasse', ([or, des]) => { g.purse.add({ gold: or, dice: des }); if (or) g.loot.gold(or); if (des) g.loot.dice(des); }, { garde: false }); 
     C.declare('pirates', () => g.coffreP?.ami?.()); C.declare('tresor', (k) => g.tresors?.ami?.(k));
     C.declare('cache', ([k, t]) => { const D = g.detecteur, c = D?.caches.find((q) => q.rang === k); if (c) D.ami(c, t); }); C.declare('filon', (k) => { const f = g.mine?.filons.find((q) => q.rang === k); if (f) g.mine.touche(f, true); });
     C.declare('arbre', ([id]) => g.gather?.ami?.('arbre', id)); C.declare('pousse', ([id]) => g.gather?.ami?.('pousse', id));
@@ -42782,12 +42800,17 @@ export class Objets {
   coffreDe(k) { return this.g.chests.find((c) => c.rangCoop === k) ?? this.coffres?.[k]; }
   coffre(c) { if (c.rangCoop !== undefined) this.C.fait('coffre', c.rangCoop); else if (!c.rejoue) this.C.fait('coffreX', [this.dit(c.pos), c.table]); } 
   
-  pres(pos, f, genre = '') {
-    const p = this.g.moi.pos; if (!this.deja || this.C.rattrape || hypot(pos.x - p.x, pos.z - p.z) < LOIN && abs(pos.y - p.y) < 4) return f(pos);
-    const P = PLAFOND[genre]; if (P) { const q = this.plafonds[genre] ??= { t: -1e9, n: 0 }; if (now() - q.t < P.ecart || q.n >= P.max) return; q.t = now(); q.n++; }
-    if (this.attente.length < 24) this.attente.push({ f, t: now() });
+  pres(pos, f) {
+    const g = this.g, p = g.moi.pos, k = g.pickups.length, r = f(pos); if (!this.deja || this.C.rattrape || hypot(pos.x - p.x, pos.z - p.z) < LOIN && abs(pos.y - p.y) < 4) return r;
+    for (const pk of g.pickups.slice(k)) if (pk.tryCollect) this.loins.push(pk); return r;
   }
-  get debout() { const g = this.g, p = g.moi, q = p.pos; return p.alive && !p.fall && !g.cine && g.state !== 'start' && Number.isFinite(g.level.footprintGround(q.x, q.z, 0.25)) && !(g.holes?.length && g.holeAt(q, 0)); }
+  voit() { const p = this.g.moi.pos; this.loins = this.loins.filter((pk) => !pk.taken && !(hypot(pk.pos.x - p.x, pk.pos.z - p.z) < VU && abs(pk.pos.y - p.y) < 4)); }
+  
+  ramene() {
+    this.voit(); const p = this.g.moi, L = []; for (const pk of this.loins.splice(0)) this.g.safe(() => {
+      const u = pk.ammoId ? p.ammo[pk.ammoId] ?? 0 : p.potions; if (!pk.tryCollect(p)) return; this.efface(pk);
+      if (pk.item) L.push({ o: pk.item }); else if (pk.ammoId) L.push({ m: pk.ammoId, n: (p.ammo[pk.ammoId] ?? 0) - u }); else if (pk.potion) L.push({ p: p.potions - u }); }); return L;
+  }
 
   
   ressource(pk, o) {
@@ -42842,16 +42865,11 @@ export class Objets {
 
   
   avantDepart(D, recommence) {
-    this.echange.ferme(); if (recommence) return; const L = this.rends(), g = this.g, p = g.moi; if (D.mien) return void (L.length && this.troc.ecrit(L, []));
-    for (const a of this.attente.splice(0)) { const k = g.pickups.length; g.safe(() => a.f(p.pos)); for (const pk of g.pickups.slice(k)) g.safe(() => { if (!pk.taken && pk.tryCollect?.(p)) pk.taken = true; }); } 
-  }
+    this.echange.ferme(); if (recommence) return; const L = [...this.rends(), ...this.ramene()]; if (D.mien && L.length) this.troc.ecrit(L, []); } 
 
   
   tresors(ici) { const Z = this.C.Z, T = Z.tresors; if (ici && T?.etage === ici && Array.isArray(T.l)) return { etage: ici, graine: T.graine, l: T.l, pris: [...T.pris], du: null }; if (T) { delete Z.tresors; this.C.garde(); } return null; }
   gardeTresors(s) { this.C.Z.tresors = { etage: s.etage, graine: s.graine, l: s.l, pris: [...s.pris] }; this.C.garde(); }
-
-  
-  part(v) { const A = this.C.amis.tous().filter((a) => !a.absent), n = A.length + 1, k = A.filter((a) => a.siege < this.C.Z.siege).length; for (const q of ['gold', 'dice']) v[q] = Math.floor((v[q] + k) / n); return v; }
 
   spots() { return this.echange.spots(); } 
 
@@ -42859,7 +42877,7 @@ export class Objets {
   update() {
     const C = this.C, t = now(); this.troc.update(t); this.echange.update(t); C.duels.update(t);
     if (this.tard.length) this.tard = this.tard.filter(([c, r]) => { if (c.gone) return false; if (c.sort < 1) return true; if (!c.opened) { const a = C.rejouant, b = C.rattrape; C.rejouant = true; C.rattrape = r; try { this.g.safe(() => c.open()); } finally { C.rejouant = a; C.rattrape = b; } } return false; });
-    if (this.attente.length && t - this.at > 350 && (this.debout || (this.g.moi.alive && t - this.attente[0].t > 5000))) { this.at = t; const a = this.attente.shift(); this.g.safe(() => a.f(vec(this.g.moi.pos))); }
+    if (this.loins.length && t - this.at > 400) { this.at = t; this.voit(); }
     if (t - this.st > 5000) { this.st = t; const L = [...this.sol.values()].filter((o) => o.mien).map((o) => o.id); if (L.length || this.avait) C.lien.dit('sols', L); this.avait = L.length > 0; } 
     this.nom();
   }
@@ -43145,11 +43163,7 @@ export class Regne {
   }
   
   get proprioLa() { return this.C.proprio || this.enLigne().some((j) => j.data?.p); }
-  bourse() { const Z = this.C.Z, P = this.C.g.purse; if (this.proprioLa) { if (Z.bourse) { Z.bourse = undefined; this.C.garde(); } } else if (!Z.bourse) { Z.bourse = { gold: P.gold, dice: P.dice }; this.C.garde(); } }
-  maPart() {
-    const b = this.C.Z.bourse, P = this.C.g.purse; if (!b || this.proprioLa) return null; const n = Math.max(1, this.enLigne().length), part = (k) => Math.max(0, Math.floor((P[k] - b[k]) / n)), v = { gold: part('gold'), dice: part('dice') };
-    if (!v.gold && !v.dice) return null; P.add({ gold: -v.gold, dice: -v.dice }); return v;
-  }
+  bourse() { const Z = this.C.Z, P = this.C.monde?.tresor; if (!P) return; if (this.proprioLa) { if (Z.bourse) { Z.bourse = undefined; this.C.garde(); } } else if (!Z.bourse) { Z.bourse = { gold: P.gold, dice: P.dice }; this.C.garde(); } }
 }
 
 
@@ -43225,6 +43239,7 @@ export class Repere {
 
 
 
+
 const DELAI = 80, MORCEAU = 11000, PAQUET = 12000, GROS = 9000;
 const essai = () => /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
 export const possible = () => !!window.patch?.rooms && window.patch.has?.('rooms') !== false || essai();
@@ -43240,26 +43255,41 @@ const b64 = (b) => { let z = ''; for (let i = 0; i < b.length; i += 8192) z += S
 async function serre(t) { if (!window.CompressionStream) return { t }; return { z: b64(new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())) }; }
 async function desserre(z) { const b = Uint8Array.from(atob(z), (c) => c.charCodeAt(0)); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
 
+let enfui = false; addEventListener('pagehide', () => { enfui = true; }); addEventListener('pageshow', () => { enfui = false; }); 
+
 export class Lien {
   
   static async cree(max = 4) { const R = await porteur(), o = { max, listed: false, keep: 20 }; return new Lien(await R.create({ ...o, anyRelease: true }).catch((e) => { if (e?.code !== 'bad_options') throw e; return R.create(o); })); }
   static async rejoint(code) { const R = await porteur(); return new Lien(await R.join(code)); }
   constructor(salon) {
-    this.S = salon; this.file = new Map(); this.ecoute = new Map(); this.minute = null; this.gros = new Map(); this.nGros = 0; this.chaine = Promise.resolve(); this.recu = Promise.resolve(); this.dehors = false; this.trop = 0;
-    const on = (t, f) => salon.on(t, f), texte = (x, k) => (typeof x === 'object' && x ? x[k] : x);
+    this.file = new Map(); this.coupe = false; this.ecoute = new Map(); this.minute = null; this.gros = new Map(); this.nGros = 0; this.chaine = Promise.resolve(); this.recu = Promise.resolve(); this.dehors = false; this.trop = 0;
+    this.branche(salon);
+  }
+  branche(salon) {
+    this.S = salon; const on = (t, f) => salon.on(t, (...a) => { if (this.S === salon) f(...a); }), texte = (x, k) => (typeof x === 'object' && x ? x[k] : x);
     on('message', (m, de) => this.lit(m, de)); on('stream', (b, de) => this.sonne('flux', b, de));
     on('join', (p) => this.sonne('arrive', p)); on('leave', (p) => this.sonne('part', p)); on('player', (p) => this.sonne('change', p));
-    on('host', (id) => this.sonne('hote', texte(id, 'id'))); on('status', (s) => this.sonne('etat', texte(s, 'status'))); on('close', (c, t) => { this.dehors = true; this.sonne('ferme', texte(c, 'code') ?? 'lost', c?.message ?? t ?? ''); });
+    on('host', (id) => this.sonne('hote', texte(id, 'id'))); on('status', (s) => { const v = texte(s, 'status'); if (v !== 'closed') this.ligne(v); });
+    on('close', (c, t) => { const code = texte(c, 'code') ?? 'lost'; if (code === 'lost' && !this.dehors) return void this.retrouve(c?.message ?? t ?? ''); this.dehors = true; this.sonne('ferme', code, c?.message ?? t ?? ''); });
     on('error', (e, t) => { const c = texte(e, 'code'); if (c === 'too_fast') this.trop = Date.now() + 1000; else console.warn('salon :', c, e?.message ?? t ?? ''); });
   }
+  ligne(v) { const c = v !== 'connected'; if (c === this.coupe) return; this.coupe = c; this.sonne('ligne', v); }
+  async retrouve(mot) {
+    this.ligne('reconnecting'); for (const ms of [300, 2000, 5000, 9000, 15000]) {
+      await new Promise((r) => setTimeout(r, ms)); while (enfui) await new Promise((r) => setTimeout(r, 200)); if (this.dehors) return;
+      try { const S = await (await porteur()).join(this.S.code); if (this.dehors) return void S.leave(); this.branche(S); if (this.maFiche) this.fiche(this.maFiche); return this.ligne('connected'); } catch (e) { if (['room_not_found', 'room_full', 'room_needs_update'].includes(e?.code)) break; }
+    }
+    this.dehors = true; this.coupe = false; this.sonne('ferme', 'lost', mot);
+  }
+  async libre() { while ((this.coupe || this.trop > Date.now()) && !this.dehors) await new Promise((r) => setTimeout(r, 120)); }
   get code() { return this.S.code; }
   get moi() { return this.S.me.id; }
   get joueurs() { return this.S.players; }
   get hote() { return this.S.host; }
   now() { return this.S.now(); }
   invite() { return this.S.invite(); }
-  quitte() { this.vide(); this.dehors = true; return (this.chaine = this.chaine.then(() => { try { this.S.leave(); } catch {   } })); } 
-  fiche(d) { try { this.S.setMyData(d); } catch (e) { console.warn('salon, fiche :', e?.code ?? e); } } 
+  quitte() { this.vide(); this.dehors = true; this.coupe = false; return (this.chaine = this.chaine.then(() => { try { this.S.leave(); } catch {   } })); } 
+  fiche(d) { this.maFiche = d; try { this.S.setMyData(d); } catch (e) { console.warn('salon, fiche :', e?.code ?? e); } } 
 
   sur(type, f) { let L = this.ecoute.get(type); if (!L) this.ecoute.set(type, (L = [])); L.push(f); return () => { const k = L.indexOf(f); if (k >= 0) L.splice(k, 1); }; }
   sonne(type, ...a) { for (const f of this.ecoute.get(type) ?? []) try { f(...a); } catch (e) { console.error('[coop]', type, e); } }
@@ -43271,11 +43301,11 @@ export class Lien {
       for (const m of L) { const t = JSON.stringify(m), l = t.length; if (l > GROS) { part(); this.enMorceaux(t, a); continue; } if (n + l > PAQUET) part(); P.push(m); n += l; } part(); }
     this.file.clear();
   }
-  envoie(m, a) { this.chaine = this.chaine.then(async () => { while (this.trop > Date.now()) await new Promise((r) => setTimeout(r, 120)); try { this.S.send(m, a ? { to: a } : undefined); } catch (e) { console.warn('salon, envoi :', e?.code ?? e); } }); }
+  envoie(m, a) { this.chaine = this.chaine.then(async () => { await this.libre(); try { this.S.send(m, a ? { to: a } : undefined); } catch (e) { console.warn('salon, envoi :', e?.code ?? e); } }); }
   enMorceaux(t, a) {
     const id = ++this.nGros; this.chaine = this.chaine.then(async () => {
       const s = await serre(t), x = s.z ?? s.t, n = Math.ceil(x.length / MORCEAU);
-      for (let k = 0; k < n; k++) { while (this.trop > Date.now()) await new Promise((r) => setTimeout(r, 120)); try { this.S.send({ g: id, k, n, z: s.z ? 1 : 0, d: x.slice(k * MORCEAU, (k + 1) * MORCEAU) }, a ? { to: a } : undefined); } catch (e) { console.warn('salon, envoi :', e?.code ?? e); } await new Promise((r) => setTimeout(r, 45)); }
+      for (let k = 0; k < n; k++) { await this.libre(); try { this.S.send({ g: id, k, n, z: s.z ? 1 : 0, d: x.slice(k * MORCEAU, (k + 1) * MORCEAU) }, a ? { to: a } : undefined); } catch (e) { console.warn('salon, envoi :', e?.code ?? e); } await new Promise((r) => setTimeout(r, 45)); }
     });
   }
   
@@ -43459,7 +43489,8 @@ import { niveauStuff, armeDe } from '../data/equilibre.js';
 
 export const MAX = 4, VERSION = 1;
 
-export const ENTENTE = window.ENTENTE ?? 'atelier', sEntend = (e) => e === undefined || e === ENTENTE; 
+
+export const FABRIQUE = window.FABRIQUE ?? 0, ENTENTE = window.ENTENTE ?? 'atelier', sEntend = (e) => e === undefined || e === ENTENTE; 
 const autreVersion = () => Object.assign(new Error('autre version'), { code: 'room_needs_update' });
 export const graineNeuve = () => Math.random().toString(36).slice(2, 12);
 export const MOTS = { room_not_found: 'Cette partie n’existe plus', room_full: 'Cette partie est déjà pleine', room_needs_update: 'Ton ami joue une autre version : relancez le jeu tous les deux', bad_code: 'Ce code n’existe pas', no_rooms: 'À plusieurs, c’est sur patch.gg', room_unreachable: 'Le salon ne répond pas', no_patch: 'À plusieurs, c’est sur patch.gg', seul: 'Personne ne répond' };
@@ -43497,16 +43528,16 @@ export async function rejointPartie(code, { n = currentSlot(), signal } = {}) {
   const mienne = SLOTS.find((k) => maPartie(k)?.code === code); if (mienne) n = mienne;
   const L = await salonDe(Lien.rejoint(code), signal).catch((e) => { if (mienne === currentSlot() && e?.code === 'room_not_found') writeVrai('partie', null); throw e; });
   try {
-    const A = await delai(new Promise((oui, non) => { L.sur('accueil', (v) => oui(v)); L.sur('autre', () => non(autreVersion())); const frappe = () => { if (!L.dehors) L.dit('entre', { v: VERSION, e: ENTENTE }); }; frappe(); const t = setInterval(frappe, 2500); L.sur('accueil', () => clearInterval(t)); setTimeout(() => clearInterval(t), 30000); signal?.addEventListener('abort', () => non(Object.assign(new Error('annule'), { code: 'annule' }))); }), 30000, 'seul');
+    const A = await delai(new Promise((oui, non) => { L.sur('accueil', (v) => oui(v)); L.sur('autre', () => non(autreVersion())); const frappe = () => { if (!L.dehors) L.dit('entre', { v: VERSION, e: ENTENTE, f: FABRIQUE }); }; frappe(); const t = setInterval(frappe, 2500); L.sur('accueil', () => clearInterval(t)); setTimeout(() => clearInterval(t), 30000); signal?.addEventListener('abort', () => non(Object.assign(new Error('annule'), { code: 'annule' }))); }), 30000, 'seul');
     if (ferme(A.run)) throw pasInscrit(); lien = L; const player = slotInfo(n).read('run')?.player ?? undefined; if (n !== currentSlot()) chooseSlot(n);
-    if (mienne) poseVille(n, A.monde, A.run); else entreBac('coop', { copie: false, donnees: { ...A.monde, casino: avecPerso('casino', A.monde.casino, { ...readVrai('casino'), table: 0 }), run: { ...A.run, player, auto: true } } });
+    if (mienne) poseVille(n, A.monde, A.run, A.bourse); else entreBac('coop', { copie: false, donnees: { ...A.monde, casino: avecPerso('casino', A.monde.casino, { ...readVrai('casino'), table: 0 }), run: { ...A.run, player, auto: true } } });
     seance.garde({ v: VERSION, e: ENTENTE, code: L.code, siege: A.siege, sieges: A.sieges, tient: A.tient, regne: A.regne, bourse: A.bourse, graine: A.graine, tour: A.tour, n: A.n, niv: A.niv, arme: A.arme, tresors: A.tresors }); return L;
   } catch (e) { L.dit('adieu'); L.quitte(); throw e; }
 }
 
 export function quittePartie(g, mot = '') {
-  const C = g?.coop, ami = chezUnAmi(), sans = mot === INSCRIS, perdu = mot === 'Connexion perdue' || sans; if (sans) mot = ''; let part = null; if (C) { if (!C.fini) { if (ami) g.safe(() => { part = C.regne.maPart(); }); g.safe(() => C.monde.ferme()); } C.fini = true; } C?.lien.dit('adieu'); const adieu = lien?.quitte(); lien = null; seance.oublie();
-  if (C) derniere.garde({ code: C.lien.code, chef: !ami, perdu }); if (!ami && !perdu) writeVrai('partie', null); if (part) { const V = readVrai('purse', {}) ?? {}; writeVrai('purse', { ...V, gold: (+V.gold || 0) + part.gold, dice: (+V.dice || 0) + part.dice }); } if (mot || part) sessionMot(mot || `Ta part de la bourse : ${[part.gold && `${part.gold} pièces d’or`, part.dice && `${part.dice} dés d’âme`].filter(Boolean).join(', ')}`);
+  const C = g?.coop, ami = chezUnAmi(), sans = mot === INSCRIS, perdu = mot === 'Connexion perdue' || sans; if (sans) mot = ''; if (C) { if (!C.fini) g.safe(() => C.monde.ferme()); C.fini = true; } C?.lien.dit('adieu'); const adieu = lien?.quitte(); lien = null; seance.oublie();
+  if (C) derniere.garde({ code: C.lien.code, chef: !ami, perdu }); if (!ami && !perdu) writeVrai('partie', null); if (mot) sessionMot(mot);
   if (ami) { if (g?.player && g.state !== 'start') g.safe(() => C?.gardeHeros()); sortBac(); reopen('play'); } if (g) g.allowUnload = true; const va = () => { if (g) g.reload(); else location.reload(); }; if (adieu) Promise.race([adieu, new Promise((r) => setTimeout(r, 400))]).then(() => setTimeout(va, 120)); else va();
 }
 const sessionMot = (m) => { try { sessionStorage.setItem('crypte-des-sept.coop.mot', m); } catch {   } };
@@ -43528,8 +43559,8 @@ export async function prepare() {
   const Z = seance.lit(); if (!Z) { if (chezUnAmi()) { sortBac(); location.reload(); await new Promise(() => {}); } return null; }
   const duel = !!readSave('run')?.epreuve?.duel;
   try {
-    if (!sEntend(Z.e)) throw autreVersion(); 
-    lien = await delai(Lien.rejoint(Z.code), duel ? 12000 : 30000, 'room_unreachable');
+    if (!sEntend(Z.e)) { Z.e = ENTENTE; seance.garde(Z); } 
+    for (let k = 0; ; k++) try { lien = await delai(Lien.rejoint(Z.code), duel ? 12000 : 30000, 'room_unreachable'); break; } catch (e) { if (duel || k >= 2 || e?.code !== 'room_unreachable') throw e; await new Promise((r) => setTimeout(r, 1500 * (k + 1))); } 
     if (readSave('run')?.epreuve?.duel) return { lien, Z, salle: true }; 
     if ((Z.tient ?? 0) !== Z.siege && readSave('run')?.lobby) { const M = await attendVille(Z); if (M) for (const [n, v] of Object.entries(M)) writeSave(n, avecPerso(n, v, readSave(n))); }
     const R = readSave('run'); if (R && !R.auto) writeSave('run', { ...R, auto: true }); 
@@ -46964,7 +46995,8 @@ export default {
 
 
 
-import { COMMON } from '../styles.js';
+import { BOLT_BONUSES } from '../bonuses.js';
+import { COMMON, SHOOT } from '../styles.js';
 
 export default {
   id: 'balise', name: 'Balise sentinelle', kind: 'ranged', model: 'blade', color: 0x3ac8f0, element: 'electrique', levelDamage: 8,
@@ -46976,7 +47008,7 @@ export default {
   cooldown: 0.4, knockback: 1.5, moveSlow: 0.95, noise: 7,
   
   balise: { lance: 9, tourne: 13, repere: 0.22, laisse: 24 },
-  bonusSlots: 3, bonusPool: ['rechargeRapide', 'pointFaible', ...COMMON], 
+  bonusSlots: 3, bonusPool: [...new Set(['rechargeRapide', ...BOLT_BONUSES, ...SHOOT.poudre.filter((b) => b !== 'chargeurVole'), ...COMMON])], 
 };
 
 import { COMMON } from '../styles.js';
@@ -52153,6 +52185,7 @@ export const SHOP = {
   unseen: 1.5,                                  
   reroll: 25, rerollPerLevel: 0.1, rerollGrow: 1.5, 
   upgrade: 20, upgradePerLevel: 10, upgradeRarity: 0.2, 
+  upgradeArme: 10, 
   potion: 12,                                   
   engrave: 2,                                   
   dice: [1, 1, 2, 2, 3, 3],                     
@@ -52176,7 +52209,7 @@ export const ammoLot = (id) => ({ n: LOTS[id][0], cost: LOTS[id][1] });
 export const ammoPrice = (id, n) => Math.ceil(n * LOTS[id][1] / LOTS[id][0]);
 export const priceOf = (item, unseen = false) => tidy(SHOP.price[rank(item)] * (1 + SHOP.perLevel * ((item.level ?? 1) - 1)) * (unseen ? SHOP.unseen : 1));
 export const rerollPrice = (level, times) => tidy(SHOP.reroll * (1 + SHOP.rerollPerLevel * (level - 1)) * SHOP.rerollGrow ** times);
-export const upgradePrice = (item) => tidy((SHOP.upgrade + SHOP.upgradePerLevel * (item.level ?? 1)) * (1 + SHOP.upgradeRarity * rank(item)));
+export const upgradePrice = (item) => tidy((SHOP.upgrade + SHOP.upgradePerLevel * (item.level ?? 1)) * (1 + SHOP.upgradeRarity * rank(item)) * (item.kind === 'armor' ? 1 : 1 + ((item.level ?? 1) / SHOP.upgradeArme) ** 2));
 export const bonusPrice = (item) => SHOP.dice[rank(item)];
 export const rarityPrice = (item) => ({ gold: tidy(SHOP.price[rank(item) + 1] * (1 + SHOP.perLevel * ((item.level ?? 1) - 1)) * SHOP.rarete[item.kind === 'armor' ? 'armure' : 'arme']), dice: SHOP.rarete.des[rank(item)] }); 
 export const scrapDice = (item) => SHOP.demonte.des[rank(item)];
@@ -52463,7 +52496,7 @@ export const COMMON = ['hemorragie', 'contagion', 'embuscade', ...of('saignement
 export const SPEED = of('vitesse'), SOULS = of('ames');
 export const SHOOT = { arc: of('arc'), arbalete: of('arbalete'), poudre: of('poudre') };
 
-export const shootStyle = (w) => (w?.kind !== 'ranged' || w.harpon || w.boomerang || w.essaim || w.javelot || w.balise ? null : estArc(w) || w.id === 'kunai' ? 'arc' : w.id.startsWith('arbalete') ? 'arbalete' : 'poudre');
+export const shootStyle = (w) => (w?.kind !== 'ranged' || w.harpon || w.boomerang || w.essaim || w.javelot ? null : estArc(w) || w.id === 'kunai' ? 'arc' : w.id.startsWith('arbalete') ? 'arbalete' : 'poudre');
 export const staffStyle = (w) => (w.element === 'eau' ? (w.chillOnHit ? 'glace' : 'eau') : w.element);
 export const staffPool = (w) => (staffStyle(w) === 'feu' ? ['attiser', 'deflagration', 'contagion'] : of(staffStyle(w)).filter((id) => id !== 'trempe' || !w.soakOnHit)); 
 
@@ -66750,7 +66783,7 @@ class Elite {
     for (const o of this.allies) { this.quitte(o); if (!o.dead && !o.removed) { o.state = 'stun'; o.stunT = this.P.desarroi; } } this.allies.length = 0;
     const f = this.lien; if (f) { f.lien = null; if (!f.mort && !f.e.dead && !f.e.removed) { gerbe(g, e.pos, this.P.tons, 14, { vite: 3, haut: 3 }); return; } } 
     if (e.fall || g.inLobby) return; const y = g.level.footprintGround(e.pos.x, e.pos.z, 0.3), at = new V3(e.pos.x, Number.isFinite(y) ? y : this.sur.y, e.pos.z);
-    g.safe(() => g.lacheArme(at, { minRarity: ELITE.arme })); if (!g.coop?.recu) g.safe(() => { const n = max(1, g.goldFor(rnd(...ELITE.or))); g.purse.add({ gold: n }); g.gear.onGold(n); g.loot.gold(n); });
+    g.safe(() => g.lacheArme(at, { minRarity: ELITE.arme })); g.safe(() => { const n = max(1, g.goldFor(rnd(...ELITE.or))); g.purse.add({ gold: n }); if (!g.coop?.recu) g.gear.onGold(n); g.loot.gold(n); });
     C.fetes.push({ at, t: 0, n: 0 }); C.plein = true; g.shake = max(g.shake, 0.35); g.hitstop = max(g.hitstop ?? 0, 0.1); g.bruits?.joue('boss/tresor', at, { v: 0.75, r: 1.2, loin: 26 });
   }
   ote() { if (this.fini) return; this.fini = true; const g = this.g; g.scene.remove(this.peau); this.peau.material.dispose(); this.ecu?.fin(); this.ban?.fin(); this.el.remove(); if (!this.mort) for (const o of this.allies) this.quitte(o); this.e.elite = null; }
@@ -69446,7 +69479,7 @@ export class Familier {
   
   retire() { if (this.fini) return; this.fini = true; this.act?.return?.(); if (this.mort === null) { this.M.vie.range(this); this.part(); } else this.eclats(16); this.M.vie.fin(this); this.s.remove(); this.g.scene.remove(this.ombre); this.nettoie?.(); }
   update(dt) {
-    const g = this.g, p = g.player; if (g.tempsArrete) return; const cache = !!g.cine || !!p.held?.scene || !!g.inside;   this.s.mesh.visible = this.ombre.visible = !cache && this.vu > 0; if (cache) { if (this.barre) this.barre.visible = false; return; } this.dt = dt; if (this.mort !== null) { if (this.M.vie.agonie(this, dt)) this.retire(); return; } this.t += dt; this.bouge = max(0, (this.bouge ?? 0) - dt); if (!p.alive) return this.retire();
+    const g = this.g, p = g.player; if (g.tempsArrete) return; const cache = !!g.cine || !!p.held?.scene || !!g.inside || !!g.arriereSalles;   this.s.mesh.visible = this.ombre.visible = !cache && this.vu > 0; if (cache) { if (this.barre) this.barre.visible = false; return; } this.dt = dt; if (this.mort !== null) { if (this.M.vie.agonie(this, dt)) this.retire(); return; } this.t += dt; this.bouge = max(0, (this.bouge ?? 0) - dt); if (!p.alive) return this.retire();
     const affine = this.affine, rythme = this.M.rythme() * affine; if (!this.act) { this.mem.length = 0; this.cd -= dt * rythme; if (this.cd <= 0 && !g.inLobby) { this.cd = 0.25; if (this.A.familier.soin) { if (p.hp < p.stats.maxHp) this.act = this.attaque(null); } else if ((this.e = this.cherche())) this.act = this.attaque(this.e); } }
     if (this.act) { if (!this.grandi) this.dt = dt * affine;   let r; try { r = this.act.next(); } catch (err) { console.error('[familier]', this.id, err); r = { done: true }; } if (r.done) { this.act = null; this.grandi = false; this.anim = null; const [a, b] = this.K.repos ?? [1.6, 2.4]; this.cd = rnd(a, b); this.e = null; } }
     else { const q = this._pl ??= new V3(); this.place(q); const d = hd(this.pos, q); if (d > 0.35) { if (!this.marche(q, min(this.K.v * 1.5, 2 + d * 3))) this.bloque += dt; else this.bloque = 0; } else if (this.haut) this.pos.y += (q.y - this.pos.y) * min(1, dt * 4); else this.tourne(p.sprite.flip ? -1 : 1); }
@@ -70681,7 +70714,7 @@ export function lignes(item, player) {
     return `<span style="color:${a.color ?? '#e8d9b0'}" ${bulle(a.desc ?? 'Simple : elle se ramasse.', a.name)}>${a.short ?? 'Normal'} ×${n}</span>`;
   }).join(' · ')]);
   if (item.pile) { 
-    if (item.balise) lines.push(['Passif : Sentinelle', `posée, elle tire toute seule sur ce qu'elle voit à ${item.maxRange} m (${item.damage} dégâts par tir), d'abord sur celui que tu vises. Clic droit encore : elle revient`, court('viseur', 'Tire toute seule')]);
+    if (item.balise) lines.push(['Passif : Sentinelle', `posée, elle tire toute seule sur ce qu'elle voit à ${item.maxRange} m (${item.damage} dégâts par tir), d'abord sur celui que tu vises. Ses tirs comptent comme les tiens. Clic droit encore : elle revient`, court('viseur', 'Tire toute seule')]);
     else if (item.reduit) lines.push(['Passif : Rétrécir', `le premier monstre touché devient tout petit pendant ${item.reduit.temps} s : il frappe ${Math.round(1 / item.reduit.force)} fois moins fort, et tu l'écrases en marchant dessus. Un élite écrasé perd ${Math.round(item.reduit.elite * 100)} % de sa vie ; un boss rétrécit à peine`, court('botte', 'Rétrécit')]);
     else if (item.dephase) lines.push(['Passif : Traversée', `le mur que tu vises s'ouvre ${item.dephase.temps} s, jusqu'à ${item.dephase.fond * 2} m d'épaisseur : toi et tous les tirs y passez, pas les monstres. Il ne s'ouvre que vers un endroit où tu peux déjà aller`, court('fantome', 'Traverse les murs')]);
     else lines.push(['Passif : Rayon', `il arrive tout de suite, traverse tous les ennemis (${item.damage} dégâts à chacun) et s'arrête au premier mur`, court('percante', 'Traverse tout')]);
@@ -92633,6 +92666,7 @@ export class Jobs {
   
   update(dt, time, live = true) {
     const g = this.g, M = g.coop?.monde, suit = !!M?.suit; if (suit && !M.faux) { if (this.active) M.blanc(() => this.update(dt, time, live)); return; } 
+    if (M?.tresor && !g.purse.patron) return M.patron(() => this.update(dt, time, live)); 
     if (!this.active) { this.E.ailleurs(dt, time, live); return; }
     if (!this.ready) { if (!g.gather?.ready || !g.decor?.hamlet) return; this.E.batit(); if (!this.nav.build()) return; this.setup(); this.E.aube(); this.sync(true); }
     { const W = this.nav.from; this.nav.build(); if (this.nav.from !== W) this.arounds = null; } 
@@ -93834,9 +93868,6 @@ export default {
   
   "{0} min": "{0} min",
   
-  "Embuscade !": "Ambush!",
-  "Balise": "Sentry",
-  
   "Dans la lave !": "Into the lava!",
   "Lave": "Lava",
   "Carambolage": "Pileup",
@@ -94920,6 +94951,7 @@ export default {
   "Rattrapé !": "Caught!",
   "Rattrapé deux fois !": "Caught twice!",
   "Rattrapé trois fois !": "Caught three times!",
+  "Embuscade !": "Ambush!",
   "Ronde": "Round Dance",
   "Lancer": "Throw",
   
@@ -95823,7 +95855,7 @@ export default {
   "Clique une chose de ton sac : elle est proposée. Clique-la encore : tu la reprends. Tu peux aussi la glisser.": "Click something in your bag to offer it. Click it again to take it back. You can also drag it.",
   "Munitions : par dix. Maj enfoncée : toutes.": "Ammo: ten at a time. Hold Shift: all of it.",
   "Dès qu’une offre change, les deux accords tombent. Rien ne quitte ton sac avant que vous soyez d’accord tous les deux.": "As soon as an offer changes, both agreements are cancelled. Nothing leaves your bag until you both agree.",
-  "L’or et les ressources sont déjà à tout le monde.": "Gold and resources already belong to everyone.",
+  "Les ressources sont déjà à tout le monde.": "Resources already belong to everyone.",
   "En ville, choisis un jeu en haut : vos offres deviennent vos mises. Le gagnant prend celle de l’autre. Sans mise, c’est pour l’honneur.": "In town, pick a game at the top: your offers become your stakes. The winner takes the other’s. With no stake, you play for honour.",
   "Ton sac est plein": "Your bag is full",
   "Tu as déjà assez de potions": "You already have enough potions",
@@ -95902,9 +95934,6 @@ export default {
   "Ce code n’existe pas": "This code does not exist",
   "Le salon ne répond pas": "The room is not answering",
   "Personne ne répond": "No one is answering",
-  "{0} pièces d’or": "{0} gold",
-  "{0} dés d’âme": "{0} soul dice",
-  "Ta part de la bourse : {0}": "Your share of the purse: {0}",
   
   "Lasso": "Lasso",
   
@@ -100027,7 +100056,7 @@ export default {
   "Simple : elle se ramasse.": "Plain: it can be picked up.",
   "Normal": "Normal",
   "Passif : Sentinelle": "Passive: Sentry",
-  "posée, elle tire toute seule sur ce qu'elle voit à {0} m ({1} dégâts par tir), d'abord sur celui que tu vises. Clic droit encore : elle revient": "once placed, it shoots on its own at whatever it sees within {0} m ({1} damage per shot), starting with the one you aim at. Right click again: it comes back",
+  "posée, elle tire toute seule sur ce qu'elle voit à {0} m ({1} dégâts par tir), d'abord sur celui que tu vises. Ses tirs comptent comme les tiens. Clic droit encore : elle revient": "once placed, it shoots on its own at whatever it sees within {0} m ({1} damage per shot), starting with the one you aim at. Its shots count as yours. Right click again: it comes back",
   "Tire toute seule": "Shoots on its own",
   "Passif : Rétrécir": "Passive: Shrink",
   "le premier monstre touché devient tout petit pendant {0} s : il frappe {1} fois moins fort, et tu l'écrases en marchant dessus. Un élite écrasé perd {2} % de sa vie ; un boss rétrécit à peine": "the first monster hit becomes tiny for {0} s: it hits {1} times softer, and you crush it by stepping on it. A crushed elite loses {2}% of its health; a boss barely shrinks",
@@ -101738,6 +101767,8 @@ export default {
   
   "Nbt": "=",
   "Nnb": "=",
+  
+  "Balise": "Sentry",
   
   "Rien où passer": "Nowhere to go",
   
@@ -107155,6 +107186,33 @@ export function moteur(dico) {
   const TOUCHE = /(<[^>]*>|\n|\[(?:E|Espace|Maj|R|C|F|G|X|V|I|M)\]|\{\w+\})/;
   const texte = (t) => { const x = net(t.includes('&#39;') ? t.replace(/&#39;/g, "'") : t); if (!x) return t; const r = seg(x)[0]; return (/^\s/.test(t) && !/^[:;!?%,.)]/.test(r) ? ' ' : '') + r + (/\s$/.test(t) && r ? ' ' : ''); };
   return { texte, html: (h) => (LETTRE.test(h) ? h.split(TOUCHE).map((p, k) => (k % 2 ? p : p && texte(p))).join('').replace(/“\s+/g, '“').replace(/\s+”/g, '”') : nombres(h)), manque, seg };
+}
+
+
+import { BONUSES } from '../data/bonuses.js';
+import { Eclat, Rai, TirLaser } from './tir.js';
+import { tons } from '../artefacts/aventureOutils.js';
+
+export const BLEU = tons(['#ffffff', '#e8feff', '#3ac8f0', '#1a6ab0', '#123058']);
+const OR = tons(['#ffffff', '#fff4c8', '#ffcf5a', '#c8862a', '#5a3a18']); 
+
+export class TirBalise extends TirLaser {
+  constructor(g, o, dir, w, damage, speed, tir = {}) {
+    super(g, o, dir, w, damage, speed, { jumeau: true }); this.C = BLEU; this.pierce = !!w.pierce || this.B.has('traitPercant'); this.gros = tir.jumeau ? 0.42 : 0.6; this.sortie = tir.poste?.bout ?? null; 
+  }
+  
+  frappe(e, n, kd) { const g = this.game, w = this.w; g.hitCtx.method = 'Balise'; g.dmgElement = w.element; try { return g.damageEnemy(e, n, kd, w.knockback, false); } finally { g.dmgElement = null; } }
+  apres(e) {
+    const g = this.game, A = g.arcs, P = this.pos, R = BONUSES.traitRebond; (this.pierced ??= new Set()).add(e); this.pts.push(P.clone()); if (this.lock === e) { this.lock = null; this.vel.y *= 0.2; }
+    A?.fx.push(new Eclat(P.clone(), 0.13, 4, this.teinte)); A?.gerbe(P, this.teinte, 5, { v: 2.4, g: 6, vie: 0.35, k: 1.5 }); this.life = Math.min(this.life, this.porte);
+    if (this.B.has('traitRebond') && !this.rebounded && g.enemies.some((o) => o !== e && !o.dead && Math.hypot(o.pos.x - P.x, o.pos.z - P.z) < R.range)) return null; 
+    return this.pierce ? 'continue' : 'fin';
+  }
+  get teinte() { return this.tir?.parfait ? OR : BLEU; }
+  dessineRai() {
+    const A = this.game.arcs; if (!A) return; this.pts.push(this.pos.clone()); if (this.sortie) this.pts[0] = this.sortie;
+    A.fx.push(new Rai(A, this.pts, this.teinte, this.gros, 0.2)); if (this.mur) A.fx.push(new Eclat(this.pos.clone(), 0.13, 3, this.teinte));
+  }
 }
 
 
@@ -117953,38 +118011,38 @@ class Game {
   }
 
   
-  fireProjectile(p, w0, charge = 1) {
-    this.gear.onShot(); son.tire(this, w0, charge); const n0 = this.projectiles.length, parfait = this.maitrise.tire(); 
+  fireProjectile(p, w0, charge = 1, poste = null) { 
+    if (!poste) { this.gear.onShot(); son.tire(this, w0, charge); } const n0 = this.projectiles.length, parfait = this.maitrise.tire(); 
     const bag = this.quiver.fire(p, w0), w = bag.w; 
-    const fx = Math.sin(p.attackDir), fz = Math.cos(p.attackDir);
-    const origin = new THREE.Vector3(p.pos.x + fx * 0.5, p.pos.y + 0.9, p.pos.z + fz * 0.5);
-    const target = new THREE.Vector3(this.aim.x, this.aim.y + 0.8, this.aim.z);
+    const a0 = poste?.a ?? p.attackDir, fx = Math.sin(a0), fz = Math.cos(a0);
+    const origin = poste?.de.clone() ?? new THREE.Vector3(p.pos.x + fx * 0.5, p.pos.y + 0.9, p.pos.z + fz * 0.5);
+    const target = poste?.vers.clone() ?? new THREE.Vector3(this.aim.x, this.aim.y + 0.8, this.aim.z);
     const dir = target.sub(origin);
-    if (Math.hypot(dir.x, dir.z) < 1) dir.set(fx, 0, fz); 
+    if (!poste && Math.hypot(dir.x, dir.z) < 1) dir.set(fx, 0, fz); 
     const reach = Math.hypot(dir.x, dir.z); dir.normalize();
     const lerp = (a, b) => a + (b - a) * charge;
     const GB = activeBonuses(w); 
     const sh = this.styles.shot(p, w, GB, charge); 
     const gunMult = (key) => [...GB].reduce((m, id) => m * (BONUSES[id]?.[key] ?? 1), 1);
-    const damage = w.damage * lerp(w.minDamageMult ?? 1, 1) * p.stats.damageMult * this.skills.damageMult(w) * gunMult('dmgMult') * bag.mult * sh.mult * parfait * this.gear.strikeMult(p, w, GB, true);
+    const damage = w.damage * lerp(w.minDamageMult ?? 1, 1) * p.stats.damageMult * this.skills.damageMult(w) * gunMult('dmgMult') * bag.mult * sh.mult * parfait * this.gear.strikeMult(p, w, GB, poste ? null : true);
     const speed = lerp(w.minSpeed ?? w.projectileSpeed, w.projectileSpeed);
-    if (!w.ghostKill) p.reveal?.(); 
-    this.makeNoise(p.pos, (w.noise ?? NOISE.ranged) * gunMult('noiseMult')); 
-    this.range.lob(dir, reach, w, speed); 
-    const n = w.pellets ?? 1, plus = { v: speed, charge, sty: sh, bag, boom: bag.boom ?? sh.boom }; this.tir = { w, plus }; this.geste?.('tir', w, p.attackDir, damage * n); 
+    if (!w.ghostKill && !poste) p.reveal?.(); 
+    this.makeNoise(poste?.de ?? p.pos, (w.noise ?? NOISE.ranged) * gunMult('noiseMult')); 
+    if (!poste) this.range.lob(dir, reach, w, speed); 
+    const n = w.pellets ?? 1, plus = { v: speed, charge, sty: sh, bag, boom: bag.boom ?? sh.boom }; this.tir = { w, plus, poste }; this.geste?.('tir', w, a0, damage * n); 
     for (let i = 0; i < n; i++) {
       
       const a = n > 1 ? ((i / (n - 1)) - 0.5) * (w.spread ?? 0) * gunMult('spreadMult') + (Math.random() - 0.5) * 0.06
         : (Math.random() - 0.5) * (w.inaccuracy ?? 0); 
       const d = dir.clone().applyAxisAngle(UP, a);
-      const pr = creeTir(this, origin, d, w, damage, speed * (n > 1 ? 0.92 + Math.random() * 0.16 : 1), { i, charge }); this.projectiles.push(pr); this.quiver.arm(pr, bag, i === 0); pr.sty = sh; if (sh.boom && i === 0) pr.boom ??= sh.boom;
-      if (this.aim3?.target) pr.lockOn(this.aim3); 
+      const pr = creeTir(this, origin, d, w, damage, speed * (n > 1 ? 0.92 + Math.random() * 0.16 : 1), { i, charge, poste }); this.projectiles.push(pr); this.quiver.arm(pr, bag, i === 0); pr.sty = sh; if (sh.boom && i === 0) pr.boom ??= sh.boom;
+      const vise = poste?.aim ?? this.aim3; if (vise?.target) pr.lockOn(vise); 
     }
     
-    const aussi = (angles, k) => volee(this, w, angles.flatMap((a) => Array.from({ length: n }, (_, i) => ({ de: origin, dir: dir.clone().applyAxisAngle(UP, a + (n > 1 ? (i / (n - 1) - 0.5) * (w.spread ?? 0) : 0)), n: damage * k, ...(n > 1 ? { i } : {}) }))), { ...plus, k });
+    const aussi = (angles, k) => volee(this, w, poste ? poste.gerbe(angles).map((d) => ({ de: origin, dir: d, n: damage * k })) : angles.flatMap((a) => Array.from({ length: n }, (_, i) => ({ de: origin, dir: dir.clone().applyAxisAngle(UP, a + (n > 1 ? (i / (n - 1) - 0.5) * (w.spread ?? 0) : 0)), n: damage * k, ...(n > 1 ? { i } : {}) }))), { ...plus, k });
     if (GB.has('traitJumeau')) aussi([BONUSES.traitJumeau.angle], BONUSES.traitJumeau.mult);
     if (sh.fan.length) aussi(sh.fan, ARMOR_THEMES.arc.extra); 
-    this.maitrise.lance(this.projectiles.slice(n0));
+    this.maitrise.lance(this.projectiles.slice(n0), !!poste); if (poste) return;
     if (n > 1) this.shake = Math.max(this.shake, 0.22);
     if (charge >= 1) this.shake = Math.max(this.shake, 0.06);
   }
@@ -118417,8 +118475,7 @@ class Game {
   payKill(e) {
     if (this.inLobby || e.dummy) return;
     const boss = !!e.def.boss, gold = Math.max(1, this.goldFor((boss ? GAINS.boss : 1) * (1 + (Math.random() * 2 - 1) * GAINS.spread) * this.gear.goldMult() * meal.gold()));
-    if (this.coop?.recu) { const xp = this.progress.grantForKill(killXp(ENEMIES[e.def.id]?.hp ?? e.def.hp ?? 0, boss), this.player.armorMatSet()?.xpMult ?? 1); this.style.xp += xp; if (xp > 0) this.bar.gagne(e.pos ?? this.player.pos, xp); return; } 
-    this.purse.add({ gold, dice: boss ? GAINS.bossDice : 0 }); this.gear.onGold(gold);
+    this.purse.add({ gold, dice: boss ? GAINS.bossDice : 0 }); if (!this.coop?.recu) this.gear.onGold(gold); 
     this.loot.gold(gold); if (boss) this.loot.dice(GAINS.bossDice);
     const xp = this.progress.grantForKill(killXp(ENEMIES[e.def.id]?.hp ?? e.def.hp ?? 0, boss), this.player.armorMatSet()?.xpMult ?? 1); this.style.xp += xp; 
     if (xp > 0) this.bar.gagne(e.pos ?? this.player.pos, xp);
@@ -118434,7 +118491,7 @@ class Game {
     renewShop(); 
     const r = this.style.score(), avant = bestGrade(this.run.level, this.run.floor);
     markGrade(this.run.level, this.run.floor, this.difficulty.id, r.rank.id, r.styles); 
-    const fin = this.difficulty.fin ?? 1, pay = { gold: this.goldFor((GAINS.rankGold[r.rank.id] ?? 0) * fin, 1), dice: Math.ceil((GAINS.rankDice[r.rank.id] ?? 0) * fin) }; this.coop?.objets.part(pay); this.purse.add(pay); 
+    const fin = this.difficulty.fin ?? 1, pay = { gold: this.goldFor((GAINS.rankGold[r.rank.id] ?? 0) * fin, 1), dice: Math.ceil((GAINS.rankDice[r.rank.id] ?? 0) * fin) }; this.purse.add(pay); 
     const xp = this.progress.grantForRank(r.rank.id, this.player.armorMatSet()?.xpMult ?? 1, `${this.run.level}-${this.run.floor}`, fin); this.levelled = xp.ups > 0 || Math.floor(this.bar.xp) < this.progress.level; 
     let lots = ''; try { if (!this.coop || this.coop.mene) lots = findForTown(this, this.run.level + 1, r.rank.id); } catch (e) { console.warn('trouvailles', e); } 
     lots += this.town.etageReussi(); 
@@ -118650,7 +118707,7 @@ class Game {
     const x = entries.find((en) => (r -= en.weight) < 0) ?? entries[0];
     const n = x.amount[0] + Math.floor(Math.random() * (x.amount[1] - x.amount[0] + 1));
     const pose = (at) => this.pickups.push(new AmmoPickup(this, this.findLootSpot(at, Math.random() * Math.PI * 2), x.ammo, n, { from: at.clone().setY(at.y + 0.5) }));
-    if (this.coop) this.coop.objets.pres(e.pos, pose, 'munitions'); else pose(e.pos); 
+    if (this.coop) this.coop.objets.pres(e.pos, pose); else pose(e.pos); 
   }
 
   
@@ -120375,9 +120432,9 @@ export class Maitrise {
   get parfaitPret() { const l = this.n('distance'); return l > 1 && this.suite >= FX.tirTous(l) - 1; }
   
   tire() { this.parfait = this.parfaitPret; if (!this.parfait) return 1; this.suite = 0; return FX.tirParfait(this.n('distance')); }
-  lance(prs) {
+  lance(prs, calme = false) { 
     const T = { prs, touche: false, parfait: this.parfait }, g = this.g; this.parfait = false; if (!prs.length) return; for (const pr of prs) pr.tir = T; this.tirs.push(T); if (!T.parfait) return;
-    for (const pr of prs) { pr.pierce = true; pr.trace = pr.pos.clone(); } g.bruits?.joue('heros/tir_parfait', null); g.shake = Math.max(g.shake, 0.14); g.effects.sparks(prs[0].pos.clone(), 0xffcf5a, 10);
+    for (const pr of prs) { pr.pierce = true; pr.trace = pr.pos.clone(); } if (calme) return; g.bruits?.joue('heros/tir_parfait', null); g.shake = Math.max(g.shake, 0.14); g.effects.sparks(prs[0].pos.clone(), 0xffcf5a, 10);
   }
   
   touche(pr, e) { this.apprend(pr.w, e); const T = pr.tir; if (!T || T.touche) return; T.touche = true; if (!T.parfait) this.suite++; }
@@ -150941,7 +150998,7 @@ export class Projectile {
           g.hitCtx = { weapon: this.w.id, weaponName: this.w.baseName ?? this.w.name, method: this.w.thrown ? 'Lancer' : 'Tir', el: typeDuTir(this.w, this.ammoId) }; 
           g.range?.onShot(e); 
           const net = this.net; if (net) { this.net = null; this.mesh.visible = true; } 
-          const dealt = net ? net(e, kd) ?? this.damage : g.damageEnemy(e, dmg, kd, this.w.knockback, dmg > this.damage * 1.3); this.aTouche = true;
+          const dealt = net ? net(e, kd) ?? this.damage : this.frappe ? this.frappe(e, dmg, kd) : g.damageEnemy(e, dmg, kd, this.w.knockback, dmg > this.damage * 1.3); this.aTouche = true;
           if (net) g.styles.hit(P, this.w, B, e, kd, dealt); else { g.maitrise.touche(this, e); g.gear.afterHit(P, this.w, B, e, kd, was); g.styles.hit(P, this.w, B, e, kd, dealt); g.gear.afterStrike(P, this.w, B, one, dealt, {}); g.styles.struck(P, this.w, B, one, dealt); } g.styles.nailed(this, e);
           const fx = AMMO[this.ammoId]?.effect;
           if (fx && !e.dead && !g.quiver.react(e, fx, this)) g.applyAmmoEffect(e, fx); 
@@ -151078,18 +151135,17 @@ export class Projectile {
 
 
 
-import { readSave, writeSave } from './save.js';
+import { readSave, writeSave, lisBourse, ecrisBourse } from './save.js';
 
 const KEY = 'purse';
 const whole = (n) => (Number.isFinite(+n) ? Math.max(0, Math.floor(+n)) : 0); 
 
 export class Purse {
-  static muet = null; 
-  constructor() { const s = readSave(KEY); this.gold = whole(s?.gold); this.dice = whole(s?.dice); }
-  add({ gold = 0, dice = 0 }) { if ((gold > 0 || dice > 0) && Purse.muet?.()) return; this.gold = whole(this.gold + gold); this.dice = whole(this.dice + dice); this.save(); }
+  constructor() { const s = lisBourse(); this.gold = whole(s?.gold); this.dice = whole(s?.dice); }
+  add({ gold = 0, dice = 0 }) { this.gold = whole(this.gold + gold); this.dice = whole(this.dice + dice); this.save(); }
   
   spend({ gold = 0, dice = 0 }) { if (this.gold < gold || this.dice < dice) return false; this.add({ gold: -gold, dice: -dice }); return true; }
-  save() { writeSave(KEY, { gold: this.gold, dice: this.dice }); }
+  save() { const v = { gold: this.gold, dice: this.dice }; if (this.patron) writeSave(KEY, v); else ecrisBourse(v); } 
   
   static preset({ gold, dice } = {}) {
     const P = window.game?.purse, s = readSave(KEY), now = { gold: whole(gold ?? (P ? P.gold : s?.gold)), dice: whole(dice ?? (P ? P.dice : s?.dice)) };
@@ -159528,7 +159584,7 @@ export class Dons {
   ciel(at, c) { const q = at.clone(); q.y += 0.3; const h = at.clone(); h.x += (R() - 0.5) * 2; h.z -= 1.5; h.y += 9; this.g.gear.bolt(h, q, c, true); }
   
   vise(q, libre = false) {
-    const g = this.g, P = this.p.pos, at = P.clone(); if (q.k === 'coup' && q.w.kind === 'melee') { at.x += sin(q.dir) * 1.4; at.z += cos(q.dir) * 1.4; } else { const l = hd(g.aim, P) || 1, k = min(1, 13 / l); at.x += (g.aim.x - P.x) * k; at.z += (g.aim.z - P.z) * k; }
+    const g = this.g, P = this.p.pos, at = P.clone(), po = q.k === 'tir' && g.tir?.w === q.w ? g.tir.poste : null; if (po) at.copy(po.vers);   else if (q.k === 'coup' && q.w.kind === 'melee') { at.x += sin(q.dir) * 1.4; at.z += cos(q.dir) * 1.4; } else { const l = hd(g.aim, P) || 1, k = min(1, 13 / l); at.x += (g.aim.x - P.x) * k; at.z += (g.aim.z - P.z) * k; }
     const e = libre ? null : this.st.closest(at, 3.2)[0]; if (e) at.copy(e.pos); const y = g.level.groundAt(at.x, at.z); at.y = Number.isFinite(y) ? y : P.y; return at;
   }
   
@@ -159698,7 +159754,7 @@ function lame(D, q, dir, k, long) {
 }
 
 function traits(D, w, angles, n, k) {
-  const g = D.g, P = D.p.pos, T = g.tir?.w === w ? g.tir.plus : null, y = (g.aim.y - P.y - 0.1) / max(2, hd(g.aim, P)), L = angles.map((a) => ({ de: V(P.x + sin(a) * 0.5, P.y + 0.9, P.z + cos(a) * 0.5), dir: V(sin(a), max(-0.5, min(0.5, y)), cos(a)).normalize(), n }));
+  const g = D.g, P = D.p.pos, T = g.tir?.w === w ? g.tir.plus : null, po = T && g.tir.poste; if (po) { volee(g, w, po.gerbe(angles.map((a) => a - po.a)).map((dir) => ({ de: po.de.clone(), dir, n })), { ...T, v: 42, k }); return; }   const y = (g.aim.y - P.y - 0.1) / max(2, hd(g.aim, P)), L = angles.map((a) => ({ de: V(P.x + sin(a) * 0.5, P.y + 0.9, P.z + cos(a) * 0.5), dir: V(sin(a), max(-0.5, min(0.5, y)), cos(a)).normalize(), n }));
   volee(g, w, L, { ...T, v: min(42, w.projectileSpeed ?? 28), k, sept: g.arcs?.sept ?? 0 });
 }
 const explose = (D, at, r, k, nom, el = 'feu') => { const g = D.g, S = D.st; S.ground(ring('feu', 13), at, r, 0.4); g.quiver.puff(at, 'feu', 7, r * 0.8); D.son('magie/feu_explose', at, { v: 0.65, ecart: 0.07, max: 3 }); g.shake = max(g.shake, 0.14); return D.zone(at, r, k, nom, { el, force: 7 }); };
@@ -160399,12 +160455,15 @@ export const plieBac = () => { if (chezAmi()) tab.set('pli', JSON.stringify({ ba
 export function deplieBac() { const B = parse(tab.get('pli')); tab.del('pli'); if (!B?.bac) return; tab.set('bac', JSON.stringify(B.bac)); for (const [n, v] of Object.entries(B.d)) tab.set(cle(n), v); }
 const jette = () => { tab.del('pli'); if (enBac) sortBac(); }; 
 export const readVrai = (name, def = null) => read(slot, name, def);
+export const lisBourse = () => (chezAmi() ? readVrai('purse') : readSave('purse')), ecrisBourse = (v) => (chezAmi() ? writeVrai('purse', v) : writeSave('purse', v)); 
 export const litMonde = () => Object.fromEntries(MONDE.filter((n) => !LOURD.includes(n)).map((n) => [n, sansPerso(n, readSave(n))]).filter(([, v]) => v !== null)); export const avecPerso = (n, v, de) => (v && PERSO[n] ? { ...v, ...Object.fromEntries(PERSO[n].filter((k) => de?.[k] !== undefined).map((k) => [k, de[k]])) } : v); export const sansPerso = (n, v) => (v && PERSO[n] ? Object.fromEntries(Object.entries(v).filter(([k]) => !PERSO[n].includes(k))) : v); 
 export const poseMonde = (n, v) => { const f = auMonde; auMonde = null; try { writeSave(n, v); } finally { auMonde = f; } }; 
 
 
-export function poseVille(n, monde, run) {
-  backup(n); for (const [k, v] of Object.entries(monde)) if (MONDE.includes(k)) store(keyOf(n, k), avecPerso(k, v, read(n, k))); store(keyOf(n, 'run'), { ...run, player: read(n, 'run')?.player, auto: true });
+
+export function poseVille(n, monde, run, avant = null) {
+  const P = read(n, 'purse'), net = (k) => Math.max(0, Math.round((+P?.[k] || 0) + (avant ? (+monde.purse?.[k] || 0) - (+avant[k] || 0) : 0)));
+  backup(n); if (P) monde = { ...monde, purse: { ...P, gold: net('gold'), dice: net('dice') } }; for (const [k, v] of Object.entries(monde)) if (MONDE.includes(k)) store(keyOf(n, k), avecPerso(k, v, read(n, k))); store(keyOf(n, 'run'), { ...run, player: read(n, 'run')?.player, auto: true });
   setMeta(n, { at: Date.now(), dirty: true }); pushSoon(); if (n === slot) perime = true; 
 }
 
@@ -169636,7 +169695,7 @@ import { Chantier, matiere, lueur } from '../formes.js';
 import { voieLibre } from '../chemin.js';
 import { WeaponPickup } from '../interactables.js';
 import { grille, dessin, gerbe, hd, piege, force, frappe, ordinaire, OR, TAU } from '../artefacts/combatOutils.js';
-import { Fixe, Quidam, V, un, rnd, FUMEE, TERRE, donneOr, donneDes, donnePotion, touche, parle, couronne, pied, creature, disparait, sortes, ordinaireVie, commun, suitAmi } from './outils.js';
+import { Fixe, Quidam, V, un, rnd, FUMEE, TERRE, donneOr, donneDes, donnePotion, touche, parle, couronne, pied, creature, disparait, sortes, ordinaireVie, suitAmi } from './outils.js';
 
 const A = new THREE.Vector3(), NUL = { vx: 0, vz: 0 }, K = '#222222', solide = (g, x, z, r) => g.level.rockObs.push({ x, z, r });
 const joue = (g, nom, pos, o) => g.bruits?.joue(nom, pos, { loin: 20, ...o }), dit = (g, titre, mot, ms = 3400) => g.hud.showMessage(`<b>${titre}</b><br><small>${mot}</small>`, ms);
@@ -169666,7 +169725,7 @@ export class Voleur {
     const g = this.g, e = this.e; this.t += dt; this.coffre.update(dt, this.pos, g.camera); if (this.etat === 'fini') return; if (e.removed && !e.dead) return;
     const vu = !e.dead && e.sprite.mesh.visible; this.sac.montre(vu); if (vu) { const f = e.sprite.flip, b = Math.abs(Math.sin(this.t * 11)) * (this.etat === 'fuite' ? 0.12 : 0.03); this.sac.pose(e.pos.x + (f ? 0.42 : -0.42), e.pos.y + (e.alt ?? 0) + 0.42 + b, e.pos.z - 0.3, { k: 0.6 + 0.3 * this.reste / this.or, flip: f, sy: 1 - b * 0.6 }); }
     if (e.dead) return; if (e.hp < this.pv) { 
-      const k = Math.min(1, (this.pv - e.hp) / this.hp); this.pv = e.hp; const n = Math.min(this.reste, Math.round(this.or * k * 0.5)); if (n > 0) { this.reste -= n; commun(g, () => donneOr(g, n, e.pos)); } }
+      const k = Math.min(1, (this.pv - e.hp) / this.hp); this.pv = e.hp; const n = Math.min(this.reste, Math.round(this.or * k * 0.5)); if (n > 0) { this.reste -= n; donneOr(g, n, e.pos); } }
     if (this.etat === 'neuf' && (this.fT = (this.fT ?? 0) - dt) <= 0) { this.fT = rnd(0.5, 0.9); gerbe(g, { x: this.pos.x, y: this.pos.y + 0.6, z: this.pos.z }, OR, 3, { vite: 1.2, haut: 3, vie: 0.5, grav: 11 }); joue(g, 'gens/pieces', this.pos, { v: 0.5, loin: 14 }); }
     if (this.etat === 'fuite') { if ((this.pT = (this.pT ?? 0) - dt) <= 0) { this.pT = 0.5; gerbe(g, { x: e.pos.x, y: e.pos.y + 0.5, z: e.pos.z }, OR, 1, { vite: 0.8, haut: 2.4, vie: 0.7, grav: 10 }); } if (this.t > 26 && !g.coop?.monstres.suivi(e)) this.file(); }
   }
@@ -169763,7 +169822,7 @@ export class Pari {
   ouvert(mise) { const g = this.g; if (this.etat !== 'neuf') return; this.S.note('pari'); this.de = this.S.par; this.mise = mise; this.n = 0; this.t = this.T; this.Q.dis('Le sable tombe !', 2.5); joue(g, 'heros/des', this.pos); joue(g, 'interface/quete', null); dit(g, `${this.but} monstres`, `En ${this.T} secondes, n'importe où`); this.montre(); }
   montre() { const s = Math.max(0, Math.ceil(this.t)); this.S.pastilles({ gros: `${this.n}/${this.but}`, texte: `${s} s`, court: s <= 10 }); }
   tue(e) { if (this.etat !== 'pari' || e.raised || e.def.passive) return; this.n++; this.montre(); if (this.n >= this.but && !this.g.coop) this.gagne(); } 
-  gagne() { const g = this.g; if (this.etat !== 'pari') return; this.S.dit('gagne'); this.S.note('fini'); this.S.pastilles(null); donneOr(g, this.mise * 3, g.player.pos); donneDes(g, 1); joue(g, 'interface/quete_finie', null); dit(g, 'Pari gagné', 'Trois fois ta mise, et un dé'); this.Q.dis('Bah. Je n\'ai rien à perdre, de toute façon.', 5); }
+  gagne() { const g = this.g; if (this.etat !== 'pari') return; this.S.dit('gagne'); this.S.note('fini'); this.S.pastilles(null); joue(g, 'interface/quete_finie', null); if (!this.S.rejoue) { donneOr(g, this.mise * 3, g.player.pos); donneDes(g, 1); dit(g, 'Pari gagné', 'Trois fois ta mise, et un dé'); }   this.Q.dis('Bah. Je n\'ai rien à perdre, de toute façon.', 5); }
   update(dt, d) {
     const g = this.g, Q = this.Q, at = this.pos; Q.update(dt); if (Q.fini) { this.chapeau.montre(false); } else { const f = Q.S.flip; this.chapeau.pose(Q.pos.x + (f ? -0.05 : 0.05), Q.pos.y + 0.98 + (Q.S.anim === 'idle' ? [0, 0, -0.06, -0.06][Math.floor(Q.S.t * 6) % 4] : 0), Q.pos.z + 0.02, { flip: f }); }
     this.sab.image(this.sabs[this.etat === 'pari' ? Math.max(0, Math.ceil(this.t / this.T * 5)) : this.etat === 'fini' ? 0 : 5]); this.sab.pose(at.x + 0.56, at.y + 0.84, at.z + 0.72); if (this.etat !== 'pari') return; if (g.coop && this.n >= this.but && !this.de?.la) return this.gagne(); const s = Math.ceil(this.t); this.t -= dt;
@@ -170061,7 +170120,6 @@ export function touche(g, pos, label, fait, portee = 2.6) { const p = g.player.p
 
 
 
-export const commun = (g, f) => { const C = g.coop; return C && !C.mene ? C.deLui(f) : f(); };
 export function suitAmi(g, e) { const M = g.coop?.monstres, v = e.vu; if (!M?.suivi(e)) return null; e.facing = v.facing; if (e.state !== v.state && ['idle', 'chase', 'windup', 'recover'].includes(v.state) && e.state !== 'stun') { e.state = v.state; e.t = v.t; } return M.marche(e); }
 export function creature(g, def, at) { const e = new Enemy(g, at, g.scaledDef(def)); g.enemies.push(e); return e; }
 export function disparait(g, e) { if (e.removed) return; gerbe(g, { x: e.pos.x, y: e.pos.y + 0.5, z: e.pos.z }, FUMEE, 24, { vite: 2.4, haut: 2, vie: 0.8, taille: 3, grav: -1 }); g.bruits?.joue('heros/disparait', e.pos, { v: 0.9 }); e.dead = e.removed = true; e.retire(); }
@@ -171387,7 +171445,7 @@ export class Dalles {
   }
   
   or(k) {
-    const g = this.g, S = this.monnaie, L = Array.from({ length: 8 }, (_, i) => { const a = i * 0.785 + random() * 0.6; return { n: S.prend(), x: this.x(k), y: this.y + H, z: this.z(k), vx: cos(a) * rnd(2.2, 4), vy: rnd(6.5, 9.5), vz: sin(a) * rnd(2.2, 4), a, de: i * 0.03, f: false }; }), total = max(6, Math.round(g.goldFor(DALLES.or))); this.C[k].vide = true; this.T.bruit('dalle_or', { x: this.x(k), z: this.z(k) }); this.grains.gerbe(this.x(k), this.y + H, this.z(k), 26, 2, 6.5, 5, 0.6); let paye = !!this.C[k].ami; const qui = this.C[k].ami?.B ?? g.moi;
+    const g = this.g, S = this.monnaie, L = Array.from({ length: 8 }, (_, i) => { const a = i * 0.785 + random() * 0.6; return { n: S.prend(), x: this.x(k), y: this.y + H, z: this.z(k), vx: cos(a) * rnd(2.2, 4), vy: rnd(6.5, 9.5), vz: sin(a) * rnd(2.2, 4), a, de: i * 0.03, f: false }; }), total = max(6, Math.round(g.goldFor(DALLES.or))); this.C[k].vide = true; this.T.bruit('dalle_or', { x: this.x(k), z: this.z(k) }); this.grains.gerbe(this.x(k), this.y + H, this.z(k), 26, 2, 6.5, 5, 0.6); let paye = false;   const qui = this.C[k].ami?.B ?? g.moi;
     this.acte(k, (A, dt) => {
       const p = qui.pos; let vit = false; for (const m of L) { if (m.f) continue; vit = true; if (A.t < m.de) continue; const t = A.t - m.de; if (t < 0.75) { m.vy -= 24 * dt; m.x += m.vx * dt; m.y += m.vy * dt; m.z += m.vz * dt; if (m.y < this.y + H + 0.17) { m.y = this.y + H + 0.17; m.vy *= -0.4; m.vx *= 0.7; m.vz *= 0.7; } } else { const q = 1 - Math.exp(-dt * (6 + (t - 0.75) * 30)); m.x += (p.x - m.x) * q; m.y += (p.y + 0.7 - m.y) * q; m.z += (p.z - m.z) * q; if (hypot(p.x - m.x, p.z - m.z) < 0.4 || t > 2) { m.f = true; S.rend(m.n); this.grains.met(m.x, m.y, m.z, rnd(-1, 1), 3, rnd(-1, 1), 0.4, 2, 6, this.y); continue; } } S.met(m.n, m.x, m.y, m.z, A.t * 9 + m.a); }
       if (!vit && !paye) { paye = true; g.purse.add({ gold: total }); g.loot.gold(total); g.gear?.onGold?.(total); } return vit;
@@ -174354,7 +174412,7 @@ export class Town {
   get aube() { return (DAY.night + 0.04) / 2; }
   
   
-  depart() { if (this.g.coop?.monde.suit) return; this.s.sortie = { n: 0, or: this.g.purse.gold, paye: 0 }; this.s.away = 0; this.save(); }
+  depart() { if (this.g.coop?.monde.suit) return; this.s.sortie = { n: 0, or: this.g.coop?.monde.tresor?.gold ?? this.g.purse.gold, paye: 0 }; this.s.away = 0; this.save(); }
   
   away(dt) {
     if (this.active || !this.s.met || this.g.state !== 'playing' && !this.g.coop || bac() || this.g.coop?.monde.suit) return;
@@ -174362,8 +174420,8 @@ export class Town {
   }
   
   etageReussi() {
-    if (this.active || !this.s.met || bac()) return ''; const S = (this.s.sortie ??= { n: 0, or: this.g.purse.gold, paye: 0 });
-    if (!this.g.coop?.monde.jourCompte()) { S.n++; this.s.away = 0; this.passDay(); } return `<span class="rk-g" ${bulle('Un étage terminé : une journée entière passe en ville. Tes affaires tournent, tes champs poussent.')}>${pico('sablier')}+1 jour</span>`;
+    if (this.active || !this.s.met || bac()) return ''; const M = this.g.coop?.monde, S = (this.s.sortie ??= { n: 0, or: M?.tresor?.gold ?? this.g.purse.gold, paye: 0 });
+    if (!M?.jourCompte()) { S.n++; this.s.away = 0; if (M) M.patron(() => this.passDay()); else this.passDay(); } return `<span class="rk-g" ${bulle('Un étage terminé : une journée entière passe en ville. Tes affaires tournent, tes champs poussent.')}>${pico('sablier')}+1 jour</span>`;
   }
   
   rentre(run) {
@@ -176164,7 +176222,7 @@ export class Tresors {
   }
   donne(t) {
     if (t.donne) return; t.donne = true; t.don.taken = true; const g = this.g, A = t.a; if (!this.s.pris.includes(t.k)) this.s.pris.push(t.k); if (A.art) this.s.du = A.art; this.garde(); g.succes?.compte('tresors');
-    if (!t.ami) { g.purse.add({ gold: A.or }); g.gear?.onGold?.(A.or); for (const [id, n] of Object.entries(A.res)) g.besace.add(id, n); } if (A.art && t.parti) g.quests.give(A.art);
+    g.purse.add({ gold: A.or }); if (!t.ami) { g.gear?.onGold?.(A.or); for (const [id, n] of Object.entries(A.res)) g.besace.add(id, n); } if (A.art && t.parti) g.quests.give(A.art);
   }
   jaillit(t) { 
     const g = this.g, A = t.a, b = t.F.G.localToWorld(t.F.bouche.clone()); this.donne(t); g.bruits?.joue('tresors/gerbe', b, { loin: 18 }); g.effects.sparks(b, 0xffe07a, 12); if (t.ami) { if (A.art) lacheOrbe(g, A.art, b.clone(), 0.35); return; } g.shake = Math.max(g.shake ?? 0, 0.12);
