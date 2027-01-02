@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-7e7f';</script>
+  <script>window.VERSION_JEU = '2027-01-02-2763';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -51847,11 +51847,11 @@ export const DEPART = {
   potions: 3,                                        
   progres: 9, carac: 8,                              
   
-  juste: { uneMain: 2.2, deuxMains: 1.1, tir: 1.7, magie: 1, rapiere: 2.9, dague: 2, fouet: 1.25, griffes: 1.9, gantelets: 1.5, arc: 2.2, arbalete: 2.4, harpon: 2.4, arbalete_poing: 2, arbalete_rafale: 2.2, arc_ressorts: 2.2, arc_corail: 2.2, arc_sang: 2.2, arc_linceul: 2, arc_liane: 2, arc_os: 1.3, boomerang: 1.3, arc_lanterne: 1.2, arc_lunes: 1.1, arc_chene: 2.6, arc_orbites: 2.2, arc_sansnom: 2, laser: 0.5, dephaseur: 0.9, sceptre_sylves: 1.5 }, 
+  juste: { uneMain: 2.2, deuxMains: 1.1, tir: 1.7, magie: 1, rapiere: 2.9, dague: 2, fouet: 1.25, griffes: 1.9, gantelets: 1.5, arc: 2.2, arbalete: 2.4, harpon: 2.4, arbalete_poing: 2, arbalete_rafale: 2.2, arc_ressorts: 2.2, arc_corail: 2.2, arc_sang: 2.2, arc_linceul: 2, arc_liane: 2, arc_os: 1.3, boomerang: 1.3, arc_lanterne: 1.2, arc_lunes: 1.1, arc_chene: 2.6, arc_orbites: 2.2, arc_sansnom: 2, laser: 0.5, dephaseur: 0.9, revolver: 2.4, shotgun: 3.4, sniper: 3.6, ak47: 0.9, sceptre_sylves: 1.5 }, 
   ames: { debut: 40, mini: 20, fantomes: 3, tous: 3 }, 
   corps: 0.35,                                       
   melee: ['epee', 'dague', 'rapiere', 'couvercle', 'fouet', 'hache', 'faux', 'espadon', 'katana', 'batte', 'marteau', 'fleau', 'eventails', 'griffes', 'astres', 'gantelets', 'ancre', 'lance', 'perche', 'foreuse', 'couperet'],
-  tir: ['javelot', 'kunai', 'harpon', 'boomerang', 'essaim', 'arbalete', 'arbalete_poing', 'arbalete_rafale', 'arc', 'arc_linceul', 'arc_os', 'arc_ressorts', 'arc_lave', 'arc_dragon', 'arc_liane', 'arc_echos', 'arc_corail', 'arc_courants', 'arc_lanterne', 'arc_messager', 'arc_lyre', 'arc_paratonnerre', 'arc_lunes', 'arc_murmures', 'arc_sang', 'arc_chene', 'arc_sansnom', 'arc_rayon', 'arc_orbites', 'arc_sept', 'laser', 'balise', 'reducteur', 'dephaseur'],
+  tir: ['javelot', 'kunai', 'harpon', 'boomerang', 'essaim', 'arbalete', 'arbalete_poing', 'arbalete_rafale', 'arc', 'arc_linceul', 'arc_os', 'arc_ressorts', 'arc_lave', 'arc_dragon', 'arc_liane', 'arc_echos', 'arc_corail', 'arc_courants', 'arc_lanterne', 'arc_messager', 'arc_lyre', 'arc_paratonnerre', 'arc_lunes', 'arc_murmures', 'arc_sang', 'arc_chene', 'arc_sansnom', 'arc_rayon', 'arc_orbites', 'arc_sept', 'laser', 'balise', 'reducteur', 'dephaseur', 'revolver', 'shotgun', 'sniper', 'ak47'],
   magie: ['sceptre_tenebres', 'sceptre_lumiere', 'sceptre_brillance', 'sceptre_feu', 'sceptre_volcan', 'baguette_feu', 'sceptre_foudre', 'sceptre_arcs', 'baguette_eclair', 'sceptre_marees', 'baguette_givre', 'sceptre_seisme', 'sceptre_sables', 'sceptre_sylves', 'baguette_ecume', 'sceptre_majin', 'sceptre_ames', 'sceptre_asmodee', 'grimoire'],
 };
 
@@ -159708,8 +159708,8 @@ import { suite } from '../defi/hasard.js';
 
 const PAR_ARME = 3, PAR_PIECE = 2, ROND = 5; 
 
-const SANS_ARME = new Set(['embuscade', 'filature', 'disparition', 'boucher', 'elixirArcanique', 'echoArcanique']);
-const SANS_SET = new Set(['ombre', 'avare', 'joueur', 'poudre']), SANS_PIECE = new Set(['oeilGuetteur', 'teteDure', 'secondCoeur', 'fardeau', 'doigtsVoleur', 'pasSilencieux', 'piedSur', 'septLieues']);
+const SANS_ARME = new Set(['embuscade', 'filature', 'disparition', 'boucher', 'elixirArcanique', 'echoArcanique', 'silencieux', 'silencieuxPlus']);  
+const SANS_SET = new Set(['ombre', 'avare', 'joueur']), SANS_PIECE = new Set(['oeilGuetteur', 'teteDure', 'secondCoeur', 'fardeau', 'doigtsVoleur', 'pasSilencieux', 'piedSur', 'septLieues']);
 const MEUTE = new Set(['oeilMeute', 'lienVie', 'curee', 'ruee', 'pasMeute']), MANA = new Set(['surcharge', 'sangPourSang', 'siphon', 'canalisation', 'fluxInstable', 'dernierRecours']);
 
 const FAUT = { hemorragie: 'sang', plaieVive: 'sang', soifSang: 'sang', attiser: 'feu', deflagration: 'feu', catalyse: 'poison', briseGlace: 'glace', eclatsGivre: 'glace', bulle: 'eau', source: 'eau', conducteur: 'eau', contagion: 'mal' };
@@ -159745,7 +159745,7 @@ export class Equip {
     const K = this.P.kits(), a = (q) => K.some((w) => w.kind === q); if (SANS_PIECE.has(k)) return false; if (MEUTE.has(k)) return this.familier(); if (k === 'mainLeste') return a('melee') && a('ranged'); if (k === 'roseVents') return a('ranged'); if (k === 'toupie' || k === 'coupDouble' || k === 'renvoi') return a('melee');
     if (k === 'contrecoup') return this.tous().includes('pk:carapace') || K.some((w) => w.block || w.parry || w.shield); if (k === 'reveil' || k === 'remontoir') return this.g.quests.s.slots.some(Boolean); if (k === 'poigne' || k === 'briseur') return this.donne('glace') || this.P.dons.cran('secousse') > 0 || this.tous().some((id) => ['secousse', 'surtension', 'fracas', 'statique'].includes(id)); return true;
   }
-  bonSet(k) { const K = this.P.kits(); if (SANS_SET.has(k)) return false; if (k === 'arc' || k === 'arbalete') return K.some((w) => shootStyle(w) === k); if (k === 'meneur') return this.familier(); return true; }
+  bonSet(k) { const K = this.P.kits(); if (SANS_SET.has(k)) return false; if (k === 'arc' || k === 'arbalete' || k === 'poudre') return K.some((w) => shootStyle(w) === k); if (k === 'meneur') return this.familier(); return true; }
   familier() { return this.g.quests.s.slots.some((id) => ARTIFACTS[id]?.familier); }
 
   
