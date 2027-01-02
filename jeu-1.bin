@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-5e50';</script>
+  <script>window.VERSION_JEU = '2027-01-02-55d0';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -3311,10 +3311,15 @@ function vise(g, max, min = 2) {
 }
 
 
+function devant(g, o, d, max) { const l = Math.hypot(d.x, d.z) || 1; let q = 0.6; for (let s = 0.4; s <= max; s += 0.4) { if (mur(g, o.x + d.x / l * s, o.z + d.z / l * s, o.y)) break; q = Math.max(q, s); } const x = o.x + d.x / l * q, z = o.z + d.z / l * q; return new THREE.Vector3(x, sol(g, x, z, o.y - 0.9) ?? o.y - 0.9, z); }
+
+
 export class Fleche extends Projectile {
   constructor(g, o, dir, w, damage, speed, tir) {
-    super(g, o, dir, w, damage, speed); this._A = g.arcs; this.don = donDe(w); this.charge = tir.charge; this.i = tir.i; if (tir.jumeau) this.twin = true; this.reste = 0; this.avant = o.clone(); this.nait?.();
+    super(g, o, dir, w, damage, speed); this._A = g.arcs; this.don = tir.don ?? donDe(w); this.charge = tir.charge; this.i = tir.i; if (tir.jumeau) this.twin = true; this.rose = tir.rose ?? null; this.reste = 0; this.avant = o.clone(); this.nait?.();
   }
+  
+  get second() { return this.twin && !this.rose; }
   force(e) { this.game.dmgElement = typeDuTir(this.w, this.ammoId); this.aTouche = true; return this.part?.(e) ?? 1; }
   apres(e, fait, dir) { this.game.dmgElement = null; if (this.lock === e && this.pierce) { this.lock = null; this.vel.y *= 0.2; } return this.touche?.(e, fait, dir); } 
   update(dt) { this.avant.copy(this.pos); super.update(dt); if (!this.dead && !this.caught) this.vole?.(dt); }
@@ -3341,24 +3346,24 @@ class Os extends Fleche {
   impact(from) { const l = Math.hypot(this.vel.x, this.vel.z) || 1; this.brise(from.clone(), -this.vel.x / l, -this.vel.z / l, null); super.impact(from); }
 }
 class Ressort extends Fleche { 
-  touche() { if (!this.twin && !this.compte) { this.compte = true; this._A.remonte(1, this.don.crans); } }
+  touche() { if (this.rose) { if (!this.rose.cran) { this.rose.cran = true; this._A.remonte(1, this.don.crans); } return; }   if (!this.twin && !this.compte) { this.compte = true; this._A.remonte(1, this.don.crans); } }
   finit() { if (!this.aTouche && !this.twin) this._A.remonte(-1); super.finit(); }
   vole() { if (this._A.cran > 1) this.seme(T.laiton, 0.7 - 0.1 * this._A.cran, { v: 0.2, vie: 0.3, k: 1 }); }
 }
 class Lave extends Fleche { 
   touche(e) { if (!e.dead) e.applyStatus({ type: 'burn', duration: this.don.temps, dps: this.damage * this.don.brule }); }
   vole() {
-    this.seme(T.feu, 0.22, { v: 0.5, vie: 0.45, g: -1.5 }); const g = this.game, A = this._A; if (this.twin || (this.der && plat(this.der, this.pos) < this.don.pas)) return;
+    this.seme(T.feu, 0.22, { v: 0.5, vie: 0.45, g: -1.5 }); const g = this.game, A = this._A; if (this.second || (this.der && plat(this.der, this.pos) < this.don.pas * (this.rose ? 1.6 : 1)) || (this.rose && (plat(this.pos, this.start) > 6 || A.fx.length > 220))) return; 
     const h = sol(g, this.pos.x, this.pos.z, this.pos.y - 0.9); (this.der ??= new THREE.Vector3()).copy(this.pos); if (h === null || this.pos.distanceTo(this.start) < 0.9) return; A.fx.push(new Flamme(A, new THREE.Vector3(this.pos.x, h, this.pos.z), this.damage * this.don.flaque, this.w, this.don.reste * (g.underwater ? 0.45 : 1)));
   }
 }
 class Dragon extends Fleche { 
-  touche(e) { if (this._A.allume(e.pos, this.don.rayon, e)) return; if (this.twin || e.dead) return; this._A.fx.push(new Braise(this._A, this, this.pos, e)); return 'fin'; }
-  impact(from) { if (this.twin || this._A.allume(from, this.don.rayon)) return super.impact(from); this._A.fx.push(new Braise(this._A, this, from, null)); son(this.game, 'armes/trait_plante', from, { v: 0.7 }); this.remove(); }
+  touche(e) { if (this._A.allume(e.pos, this.don.rayon, e)) return; if (this.second || e.dead) return; this._A.fx.push(new Braise(this._A, this, this.pos, e)); return 'fin'; }
+  impact(from) { if (this.second || this._A.allume(from, this.don.rayon)) return super.impact(from); this._A.fx.push(new Braise(this._A, this, from, null)); son(this.game, 'armes/trait_plante', from, { v: 0.7 }); this.remove(); }
   vole() { this.seme(T.feu, 0.35, { v: 0.3, vie: 0.35, g: -1 }); }
 }
 class Liane extends Fleche { 
-  touche(e) { if (!this.twin) this._A.attache(e, this); }
+  touche(e) { if (!this.second) this._A.attache(e, this); }
   vole() { this.seme(T.vigne, 0.45, { v: 0.3, vie: 0.5, g: 2 }); }
 }
 class Echo extends Fleche { 
@@ -3373,7 +3378,7 @@ class Chene extends Fleche {
   part(e) { return lourd(this.game, e) ? this.don.lourd : 1; }
   touche(e, n, dir) {
     const g = this.game; g.shake = Math.max(g.shake, 0.22); this._A.gerbe(this.pos, T.bois, 12, { v: 3, g: 8, k: 2 }); son(g, 'armes/air_lourd', this.pos, { v: 0.8, r: 0.8 });
-    if (this.twin || e.dead || lourd(g, e)) return; this._A.fx.push(new Pieu(this._A, this, e, dir)); return 'fin';
+    if (this.second || e.dead || lourd(g, e)) return; this._A.fx.push(new Pieu(this._A, this, e, dir)); return 'fin';
   }
   impact(from) { const g = this.game; g.shake = Math.max(g.shake, 0.16); this._A.gerbe(from, T.bois, 10, { v: 2.6, g: 8, k: 2 }); son(g, 'colosse/cloue', from, { v: 0.6 }); super.impact(from); }
   vole() { this.seme(T.bois, 0.5, { v: 0.5, vie: 0.5, g: 5, k: 1.6 }); }
@@ -3431,10 +3436,10 @@ class Messager extends Fleche {
 }
 const dtMin = 0.05;
 class Lyre extends Fleche { 
-  nait() { if (this.twin || this.charge < 0.98) return; const g = this.game, p = g.player, D = this.don; this._A.fx.push(new Onde(this._A, p.pos, D.accord, T.or, 0.42)); son(g, 'magie/onde', null, { v: 0.35, r: 1.4 });
+  nait() { if (this.second || this.charge < 0.98 || this.rose?.accord) return; if (this.rose) this.rose.accord = true; const g = this.game, p = g.player, D = this.don; this._A.fx.push(new Onde(this._A, p.pos, D.accord, T.or, 0.42)); son(g, 'magie/onde', null, { v: 0.35, r: 1.4 });
     for (const e of g.styles.near(p.pos, D.accord)) frappe(g, e, this.damage * D.moi, this.w, 'Accord', { kd: loin(e, p.pos), force: lourd(g, e) ? 0 : 9 }); }
   note(at, sauf) {
-    const g = this.game, A = this._A, D = this.don, k = this.twin ? 0.7 : 1, h = sol(g, at.x, at.z, at.y) ?? at.y - 0.5; if (this.jouee) return; this.jouee = true; A.fx.push(new Onde(A, V.set(at.x, h, at.z), D.rayon * k, T.or, 0.5)); A.notes = (A.notes + 1) % 5;
+    const g = this.game, A = this._A, D = this.don, k = this.second ? 0.7 : 1, h = sol(g, at.x, at.z, at.y) ?? at.y - 0.5; if (this.jouee) return; this.jouee = true; A.fx.push(new Onde(A, V.set(at.x, h, at.z), D.rayon * k, T.or, 0.5)); A.notes = (A.notes + 1) % 5;
     son(g, 'mineral/sonne_' + (1 + (A.notes % 4)), at, { v: 0.85, r: [1, 1.125, 1.25, 1.5, 1.667][A.notes], loin: 24 }); for (let i = 0; i < 5; i++) A.fx.push(new Note(A, at, i));
     for (const e of g.styles.near(V.set(at.x, h, at.z).clone(), D.rayon * k, sauf)) frappe(g, e, this.damage * D.part, this.w, 'Note', { kd: loin(e, at), force: 4 });
   }
@@ -3443,15 +3448,15 @@ class Lyre extends Fleche {
   vole() { this.seme(T.or, 0.5, { v: 0.2, vie: 0.5, g: -0.5 }); }
 }
 class Paratonnerre extends Fleche { 
-  plante(at) { if (this.twin) return; const g = this.game, h = sol(g, at.x, at.z, at.y); if (h === null) return; (this._A.cloture ??= new Cloture(this._A)).ajoute(new THREE.Vector3(at.x, h, at.z), this.damage, this.w, this.don); }
-  touche(e) { this.plante(V.set(e.pos.x - this.vel.x * 0.012, e.pos.y + 0.3, e.pos.z - this.vel.z * 0.012).clone()); return this.twin || this.pierce ? undefined : 'fin'; }
+  plante(at) { if (this.second) return; const g = this.game, h = sol(g, at.x, at.z, at.y); if (h === null) return; (this._A.cloture ??= new Cloture(this._A)).ajoute(new THREE.Vector3(at.x, h, at.z), this.damage, this.w, this.don); }
+  touche(e) { this.plante(V.set(e.pos.x - this.vel.x * 0.012, e.pos.y + 0.3, e.pos.z - this.vel.z * 0.012).clone()); return this.second || this.pierce ? undefined : 'fin'; }
   impact(from) { this.plante(from.clone()); son(this.game, 'armes/trait_plante', from, { v: 0.8, r: 1.3 }); this.game.makeNoise(from, 3); this.remove(); }
   vole() { this.seme(T.foudre, 0.4, { v: 0.8, vie: 0.25 }); }
 }
 class Lune extends Fleche { 
   nait() {
     const g = this.game, D = this.don; this.pierce = true; this.homing = D; this.cote = this.i ? -1 : 1; this.damage *= D.part; this.plein = this.damage / D.part; this.t = 0; this.life = 3; if (this.i) { this.twin = true; return; }
-    const at = vise(g, 14, 3); at.y += 0.8; this.but = at; const o = this.soeur = new Lune(g, this.pos, this.vel.clone().normalize(), this.w, this.plein, this.vel.length(), { i: 1, charge: this.charge }); g.scene.remove(o.mesh); o.look = { sprite: ARCS[this.w.id].trait2 }; if (this.ammoId === 'fleche') o.mesh = makeAmmoMesh('fleche', o.look); g.scene.add(o.mesh);
+    const at = this.rose ? devant(g, this.pos, this.vel, 6.5) : vise(g, 14, 3); at.y += 0.8; this.but = at; const o = this.soeur = new Lune(g, this.pos, this.vel.clone().normalize(), this.w, this.plein, this.vel.length(), { i: 1, charge: this.charge, rose: this.rose }); g.scene.remove(o.mesh); o.look = { sprite: ARCS[this.w.id].trait2 }; if (this.ammoId === 'fleche') o.mesh = makeAmmoMesh('fleche', o.look); g.scene.add(o.mesh);
     o.soeur = this; o.but = at; o.dep = this.dep = this.pos.clone(); o.duree = this.duree = Math.max(0.28, plat(this.pos, at) / this.vel.length() * 1.12); g.projectiles.push(o);
   }
   lockOn(a) { if (this.i) return; this.suivie = this.soeur.suivie = a.target; this._vise = this.soeur._vise = a; }
@@ -3474,7 +3479,7 @@ class Murmure extends Fleche {
 }
 class Sang extends Fleche { 
   touche(e) {
-    const g = this.game, p = g.player; this._A.gerbe(this.pos, T.sang, 12, { v: 2.8, g: 8, k: 2 }); if (!this.paye || this.rendu || e.dummy) return; this.rendu = true; const n = p.heal(p.stats.maxHp * this.don.rend); if (n >= 1) g.effects.floater(`+${Math.round(n)}`, p.pos, '#ff6a62');
+    const g = this.game, p = g.player, R = this.rose; this._A.gerbe(this.pos, T.sang, 12, { v: 2.8, g: 8, k: 2 }); if (!(this.paye || R) || this.rendu || R?.rendu || e.dummy) return; this.rendu = true; if (R) R.rendu = true; const n = p.heal(p.stats.maxHp * (this.don.rend - (R ? this.don.cout : 0)));   if (n >= 1) g.effects.floater(`+${Math.round(n)}`, p.pos, '#ff6a62');
     for (let i = 0; i < 4; i++) this._A.fx.push(new Goutte(this._A, this.pos));
   }
   vole() { this.seme(T.sang, 0.24, { v: 0.35, vie: 0.5, g: 5 }); }
@@ -3520,10 +3525,10 @@ class Septieme extends Fleche {
     if (this.n === 2) { S.spike(e.pos, 'terre', 1.1); son(g, 'magie/terre_fend', e.pos, { v: 0.5 }); for (const o of S.near(e.pos, 1.7)) { frappe(g, o, D * 0.3, w, 'Pointes de pierre'); S.stun(o, 0.5); } }
     if (this.n === 3) { let de = e; const L = S.closest(e.pos, 5.5, e).slice(0, 2); for (const o of L) { g.gear.bolt(V.copy(de.pos).setY(de.pos.y + 0.7).clone(), U.copy(o.pos).setY(o.pos.y + 0.7).clone()); frappe(g, o, D * 0.45, w, 'Foudre'); de = o; } son(g, 'magie/eclair', e.pos, { v: 0.5 }); }
     if (this.n === 4) S.curse(e, { time: 4, mult: 1.25 });
-    if (this.n === 5) { S.dazzle(e, 2); if (!this.twin) S.bless(0.015); }
+    if (this.n === 5) { S.dazzle(e, 2); if (!this.second) S.bless(0.015); }
   }
   reunit(at) {
-    if (this.fini) return; this.fini = true; const g = this.game, A = this._A, k = this.twin ? 0.5 : 1, S = g.styles; TOUS.forEach((c, i) => A.fx.push(new Onde(A, at, this.don.rayon * k * (1 - i * 0.12), [c, c, c, c], 0.36 + i * 0.07))); for (const [, p] of SEPT.slice(0, 6)) A.gerbe(at, p, 7, { y: 0.6, v: 5, g: 5, k: 2 });
+    if (this.fini) return; this.fini = true; const g = this.game, A = this._A, k = this.second ? 0.5 : 1, S = g.styles; TOUS.forEach((c, i) => A.fx.push(new Onde(A, at, this.don.rayon * k * (1 - i * 0.12), [c, c, c, c], 0.36 + i * 0.07))); for (const [, p] of SEPT.slice(0, 6)) A.gerbe(at, p, 7, { y: 0.6, v: 5, g: 5, k: 2 });
     g.shake = Math.max(g.shake, 0.3); son(g, 'magie/feu_explose', at, { v: 0.8, r: 1.1 }); son(g, 'magie/sacre', at, { v: 0.6 });
     for (const e of S.near(at, this.don.rayon * k)) { frappe(g, e, this.damage * this.don.final, this.w, 'Les Sept', { kd: loin(e, at), force: lourd(g, e) ? 0 : 7, big: true }); if (e.dead) continue; e.applyStatus({ type: 'burn', duration: 3, dps: this.damage * 0.2 }); soak(g, e, { duration: 5 }); S.curse(e, { time: 4, mult: 1.25 }); S.stun(e, 0.7); }
   }
@@ -3536,10 +3541,10 @@ const SEULE = new Set(['lunes', 'sansnom', 'orbites', 'lanterne']), PAYE = new S
 
 export function creeTir(g, o, dir, w, damage, speed, tir) {
   if (w.pile) return new (w.reduit ? TirReduc : w.dephase ? TirPhase : TirLaser)(g, o, dir, w, damage, speed, tir); 
-  const D = donDe(w), A = g.arcs; if (!D || g.vrai || !A || g.range?.on || (tir.jumeau && SEULE.has(D.type)) || (D.type === 'sansnom' && g.aim3?.target?.isAimTarget)) return new Projectile(g, o, dir, w, damage, speed);
-  if (D.type === 'sept') { if (!tir.jumeau) { A.septN = A.sept; A.sept = (A.sept + 1) % 7; } w = { ...w, element: SEPT[A.septN][0] }; }
-  if (PAYE.has(D.type)) { if (A.paye) w = { ...w, ammo: 'fleche' }; else if (w.ammo === 'fleche') return new Projectile(g, o, dir, { ...w, vraie: true, arrowGravity: 7, projectileSpeed: 30 }, damage, Math.max(speed, 24)); }
-  const f = new GENRES[D.type](g, o, dir, w, damage, speed, tir); f.paye = A.paye; return f;
+  const D = tir.don ?? donDe(w), A = g.arcs, R = tir.rose; if (!D || g.vrai || !A || g.range?.on || (tir.jumeau && !R && SEULE.has(D.type)) || (R && !tir.seul && (D.type === 'sansnom' || D.type === 'orbites')) || (D.type === 'sansnom' && g.aim3?.target?.isAimTarget)) return new Projectile(g, o, dir, w, damage, speed);
+  if (D.type === 'sept') { if (R) A.septN = (R.sept + tir.i) % 7; else if (!tir.jumeau) { A.septN = A.sept; A.sept = (A.sept + 1) % 7; } w = { ...w, element: SEPT[A.septN][0] }; }
+  if (PAYE.has(D.type)) { if (A.paye || R) w = { ...w, ammo: 'fleche' }; else if (w.ammo === 'fleche') return new Projectile(g, o, dir, { ...w, vraie: true, arrowGravity: 7, projectileSpeed: 30 }, damage, Math.max(speed, 24)); }
+  const f = new GENRES[D.type](g, o, dir, w, damage, speed, tir); f.paye = A.paye && !R; return f;
 }
 
 
@@ -50103,7 +50108,7 @@ export const PERKS = {
   renvoi: { slot: 'gants', name: 'Renvoi', icon: pico('renvoi'), desc: 'Tes coups de mêlée renvoient les projectiles à l\'envoyeur.' },
   doigtsVoleur: { slot: 'gants', name: 'Doigts de voleur', icon: pico('gant'), desc: 'Frapper un ennemi qui ne t\'a pas vu lui vole de l\'or.' },
   curee: { slot: 'gants', name: 'Curée', icon: pico('curee'), desc: 'Tuer un ennemi excite tes familiers : ils attaquent deux fois plus souvent pendant 4 s.', mult: 2.2, time: 4 },
-  roseVents: { slot: 'gants', name: 'Rose des vents', icon: pico('roseVents'), desc: 'Chaque roulade tire avec ton arme à distance dans 8 directions (50 % des dégâts), sans munition.', n: 8, part: 0.5 },
+  roseVents: { slot: 'gants', name: 'Rose des vents', icon: pico('roseVents'), desc: 'Chaque roulade tire avec ton arme à distance dans 8 directions (50 % des dégâts), avec tous ses effets et sans munition.', n: 8, part: 0.5 },
   revers: { slot: 'gants', name: 'Revers', icon: pico('revers'), desc: 'Le premier coup, tir ou sort après une roulade est critique : +80 %.', mult: 1.8, time: 2 },
   
   doubleSaut: { slot: 'jambieres', name: 'Double saut', icon: pico('doublesaut'), desc: 'Un second saut en l\'air.' },
@@ -86821,6 +86826,8 @@ export function dansLaChair(J, e) {
   const g = J.g, w = J.w; if (g.vrai) return false; if (w.tentacule) { const y = J.M === 'espace' ? NaN : g.level.groundAt(J.pointe.x, J.pointe.z), pose = Number.isFinite(y) && abs(y - e.pos.y) < 1.8 && !(y < e.pos.y - 1.4); sortie(J, J.pointe, pose ? y : e.pos.y, pose, e); return false; }
   if (w.orage && g.input.mouse.right && !e.dead) { tend(J); return true; } return false;
 }
+
+export function jaillit(g, p, w, at, degats, e) { const M = g.moves.medium(p), y = M === 'espace' ? NaN : g.level.groundAt(at.x, at.z), pose = Number.isFinite(y) && abs(y - e.pos.y) < 1.8 && !(y < e.pos.y - 1.4); sortie({ g, p, w, M, degats }, at, pose ? y : e.pos.y, pose, e); }
 function sortie(J, at, y, pose, e) { 
   const g = J.g, p = J.p, c = new THREE.Vector3(at.x, y, at.z), x = p.pos.x - at.x, z = p.pos.z - at.z, d = hypot(x, z) || 1; for (let i = 0; i < 5 && wall(g, J.M, c.x, c.z, max(y, p.pos.y) + (pose ? 0 : 0.4), J.M === 'sol' ? 1 : 0.5) === 2; i++) { c.x += x / d * 0.35; c.z += z / d * 0.35; }
   if (pose) { const s = g.level.groundAt(c.x, c.z); if (Number.isFinite(s) && abs(s - p.pos.y) < 6) c.y = s; } const L = g.waves.filter((o) => o instanceof Tentacule && !o.dead && o.t < 1.9); if (L.length > 1) L[0].t = 1.9; g.waves.push(new Tentacule(g, p, J.w, c, J.degats, pose, e && g.moves.heavy(e) ? e : null));
@@ -97367,7 +97374,7 @@ export default {
   "Curée": "Feeding frenzy",
   "Tuer un ennemi excite tes familiers : ils attaquent deux fois plus souvent pendant 4 s.": "Killing an enemy excites your familiars: they attack twice as often for 4 s.",
   "Rose des vents": "Compass rose",
-  "Chaque roulade tire avec ton arme à distance dans 8 directions (50 % des dégâts), sans munition.": "Each roll fires your ranged weapon in 8 directions (50% damage), using no ammo.",
+  "Chaque roulade tire avec ton arme à distance dans 8 directions (50 % des dégâts), avec tous ses effets et sans munition.": "Each roll fires your ranged weapon in 8 directions (50% damage), with all its effects and using no ammo.",
   "Revers": "Backhand",
   "Le premier coup, tir ou sort après une roulade est critique : +80 %.": "The first hit, shot or spell after a roll is a critical: +80%.",
   "Double saut": "Double jump",
@@ -103766,6 +103773,9 @@ export default {
   "Le temps avant de relancer un sort.": "Time before a spell can be cast again.",
   "En main, tu prends 35 % de dégâts en moins.": "In hand, you take 35% less damage.",
   "De près": "Up close",
+  "{0} versions": "{0} versions",
+  "Choisis sa version légendaire": "Choose its legendary version",
+  "Chacune a son pouvoir.": "Each one has its own power.",
   "{0}Une seule : elle devient légendaire et frappe 25 % plus fort.": "{0}Just one: it becomes legendary and hits 25% harder.",
   "passe de l'une à l'autre": "switches from one to the other",
   "Touches 1 à 5": "Keys 1 to 5",
@@ -107871,6 +107881,7 @@ class Leg4 {
   
   part(pr, K) {
     const g = this.g, p = g.player; if (K.genre === 'ronces' && pr.ammoId === pr.w.ammoTypes?.[0]) { g.scene.remove(pr.mesh); pr.mesh = makeAmmoMesh(pr.ammoId, EPINE); g.scene.add(pr.mesh); pr.orient(); }
+    if (pr.rose && (K.genre === 'ronces' || K.genre === 'braise') && g.moves.medium() !== 'espace') { const y = g.level.groundAt(pr.pos.x, pr.pos.z), v = Math.hypot(pr.vel.x, pr.vel.z), t = (K.genre === 'ronces' ? 4.5 : 5.5) / max(1, v); if (Number.isFinite(y) && abs(y - p.pos.y) < 4) pr.vel.y = (y - pr.pos.y) / t + 0.5 * (pr.w.arrowGravity ?? 0) * t; return; } 
     if (pr.lock || pr.twin || (K.genre !== 'ronces' && K.genre !== 'braise') || g.moves.medium() === 'espace') return;
     let x = g.aim.x - pr.start.x, z = g.aim.z - pr.start.z, d = hypot(x, z); if (d < 1.2) return; x /= d; z /= d; d = min(d, (pr.w.maxRange ?? 20) - 1); const c = K.genre === 'ronces' ? ((p.burstLeft ?? 1) - 1) * K.ecart : 0, X = pr.start.x + x * d - z * c, Z = pr.start.z + z * d + x * c, y = g.level.groundAt(X, Z);
     if (!Number.isFinite(y) || abs(y - p.pos.y) > 4) return; const v = pr.vel.length(), t = d / v; pr.vel.set(X - pr.pos.x, y - pr.pos.y, Z - pr.pos.z).multiplyScalar(1 / max(0.05, t)); pr.vel.y += 0.5 * (pr.w.arrowGravity ?? 0) * t;
@@ -107926,7 +107937,7 @@ class Leg4 {
 
   
   chaine(pr, e) {
-    if (pr._l4saute) return; pr._l4saute = true; const g = this.g, K = pr.w.leg4, S = { w: pr.w, B: pr.B, K, dmg: pr.damage, reste: pr.twin ? 1 : K.sauts, t: 0, va: K.pas, fin: -1, noeuds: [], _vus: new Set() }; this.sauts.push(S);
+    if (pr._l4saute) return; pr._l4saute = true; const g = this.g, K = pr.w.leg4, S = { w: pr.w, B: pr.B, K, dmg: pr.damage, reste: pr.twin && !pr.rose ? 1 : K.sauts, t: 0, va: K.pas, fin: -1, noeuds: [], _vus: new Set() }; this.sauts.push(S);
     this.noeud(S, e); if (!e.dead) this.blesse(S, e, S.dmg * K.premiere, 'Décharge', 0, 1); S.dmg *= K.part; g.bruits?.joue('magie/foudre_touche', e.pos, { v: 0.7, r: 1.15 });
   }
   noeud(S, e) { const n = { e, pos: corps(e, new V3()) }; S.noeuds.push(n); S._vus.add(e); pixelSparks(this.g, n.pos, ARC, 7, 3.6); this.gerbe(n.pos, 6, 3.4, ECLAIR, 0.32, 2, 4); }
@@ -150664,7 +150675,7 @@ export class Projectile {
           g.maitrise.touche(this, e); g.gear.afterHit(P, this.w, B, e, kd, was); g.styles.hit(P, this.w, B, e, kd, dealt); g.gear.afterStrike(P, this.w, B, one, dealt, {}); this.aTouche = true; g.styles.struck(P, this.w, B, one, dealt); g.styles.nailed(this, e);
           const fx = AMMO[this.ammoId]?.effect;
           if (fx && !e.dead && !g.quiver.react(e, fx, this)) g.applyAmmoEffect(e, fx); 
-          g.quiver.hit(this, e); if (this.w.leg4) leg4.touche(this, e); 
+          g.quiver.hit(this, e); if (this.w.leg4) leg4.touche(this, e); this.rose?.touche?.(this, e); 
           if (this.w.fireBolts && !e.dead) e.applyStatus(this.w.fireBolts); 
           if (this.w.ghostKill && e.dead) g.player.vanish(this.w.ghostKill.duration); 
           if (this.blast()) { this.remove(); return; } 
@@ -152057,7 +152068,7 @@ export class QuiverFx {
     }
   }
   explode(pr) {
-    const b = pr.boom; pr.boom = null;
+    const b = pr.boom; pr.boom = null; if (pr.rose) for (const o of pr.rose.prs) o.boom = null; 
     this.burst(pr.pos.clone(), b.r, b.dmg, pr.w, 'Explosion', { color: 0xff8a2a, pal: 'feu', push: 10 });
     this.g.shake = Math.max(this.g.shake, 0.22); this.g.makeNoise(pr.pos, 8);
   }
@@ -152111,11 +152122,11 @@ export class QuiverFx {
 
   
   back(pr) {
-    if (pr.boom) this.explode(pr);
+    if (pr.boom && !(pr.rose && pr.rose.prs.some((o) => o !== pr && !o.dead))) this.explode(pr);
     if ((!pr.rope && !pr.thread) || pr.returned) return;
     pr.returned = true; if (AMMO[pr.ammoId]?.noRecover) return; 
     const mesh = makeAmmoMesh(pr.ammoId, pr.look); this.g.scene.add(mesh);
-    const f = { mesh, pos: pr.pos.clone(), id: pr.ammoId, thread: pr.thread, dmg: pr.thread * pr.w.damage, w: pr.w, hit: new Set(), t: 0 }; f.pos.y = Math.max(f.pos.y, this.g.player.pos.y + 0.3);
+    const f = { mesh, pos: pr.pos.clone(), id: pr.ammoId, thread: pr.thread, dmg: pr.thread * pr.w.damage, w: pr.w, hit: new Set(), t: 0, sans: !!pr.twin }; f.pos.y = Math.max(f.pos.y, this.g.player.pos.y + 0.3);
     this.flights.push(f); this.lines.push(f);
   }
 
@@ -152163,7 +152174,7 @@ export class QuiverFx {
       V.copy(p.pos).setY(p.pos.y + 0.7).sub(f.pos); const d = V.length(), step = 24 * dt; f.t += dt;
       if (d <= step + 0.3 || f.t > 4 || !p.alive) {
         f.dead = true; g.scene.remove(f.mesh);
-        if (p.alive && !g.range.on && !(g.range.cool > 0)) p.addAmmo(f.id, 1);
+        if (!f.sans && p.alive && !g.range.on && !(g.range.cool > 0)) p.addAmmo(f.id, 1);
         continue;
       }
       if (f.dmg) for (const e of g.enemies) if (!e.dead && !f.hit.has(e) && Math.abs(e.pos.y - p.pos.y) < 2 && Math.hypot(e.pos.x - f.pos.x, e.pos.z - f.pos.z) < (e.large?.(f.pos) ?? e.radius) + 0.35) {
@@ -156333,10 +156344,12 @@ import { ARTIFACTS } from './data/artifacts.js';
 import { BONUSES } from './data/bonuses.js';
 import { activeBonuses } from './items.js';
 import { creeTir } from './arcs.js';
+import { donDe } from './data/armes/arcs.js';
+import { jaillit } from './harponLeg.js';
 import { pico } from './data/icones.js';
 import * as son from './bruitsJeu.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), TAU = Math.PI * 2, hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), PX = 1 / 16;
+const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), REVIENT = { type: 'messager', loin: 7, retour: 0.8, tourne: 9 }  , TAU = Math.PI * 2, hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), PX = 1 / 16;
 
 const SEULS = new Set(['fusion_violette', 'orbe_azur', 'orbe_ecarlate', 'corne_dragon', 'graine_druide', 'bec_kraken', 'doigt_souverain', 'griffe_ames', 'main_fossoyeur', 'calice_ames', 'choeur_damnes', 'reliquaire', 'crane_ricanant', 'triskele', 'idole_devoreur',
   'conque_large', 'perle_leviathan', 'cle_caveau', 'cote_colosse', 'geode_mere', 'ombre_decousue', 'gyroscope', 'planetaire', 'crapaudine', 'oeuf_tiede', 'bulle_vivante', 'fer_orage', 'collier_noir', 'cocon_aube']);
@@ -156378,11 +156391,26 @@ export class Roulades {
   }
 
   
+  
   rose() {
-    const g = this.g, p = this.p, C = PK.roseVents, w0 = p.equipment.ranged; if (!w0) return; const w = w0.ammo && !w0.javelot ? w0 : { ...w0, thrown: true, arrowGravity: 0, maxRange: 12, javelot: null, harpon: null, boomerang: null, essaim: null };
-    const BN = activeBonuses(w), fois = [...BN].reduce((m, id) => m * (BONUSES[id]?.dmgMult ?? 1), 1), n = w.damage * (w.pellets ? w.pellets * 0.5 : w.essaim || w0.essaim ? 4 : 1) * C.part * fois * p.stats.damageMult * g.skills.damageMult(w) * this.k(), a0 = Math.atan2(p.rollDir.x, p.rollDir.z), v = Math.min(42, w.projectileSpeed ?? 28), o = V(p.pos.x, p.pos.y + 0.9, p.pos.z);
-    for (let i = 0; i < C.n; i++) { const a = a0 + i / C.n * TAU, d = V(Math.sin(a), 0, Math.cos(a)), pr = creeTir(g, o.clone().addScaledVector(d, 0.45), d, w, n, v, { i: 0, charge: 1, jumeau: true }); pr.twin = true; pr.life = Math.min(pr.life ?? 4, 1.6); g.projectiles.push(pr); }
+    const g = this.g, p = this.p, C = PK.roseVents, w0 = p.equipment.ranged; if (!w0) return; const nue = !w0.ammo || w0.javelot, w1 = nue ? { ...w0, thrown: true, arrowGravity: 0, maxRange: 12, javelot: null, harpon: null, boomerang: null, essaim: null } : w0;
+    const bag = g.quiver.fire(p, { ...w1, mag: 1 }), w = bag.w.ammo === w1.ammo ? w1 : bag.w, BN = activeBonuses(w), S = g.styles, D = nue ? null : donDe(w), T = D?.type;
+    const fois = [...BN].reduce((m, id) => m * (BONUSES[id]?.dmgMult ?? 1), 1) * (bag.mult ?? 1) * (BN.has('tirTendu') ? BONUSES.tirTendu.mult : 1) * (BN.has('carreauLourd') ? BONUSES.carreauLourd.mult : 1), base = C.part * p.stats.damageMult * this.k();
+    const n = w.damage * (w.pellets ? w.pellets * 0.5 : w0.essaim ? 4 : 1) * fois * base * g.skills.damageMult(w), a0 = Math.atan2(p.rollDir.x, p.rollDir.z), v = Math.min(42, w.projectileSpeed ?? 28), o = V(p.pos.x, p.pos.y + 0.9, p.pos.z);
+    const R = { prs: [], sept: g.arcs?.sept ?? 0, touche: nue ? (pr, e) => this.lancee(w0, pr, e, n) : null }, boom = S.every(BN, 'carreauExplosif') ? { r: BONUSES.carreauExplosif.r, dmg: w.damage * BONUSES.carreauExplosif.pct * base } : null;
+    const un = (a, k, tir, plein = true) => { const d = V(Math.sin(a), 0, Math.cos(a)), pr = creeTir(g, o.clone().addScaledVector(d, 0.45), d, w, n * k, v, { i: 0, charge: 1, jumeau: true, ...tir }); pr.twin = true; if (!tir.seul) pr.life = Math.min(pr.life ?? 4, 1.6); if (plein) { pr.rose = R; R.prs.push(pr); g.quiver.arm(pr, { ...bag, thread: (bag.thread ?? 0) * C.part }, false); if (boom) pr.boom = boom; } g.projectiles.push(pr); };
+    const N = T === 'lunes' ? C.n / 2 : C.n; for (let i = 0; i < N; i++) un(a0 + i / N * TAU, 1, { rose: R, i: T === 'corail' ? 2 : T === 'sept' ? i : 0, ...(w0.boomerang ? { don: REVIENT } : {}) }); 
+    if (T === 'sept') g.arcs.sept = (R.sept + N) % 7;
+    if (T === 'sansnom') un(a0, 1, { rose: R, seul: true }); 
+    if (T === 'orbites' && g.arcs.orbites.length < D.max) un(a0, w.minDamageMult ?? 1, { rose: R, seul: true, charge: 0 }); 
+    if (BN.has('traitJumeau')) for (let i = 0; i < C.n; i++) un(a0 + (i + 0.5) / C.n * TAU, BONUSES.traitJumeau.mult, {}, false);
     son.tire(g, w, 0.8); g.effects.shockwave(p.pos, 1.3, 0xffe2a8); for (let i = 0; i < 8; i++) g.effects.sparks(V(p.pos.x + Math.sin(a0 + i / 8 * TAU) * 0.7, p.pos.y + 0.8, p.pos.z + Math.cos(a0 + i / 8 * TAU) * 0.7), 0xffd36b, 1);
+  }
+  
+  lancee(w0, pr, e, n) {
+    const g = this.g, S = g.styles; if (w0.harpon && !e.dead && !e.dummy && !e.def.boss && !e.def.hunter && !g.moves.heavy(e) && !g.quiver.pulls.some((q) => q.e === e)) { e.kb.set(0, 0, 0); g.quiver.pulls.push({ e, left: 4 }); }
+    if (w0.tentacule && !pr.rose.sorti) { pr.rose.sorti = true; jaillit(g, this.p, w0, pr.pos.clone(), n, e); }
+    if (!w0.orage && !w0.javelot) return; let de = e; for (const q of S.closest(e.pos, 5.5, e).slice(0, 2)) { g.gear.bolt(V(de.pos.x, de.pos.y + 0.7, de.pos.z), V(q.pos.x, q.pos.y + 0.7, q.pos.z)); S.hurt(q, n * 0.45, w0, 'Foudre', { el: 'electrique' }); de = q; } g.bruits?.joue('magie/eclair', e.pos, { v: 0.4, max: 2 });
   }
 
   
@@ -159044,6 +159072,7 @@ export class Arene {
 
 
 
+
 import { DEPART, justeDe } from '../data/sansfin.js';
 import { WEAPONS, weaponDefFor } from '../data/weapons.js';
 import { ARMOR_SLOT_IDS } from '../data/armors.js';
@@ -159073,8 +159102,10 @@ export function tirage(graine) {
   const suivant = (Q) => Q.find((id) => !(arc(id) && L.some(arc)) && !(el(id) && L.some((o) => el(o) === el(id))) && !(Q === M && (WEAPONS[id].hands ?? 1) === (WEAPONS[L[0]].hands ?? 1))) ?? Q[0]; for (const Q of bat([M, T, G], r).slice(0, 2)) L.push(suivant(Q)); return bat(L, r);
 }
 
-export function forge(id, graine, seule = false) {
-  const V = (WEAPONS[id].variants ?? []).filter((v) => v.id !== 'ames'), v = seule && V.length ? V[Math.floor(suite(`${graine}|version|${id}`)() * V.length)].id : null, q = seule ? DEPART.seule.rarete : DEPART.rarete, it = createItem(weaponDefFor(id, q, v), { level: DEPART.niveau, rarity: q });
+export const versions = (id) => (WEAPONS[id].variants ?? []).filter((v) => (RARITY[v.minRarity]?.rank ?? 0) <= RARITY[DEPART.seule.rarete].rank).map((v) => v.id);
+
+export function forge(id, seule = false, version = null) {
+  const q = seule ? DEPART.seule.rarete : DEPART.rarete, it = createItem(weaponDefFor(id, q, seule ? version : null), { level: DEPART.niveau, rarity: q });
   for (const s of it.bonusSlots ?? []) { s.options = []; s.chosen = null; } return it; 
 }
 
@@ -159086,8 +159117,8 @@ const GENRE = { melee: ['croisees', 'Mêlée'], ranged: ['arc', 'Distance'], mag
 export class Armes {
   
   constructor(g, graine, fini) {
-    this.g = g; this.graine = graine; this.fini = fini; this.ids = tirage(graine); this.pris = []; this.L = this.ids.map((id) => ({ id, it: forge(id, graine), seule: forge(id, graine, true) }));
-    const e = this.e = document.createElement('div'); e.id = 'sfarmes'; e.className = 'sf-voile hidden'; document.body.appendChild(e); e.addEventListener('click', (v) => { const b = v.target.closest('button'); if (!b) return; if (b.dataset.k) this.touche(+b.dataset.k); else if (b.dataset.va) this.va(); });
+    this.g = g; this.graine = graine; this.fini = fini; this.ids = tirage(graine); this.pris = []; this.page = this.vers = null; this.L = this.ids.map((id) => { const V = versions(id); return { id, it: forge(id), seule: forge(id, true, V.length === 1 ? V[0] : null), formes: V.length > 1 ? V.map((v) => ({ id: v, it: forge(id, true, v) })) : [] }; });
+    const e = this.e = document.createElement('div'); e.id = 'sfarmes'; e.className = 'sf-voile hidden'; document.body.appendChild(e); e.addEventListener('click', (v) => { const b = v.target.closest('button'); if (!b) return; if (b.dataset.k) this.touche(+b.dataset.k); else if (b.dataset.va) this.va(); else if (b.dataset.retour) this.retour(); });
   }
   
   lignes(it) {
@@ -159100,19 +159131,37 @@ export class Armes {
     return `<div class="f-nb" ${bulle('Ce que coûte un sort, du moins cher au plus cher.', 'Mana')}>${pico('mana')}<b>${de((o) => o.mana)}</b></div><div class="f-nb" ${bulle('Le temps avant de relancer un sort.', 'Recharge des sorts')}>${pico('hate')}<b>${de((o) => o.cooldown)}</b><small>s</small></div>`;
   }
   detail(it) { return this.lignes(it).slice(0, 5).map((t) => `<p>${t.i} <b>${t.n}</b>${t.d && t.d !== t.n ? ` ${t.d}` : ''}</p>`).join('') || (it.baseName ?? it.name); }
-  carte(o, k) {
-    const la = this.pris.includes(o.id), une = la && this.pris.length === 1, it = une ? o.seule : o.it, p = this.g.player, G = GENRE[it.kind], ref = une ? Object.fromEntries(nombres(o.it, p).map((n) => [n.id, ['degats', 'dps'].includes(n.id) ? { ...n, t: Math.round(n.n * justeDe(o.it)) } : n])) : {}, f = (une ? DEPART.seule.degats : 1) * justeDe(it), nb = nombres(it, p).slice(0, it.kind === 'melee' ? 3 : 4).map((n) => (['degats', 'dps'].includes(n.id) ? { ...n, n: n.n * f, t: Math.round(n.n * f), u: '', etat: '' } : { ...n, u: n.id === 'dps' ? '' : n.u, etat: '' }));
-    return `<button type="button" class="sf-arme${la ? ' la' : ''}${une ? ' une' : ''}" data-k="${k}" aria-pressed="${la}" style="--rc:${RARITY[it.rarity].color}" ${bulle(this.detail(it), it.baseName ?? it.name)}><span class="sf-genre">${pico(G[0])}${G[1]}</span><span class="sf-dessin"><img src="${spriteURL(it.sprite)}" alt=""></span><span class="sf-nom">${it.baseName ?? it.name}</span><span class="sf-nbs">${nb.map((n) => nbHTML(n, ref[n.id])).join('')}${it.kind === 'melee' ? `<div class="f-nb" ${bulle('En main, tu prends 35 % de dégâts en moins.', 'De près')}>${pico('bouclier')}<b>${Math.round(DEPART.corps * 100)}</b><small>%</small></div>` : it.spells ? this.sorts(it) : ''}</span><span class="sf-traits">${this.lignes(it).slice(0, 3).map((t) => `<span>${t.i}${t.n}</span>`).join('')}</span><kbd>${k + 1}</kbd></button>`;
+  carte(o, k) { const la = this.pris.includes(o.id), une = la && this.pris.length === 1; return this.vue(une ? o.seule : o.it, k, { la, une, de: une ? o.it : null, formes: une ? o.formes.length : 0 }); }
+  
+  vue(it, k, { la = false, une = false, de = null, formes = 0, page = false } = {}) {
+    const base = page ? new Set(this.lignes(this.page.it).map((t) => t.n)) : null, T = this.lignes(it); if (base) T.sort((a, b) => base.has(a.n) - base.has(b.n)); 
+    const B = k !== null, p = this.g.player, G = GENRE[it.kind], ref = de ? Object.fromEntries(nombres(de, p).map((n) => [n.id, ['degats', 'dps'].includes(n.id) ? { ...n, t: Math.round(n.n * justeDe(de)) } : n])) : {}, f = (RARITY[it.rarity].rank >= RARITY[DEPART.seule.rarete].rank ? DEPART.seule.degats : 1) * justeDe(it), nb = nombres(it, p).slice(0, it.kind === 'melee' ? 3 : 4).map((n) => (['degats', 'dps'].includes(n.id) ? { ...n, n: n.n * f, t: Math.round(n.n * f), u: '', etat: '' } : { ...n, u: n.id === 'dps' ? '' : n.u, etat: '' }));
+    return `<${B ? 'button type="button"' : 'div'} class="sf-arme${la ? ' la' : ''}${une ? ' une' : ''}" ${B ? `data-k="${k}" aria-pressed="${la}"` : ''} style="--rc:${RARITY[it.rarity].color}" ${bulle(this.detail(it), it.baseName ?? it.name)}><span class="sf-genre">${pico(G[0])}${G[1]}</span><span class="sf-dessin"><img src="${spriteURL(it.sprite)}" alt=""></span><span class="sf-nom">${it.baseName ?? it.name}</span><span class="sf-nbs">${nb.map((n) => nbHTML(n, ref[n.id])).join('')}${it.kind === 'melee' ? `<div class="f-nb" ${bulle('En main, tu prends 35 % de dégâts en moins.', 'De près')}>${pico('bouclier')}<b>${Math.round(DEPART.corps * 100)}</b><small>%</small></div>` : it.spells ? this.sorts(it) : ''}</span><span class="sf-traits">${formes ? `<span class="sf-formes">${pico('etoile')}<span>${formes} versions</span></span>` : ''}${T.slice(0, page ? 4 : formes ? 2 : 3).map((t) => `<span${base && !base.has(t.n) ? ' class="sf-formes"' : ''}>${t.i}${t.n}</span>`).join('')}</span>${B ? `<kbd>${k + 1}</kbd></button>` : '</div>'}`;
   }
   open() { ironKit(); this.t0 = performance.now(); document.getElementById('message')?.classList.add('hidden'); this.g.bruits?.joue('interface/ouvre', null, { v: 0.8, echo: 0 }); this.dessine(); this.e.classList.remove('hidden'); }
+  
+  dessineFormes() {
+    const o = this.page, foc = document.activeElement?.dataset?.k, V = o.formes;
+    this.e.innerHTML = `<div class="sf-fen sf-choixarmes"><h2>Choisis sa version légendaire</h2><p class="sf-sous"><span class="sf-seule la">${pico('etoile')}<span>Chacune a son pouvoir.</span></span></p><div class="sf-versions">${this.vue(o.it, null)}<span class="sf-vers">${pico('droite')}</span>${V.map((v, k) => this.vue(v.it, k, { la: this.vers === v.id, une: this.vers === v.id, page: true })).join('')}</div>
+      <div class="sf-entre"><button type="button" class="sf-gros sf-retour" data-retour="1">Retour</button><button type="button" class="sf-gros${this.vers ? ' or' : ''}" data-va="1" ${this.vers ? '' : 'disabled'}>Entrer <kbd>Entrée</kbd></button></div></div>`;
+    if (foc !== undefined) this.e.querySelector(`[data-k="${foc}"]`)?.focus({ preventScroll: true });
+  }
+  retour() { this.page = this.vers = null; this.t0 = performance.now(); this.g.bruits?.joue('interface/survol', null, { v: 0.8, echo: 0 }); this.dessine(); }
   dessine() {
-    const n = this.pris.length, foc = document.activeElement?.dataset?.k, [a, b] = this.pris.map((id) => this.L.find((o) => o.id === id).it), sac = n === 2 && !ensemble(a, b);
+    if (this.page) return this.dessineFormes(); const n = this.pris.length, foc = document.activeElement?.dataset?.k, [a, b] = this.pris.map((id) => this.L.find((o) => o.id === id).it), sac = n === 2 && !ensemble(a, b);
     this.e.innerHTML = `<div class="sf-fen sf-choixarmes"><h2>Choisis tes armes</h2><p class="sf-sous">Une ou deux. ${`<span class="sf-seule${n === 1 ? ' la' : ''}">${pico('etoile')}Une seule : elle devient légendaire et frappe 25 % plus fort.</span>`}</p><div class="sf-cinq">${this.L.map((o, k) => this.carte(o, k)).join('')}</div>
       <div class="sf-entre"><span class="sf-note">${sac ? `${pico('relie')}<kbd>R</kbd> <span>passe de l'une à l'autre</span>` : n ? '' : '<span>Touches 1 à 5</span>'}</span><button type="button" class="sf-gros${n ? ' or' : ''}" data-va="1" ${n ? '' : 'disabled'}>Entrer <kbd>Entrée</kbd></button></div></div>`;
     if (foc !== undefined) this.e.querySelector(`[data-k="${foc}"]`)?.focus({ preventScroll: true });
   }
-  touche(k) { const o = this.L[k]; if (!o) return; const i = this.pris.indexOf(o.id); if (i >= 0) this.pris.splice(i, 1); else { if (this.pris.length > 1) this.pris.shift(); this.pris.push(o.id); } this.g.bruits?.joue(i >= 0 ? 'interface/survol' : 'heros/change', null, { v: 0.8, echo: 0 }); this.dessine(); }
-  va() { if (!this.pris.length || performance.now() - this.t0 < 400 || this.parti) return; this.parti = true; this.g.bruits?.joue('interface/confirme', null, { v: 0.9, echo: 0 }); this.e.remove(); this.fini(this.ids.filter((id) => this.pris.includes(id))); }
+  touche(k) {
+    if (this.page) { const v = this.page.formes[k]; if (!v) return; this.vers = v.id; this.g.bruits?.joue('heros/change', null, { v: 0.8, echo: 0 }); return this.dessine(); }
+    const o = this.L[k]; if (!o) return; const i = this.pris.indexOf(o.id); if (i >= 0) this.pris.splice(i, 1); else { if (this.pris.length > 1) this.pris.shift(); this.pris.push(o.id); } this.g.bruits?.joue(i >= 0 ? 'interface/survol' : 'heros/change', null, { v: 0.8, echo: 0 }); this.dessine();
+  }
+  va() {
+    if (!this.pris.length || performance.now() - this.t0 < 400 || this.parti) return; const o = this.pris.length === 1 ? this.L.find((q) => q.id === this.pris[0]) : null;
+    if (!this.page && o?.formes.length) { this.page = o; this.t0 = performance.now(); this.g.bruits?.joue('interface/ouvre', null, { v: 0.8, echo: 0 }); return this.dessine(); }
+    if (this.page && !this.vers) return; this.parti = true; this.g.bruits?.joue('interface/confirme', null, { v: 0.9, echo: 0 }); this.e.remove(); this.fini(this.ids.filter((id) => this.pris.includes(id)), this.vers);
+  }
   keys(I) { for (let k = 0; k < 5; k++) if (I.pressedOnce(`Digit${k + 1}`) || I.pressedOnce(`Numpad${k + 1}`)) return this.touche(k); if (I.pressedOnce('Enter') && !document.activeElement?.closest?.('#sfarmes [data-k]') || I.pressedOnce('NumpadEnter')) this.va(); }
 }
 
@@ -159710,7 +159759,7 @@ import { Butin } from './armures.js';
 import { Equip } from './equip.js';
 import { Reliques } from './reliques.js';
 import { countActiveBonuses } from '../fiche.js';
-import { Armes, COPIE, donnees, heros, forge, trie, ensemble, graineNeuve } from './depart.js';
+import { Armes, COPIE, donnees, heros, forge, versions, trie, ensemble, graineNeuve } from './depart.js';
 import { Ecran, Choix, Tableau } from './ecran.js';
 import { suite } from '../defi/hasard.js';
 import { snapshotPlayer } from '../run.js';
@@ -159750,9 +159799,9 @@ export class Partie {
   }
 
   
-  ouvreArmes() { if (this.fenArmes) return; this.fenArmes = new Armes(this.g, this.graine, (ids) => this.prendArmes(ids)); this.g.openPanel(this.fenArmes); }
-  prendArmes(ids) {
-    const g = this.g, p = g.player; this.ids = ids; this.dons.seule = ids.length === 1; const L = trie(ids.map((id) => forge(id, this.graine, ids.length === 1))); p.inventory.length = 0; for (const it of L) { const E = p.equipment; if (L.length > 1 && it === L[1] && !ensemble(L[0], it)) { p.inventory.push(it); continue; } let P = place(E, it); if (P.partent.length) P = place(E, it, 'gauche'); E[P.slot] = it; }
+  ouvreArmes() { if (this.fenArmes) return; this.fenArmes = new Armes(this.g, this.graine, (ids, version) => this.prendArmes(ids, version)); this.g.openPanel(this.fenArmes); }
+  prendArmes(ids, version = null) { 
+    const g = this.g, p = g.player; this.ids = ids; this.dons.seule = ids.length === 1; const L = trie(ids.map((id) => forge(id, ids.length === 1, version ?? versions(id)[0] ?? null))); p.inventory.length = 0; for (const it of L) { const E = p.equipment; if (L.length > 1 && it === L[1] && !ensemble(L[0], it)) { p.inventory.push(it); continue; } let P = place(E, it); if (P.partent.length) P = place(E, it, 'gauche'); E[P.slot] = it; }
     p.onEquipmentChanged(); this.plein(); p.hp = p.stats.maxHp; g.closeDialog(); g.input.pressed.clear(); g.bruits?.joue('heros/tire_lame', null, { v: 0.8 }); const q = p.pos.clone(); g.effects.shockwave(q, 2.2, 0xffd36b, true); this.ecran.montre(true); this.garde(); this.phase = 'don'; 
   }
   kits() { const p = this.g.player; return [...ARMES.map((k) => p.equipment[k]), ...p.inventory].filter((w) => w && w.kind !== 'armor'); }
@@ -192121,7 +192170,10 @@ body.sansfin :is(#purse, #counters, #rank, #suivi) { display: none !important; }
 .sf-dessin { display: grid; place-items: center; align-self: stretch; height: 158px; margin: 8px 0 10px; background: repeating-linear-gradient(45deg, #14111a 0 8px, color-mix(in srgb, var(--rc) 12%, #14111a) 8px 16px); box-shadow: inset 0 0 0 3px var(--rc), 0 0 0 3px var(--k); } .sf-dessin img { width: 84%; height: 132px; object-fit: contain; image-rendering: pixelated; }
 .sf-arme .sf-nom { display: grid; align-items: center; min-height: 50px; font-size: 25px; line-height: .98; color: var(--rc); } .sf-nbs { --sty: 22px; align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; } .sf-nbs .f-nb { display: flex; align-items: center; gap: 5px; min-height: 34px; padding: 2px 6px 0; background: #0b090f; box-shadow: inset 0 0 0 2px #2a2433; font: 24px/1 'KenHigh', monospace; } .sf-nbs .sty { margin: 0; flex: none; } .sf-nbs small { margin-left: -2px; font: 16px/1 'KenHigh', monospace; color: var(--dim); } .sf-nbs em { --sty: 14px; display: inline-flex; align-items: center; margin-left: auto; font: 18px/1 'KenHigh', monospace; } .sf-nbs .up { color: #a8e08a; } .sf-nbs .down { color: #ff9a7a; } .sf-nbs .egal { display: none; }
 .sf-traits { align-self: stretch; display: grid; gap: 5px; margin-top: 10px; text-align: left; } .sf-traits > span { --sty: 20px; display: flex; align-items: center; gap: 8px; line-height: 1.05; } .sf-traits .sty { flex: none; margin: 0; } .sf-traits .f-ico { flex: none; width: 24px; height: 24px; object-fit: contain; } .sf-arme kbd { position: absolute; right: 4px; top: 0; font-size: 20px; }
-.sf-entre { align-self: stretch; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 20px; }   .sf-note { display: flex; align-items: center; gap: 9px; font-size: 18px; color: var(--ink); text-shadow: var(--edge); } .sf-note .sty { --sty: 24px; margin: 0; } .sf-entre .sf-gros { width: 300px; } .sf-voile .sf-gros:disabled { filter: grayscale(1) brightness(.55); cursor: default; }
+.sf-entre { align-self: stretch; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 20px; }   .sf-note { display: flex; align-items: center; gap: 9px; font-size: 18px; color: var(--ink); text-shadow: var(--edge); } .sf-note .sty { --sty: 24px; margin: 0; } .sf-entre .sf-gros { width: 300px; } .sf-voile .sf-retour { grid-column: 1; justify-self: start; width: 190px; } .sf-retour + .sf-gros { grid-column: 2; }
+ 
+.sf-versions { --n: 264px; display: flex; align-items: center; justify-content: center; gap: 14px; align-self: stretch; } .sf-versions > .sf-arme { flex: 0 1 var(--n); min-width: 0; } .sf-versions > div.sf-arme { filter: brightness(.8); } .sf-vers .sty { --sty: 46px; margin: 0 6px; } .sf-formes { color: var(--gold); }
+ .sf-voile .sf-gros:disabled { filter: grayscale(1) brightness(.55); cursor: default; }
 
  
 .sf-fen { display: flex; flex-direction: column; align-items: center; animation: invin .14s steps(3); } .sf-fen h2 { margin: 0; font: 44px/1 'KenHigh', monospace; color: var(--gold); text-shadow: var(--edge); text-align: center; }
