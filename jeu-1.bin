@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-7d25';</script>
+  <script>window.VERSION_JEU = '2027-01-02-5486';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -14407,6 +14407,7 @@ export const VUES = [['dessus', 'Dessus'], ['derriere', 'Derrière'], ['libre', 
 import * as THREE from 'three';
 import { readSave, writeSave } from '../save.js';
 import { SpriteActor, makeBlob } from '../sprites.js';
+import { signe } from '../manetteSignes.js';
 import { Monde, LA, LB, LIGNE, FORCE, DECALE, PENTE, POCHES, RB, triangle, trace, hasard } from './physique.js';
 import { Partie, FAUTES } from './regles.js';
 import { cherche } from './adversaire.js';
@@ -14577,10 +14578,10 @@ export class Billard {
     this.billes.dessine(M, cam, haut, this.phase === 'pose' || this.phase === 'regarde' && this.duel.pose ? 0.07 : 0); if (this.phase !== 'pause') this.aide(dt); if (P) { this.E.plaques(); this.E.boutons(); this.E.coup(); const f = this.phase === 'tire' || this.phase === 'arme' || this.phase === 'regarde' && this.duel.tire ? this.recul : this.phase === 'part' ? this.force : 0; this.E.jauge(f, this.dernier); if (this.joueLa) this.indique(); } this.montreBulles(dt, cam);
   }
   indique() { 
-    const P = this.P, m = this.g.manette?.on, p = this.phase; if (p === 'pose') { this.E.dit(P.main === 'ligne' ? 'Pose la blanche derrière la ligne' : 'Pose la blanche où tu veux'); this.E.touches([m ? 'A:Poser' : 'Clic:Poser']); return; }
+    const P = this.P, m = this.g.manette?.on, p = this.phase; if (p === 'pose') { this.E.dit(P.main === 'ligne' ? 'Pose la blanche derrière la ligne' : 'Pose la blanche où tu veux'); this.E.touches([m ? `${signe('Pad0')}:Poser` : 'Clic:Poser']); return; }
     if (p === 'vise' || p === 'tire') { this.E.dit(p === 'tire' && !this.tenue && this.haut < 0.05 ? 'Tire en arrière, puis pousse' : P.coups < 2 && p === 'vise' && !m ? 'Clic tenu : tire en arrière, puis pousse' : P.surLaNoire() && p === 'vise' ? 'Reste la noire' : '');
-      this.E.touches(m ? ['Stick:Viser', 'A:Tirer', 'Croix:Effet', 'LT RT:Pencher', 'Y:Vue', ...(P.choix ? ['LB:Derrière la ligne'] : [])] : [...(P.seul ? ['!pose:B:Placer la blanche', ...(P.coups ? ['!refait:T:Refaire le coup'] : []), '!triangle:N:Nouveau triangle'] : [...(P.choix ? ['!pose:B:Derrière la ligne'] : []), 'Espace:Tirer', 'Flèches:Effet', 'Z S:Pencher']), 'V:Vue', 'Maj:Doucement', 'R:Plein centre']); return; }
-    if (p === 'regarde') this.E.dit(this.duel.muet ? `${this.nom(1)} ne répond plus` : ''); if (p === 'pense' || p === 'arme' || p === 'regarde') { this.E.touches(['V:Vue']); return; } if (p === 'roule') { if (this.t > 0.3) this.E.dit(''); this.E.touches(this.t > 1.2 ? ['Espace:Plus vite'] : []); }
+      this.E.touches(m ? [['PadL', 'Viser'], ['Pad0', 'Tirer'], ['PadC', 'Effet'], ['Pad6 Pad7', 'Pencher'], ['Pad3', 'Vue'], ...(P.choix ? [['Pad4', 'Derrière la ligne']] : [])].map(([c, t]) => `${signe(c)}:${t}`) : [...(P.seul ? ['!pose:B:Placer la blanche', ...(P.coups ? ['!refait:T:Refaire le coup'] : []), '!triangle:N:Nouveau triangle'] : [...(P.choix ? ['!pose:B:Derrière la ligne'] : []), 'Espace:Tirer', 'Flèches:Effet', 'Z S:Pencher']), 'V:Vue', 'Maj:Doucement', 'R:Plein centre']); return; }
+    if (p === 'regarde') this.E.dit(this.duel.muet ? `${this.nom(1)} ne répond plus` : ''); if (p === 'pense' || p === 'arme' || p === 'regarde') { this.E.touches([m ? `${signe('Pad3')}:Vue` : 'V:Vue']); return; } if (p === 'roule') { if (this.t > 0.3) this.E.dit(''); this.E.touches(this.t > 1.2 ? ['Espace:Plus vite'] : []); }
   }
   vit(dt) {
     const P = this.P, M = P.M; this.t += dt; this.tenues(dt); if (this.phase !== 'roule') M.chutes(dt);
@@ -82988,7 +82989,7 @@ export class Gear {
       e.hemo = (e.hemo ?? 0) + 1; g.effects.sparks(up(e.pos, 0.9), 0xff3a3a, e.hemo * 2);
       if (e.hemo >= B.hemorragie.stacks) {
         e.hemo = 0; g.effects.floater('Hémorragie !', up(e.pos, 0.9), '#ff3a3a', true); g.effects.shockwave(e.pos, 1.6, 0xb0201a); g.bruits?.joue('magie/saigne', e.pos, { v: 1.4, r: 0.75 });
-        g.hitCtx = { ...g.hitCtx, method: 'Hémorragie' }; g.damageEnemy(e, e.def.hp * (e.cuir ?? 1) * (e.def.boss ? B.hemorragie.bossPct : B.hemorragie.pct), kd, 0, true, false, true);
+        g.hitCtx = { ...g.hitCtx, method: 'Hémorragie' }; g.damageEnemy(e, e.def.hp * (e.cuir ?? 1) * (e.estChef ? B.hemorragie.bossPct : B.hemorragie.pct), kd, 0, true, false, true);
       }
     }
     if (BN.has('marque') && !e.dead && (!this.mark || this.mark.e.dead)) this.setMark(e);
@@ -93950,6 +93951,12 @@ export default {
   "Tire en arrière, puis pousse": "Pull back, then push",
   "Clic tenu : tire en arrière, puis pousse": "Hold click: pull back, then push",
   "Reste la noire": "Only the black left",
+  "Viser": "Aim",
+  "Tirer": "Shoot",
+  "Effet": "Spin",
+  "Pencher": "Lean",
+  "Vue": "View",
+  "Derrière la ligne": "Behind the line",
   "{0} ne répond plus": "{0} isn't responding",
   
   "La blanche est tombée": "The cue ball went in",
@@ -95409,9 +95416,7 @@ export default {
   "Dans les menus et les fenêtres.": "In menus and windows.",
   "Frapper": "Strike",
   "Garde le bouton enfoncé pour enchaîner les coups.": "Hold the button down to chain your blows.",
-  "Tirer": "Shoot",
   "Garde le bouton enfoncé pour viser, relâche pour tirer. Sans arme à distance : parer, ou lancer les sorts d'un sceptre tenu à gauche.": "Hold the button down to aim, release to shoot. With no ranged weapon: parry, or cast the spells of a scepter in your left hand.",
-  "Viser": "Aim",
   "Un ennemi sous le curseur s'entoure de rouge : ton tir va sur lui.": "An enemy under the cursor gets a red outline: your shot goes straight for it.",
   "Escape Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Digit0 Minus Equal": "=",
   "Insert Home PageUp": "=",
@@ -101424,7 +101429,6 @@ export default {
   "Au coffre": "To the chest",
   "Choisir ses trois sorts.": "Choose its three spells.",
   "Composer": "Compose",
-  "Effet": "Spin",
   "Pour : {0}.": "For: {0}.",
   "se ramasse": "reusable",
   "Un tir, une munition de moins.": "One shot, one less in the quiver.",
@@ -104083,6 +104087,8 @@ export default {
   "Afficher les images / s": "Show FPS",
   "Bulles d'aide («": "Help prompts (“",
   "Examiner »)": "Examine”)",
+  "Boutons affichés": "Buttons shown",
+  "Un logiciel peut faire passer une manette PlayStation pour une Xbox : choisis PlayStation ici": "Some software makes a PlayStation gamepad look like an Xbox one: choose PlayStation here",
   "Aide à la visée": "Aim assist",
   "Le coup penche vers l'ennemi proche de là où tu vises": "Your hits lean toward the enemy close to where you aim",
   "Vibrations": "Vibration",
@@ -106160,8 +106166,6 @@ export default {
   "Joueur {0} gagne": "Player {0} wins",
   "À {0}": "{0} to play",
   "Poser": "Place",
-  "Pencher": "Lean",
-  "Vue": "View",
   "Croix": "D-pad",
   "Plus vite": "Faster",
   "Placer la blanche": "Place the cue ball",
@@ -106890,7 +106894,6 @@ export default {
   "{0} prend les jaunes": "{0} takes the yellows",
   "{0} : les rouges": "{0}: reds",
   "{0} : les jaunes": "{0}: yellows",
-  "Derrière la ligne": "Behind the line",
   "2 coups": "2 shots",
   "Le jeu n’a pas pu démarrer : appuie sur F5.": "The game could not start: press F5.",
   "three.js 0.170": "=",
@@ -120586,6 +120589,13 @@ const AIDE = { stick: 0.95, marche: 0.42, loin: 14, proche: 9 };
 const PLUME = { rayon: 0.13, vite: 0.95, sursis: 0.1 }; 
 
 const V = new THREE.Vector3(), borne = (v, a, b) => Math.max(a, Math.min(b, v)), ecart = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+const deSony = (id) => /054c|playstation|dualsense|dualshock|^wireless controller|\bps[345]\b/i.test(id) && !/xbox|xinput|045e/i.test(id);
+
+const RANG = [1, 2, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11]; 
+function range(p) {
+  const A = p.axes, h = ((A[9] ?? 2) + 1) * 3.5, k = A.length > 9 && Math.abs(h - Math.round(h)) < 0.12 && h < 7.2 ? Math.round(h) : -1, bras = (...l) => { const on = l.includes(k); return { pressed: on, value: on ? 1 : 0 }; }; 
+  return { id: p.id, index: p.index, mapping: 'standard', vibrationActuator: p.vibrationActuator, axes: [A[0], A[1], A[2], A[5] ?? A[3]], buttons: [...RANG.map((i) => p.buttons[i]), bras(7, 0, 1), bras(3, 4, 5), bras(5, 6, 7), bras(1, 2, 3), p.buttons[12]] };
+}
 let M = null; 
 
 
@@ -120597,7 +120607,7 @@ addEventListener('gamepadconnected', () => { if (M) M.cherche = 0; });
 
 export class Manette {
   constructor(game) {
-    M = this; this.g = game; this.I = game.input; this.I.manette = this; this.on = this.imite = false; this.glisse = 0; this.la = -1; this.cherche = 0; this.id = '';
+    M = this; this.g = game; this.I = game.input; this.I.manette = this; this.on = this.imite = false; this.glisse = 0; this.la = -1; this.cherche = 0; this.id = ''; this.vueA = 0;
     this.v = new Float32Array(17); this.bas = new Uint8Array(17); this.av = new Uint8Array(17); this.tenu = Array(17).fill(null); 
     this.mx = this.my = this.mm = this.rx = this.ry = this.rm = 0; this.dx = 0; this.dz = 1; this.ox = 0; this.oy = 0.6; this.oz = 3; this.visT = 0; this.cible = null; this.tilt = 0.6;
     this.pl = null; this.trait = false; this.plA = null; this.carte = new Map(); this.focus = new Focus(game, this); this.ecoute = null; this.passe = 0; this.fenetre = false; this.pv = null; this.coup = null; this.parades = 0;
@@ -120625,11 +120635,14 @@ export class Manette {
   
   lit() {
     if (this.la < 0 && this.cherche-- > 0) return null; const L = navigator.getGamepads?.(); let p = null;
-    if (L) { for (const g of L) if (g?.connected !== false && g?.buttons?.length >= 12 && g.axes.length >= 4) { if (g.index === this.la) p ??= g; else if (g.buttons.some((b) => b.pressed)) p = g; else if (this.la < 0) p ??= g; } }
+    let neuve = null; const note = (g) => (g.buttons.some((b) => b.pressed) ? 2 : 0) + (deSony(g.id) ? 1 : 0); if (L) for (const g of L) if (g?.connected !== false && g?.buttons?.length >= 12 && g.axes.length >= 4) { if (g.index === this.la) p = g; else if ((this.la < 0 || note(g) > 1) && (!neuve || note(g) > note(neuve))) neuve = g; }
+    
+    const n = performance.now(); if (p && (p.buttons.some((b) => b.pressed) || p.axes.some((a, i) => i < 4 && Math.abs(a) > 0.5 && p.mapping === 'standard'))) this.vueA = n; if (neuve && (!p || n - this.vueA > 1000 || deSony(neuve.id) && !deSony(p.id))) { p = neuve; this.vueA = n; }
     if (!p) { this.cherche = 15; if (this.la >= 0) { this.la = -1; this.lache(); this.eteint(); if (this.g.state === 'playing') this.g.openPause?.(); this.rafraichit(); } return null; } 
-    if (p.index !== this.la || p.id !== this.id) { this.la = p.index; this.id = p.id; posePolice(); if (choisitJeu(/054c|playstation|dualsense|dualshock|wireless controller|ps[345]/i.test(p.id) && !/xbox|xinput|045e/i.test(p.id) ? 'ps' : 'xbox')) this.change(); this.rafraichit(); }
-    return this.pad = p;
+    if (p.index !== this.la || p.id !== this.id) { this.la = p.index; this.id = p.id; this.vueA = n; posePolice(); this.dessins(); this.rafraichit(); } else if (this.S.values.padSignes !== this.sg) { this.dessins(); this.rafraichit(); }
+    return this.pad = p.mapping !== 'standard' && deSony(p.id) ? range(p) : p;
   }
+  dessins() { const v = this.sg = this.S.values.padSignes; if (choisitJeu(v === 'ps' || v === 'xbox' ? v : deSony(this.id) ? 'ps' : 'xbox')) this.change(); } 
   stick(x, y) { 
     const z = this.S.get('padZone') / 100, m = Math.hypot(x, y); if (m <= z) return this.sm = 0; const k = this.sm = Math.min(1, (m - z) / (0.96 - z)); this.sx = x / m; this.sy = y / m; return k;
   }
@@ -120754,8 +120767,8 @@ export class Manette {
     for (const k of L) {
       const t = k.textContent.trim(), s = estSigne(t);
       if (!this.on) { if (s) { const a = this.avant.get(k); k.textContent = a?.[1] === t ? a[0] : this.Sg.has(t) ? this.I.binds.labelOf(this.Sg.get(t)) : 'E'; } k.classList.remove('pad', 'padnon'); continue; }
-      if (s) { if (fen && t === exa && !k.closest('#keysheet')) { const n = signe('Pad0'); this.avant.set(k, [this.avant.get(k)?.[0] ?? this.clavier('examiner'), n]); k.textContent = n; } k.classList.add('pad'); k.classList.toggle('padnon', k.previousElementSibling?.tagName === 'KBD' && k.previousElementSibling.textContent === k.textContent); continue; } 
-      if (!t) continue; let c = F[t]; if (c === 'Pad0' && /^Cli/.test(t) && k.closest('#worldmap')) c = 'Pad2'; if (!c && /^\d$/.test(t)) { if (fen) { k.classList.add('padnon'); continue; } c = this.code(`artefact${t}`); } if (!c) { const id = this.N.get(t); if (id) c = fen && (id === 'examiner' || id === 'sauter') ? 'Pad0' : this.code(id); }
+      if (s) { if (fen && t === exa && !k.closest('#keysheet, #billard')) { const n = signe('Pad0'); this.avant.set(k, [this.avant.get(k)?.[0] ?? this.clavier('examiner'), n]); k.textContent = n; } k.classList.add('pad'); k.classList.toggle('padnon', k.previousElementSibling?.tagName === 'KBD' && k.previousElementSibling.textContent === k.textContent); continue; } 
+      if (!t) continue; let c = k.closest('#billard') && BILLARD[t] || F[t]; if (c === 'Pad0' && /^Cli/.test(t) && k.closest('#worldmap')) c = 'Pad2'; else if (c === 'PadR' && k.closest('#photo')) c = /^(Mol|Whe)/.test(t) ? 'Pad6 Pad7' : c; if (!c && /^\d$/.test(t)) { if (fen) { k.classList.add('padnon'); continue; } c = this.code(`artefact${t}`); } if (!c) { const id = this.N.get(t); if (id) c = fen && (id === 'examiner' || id === 'sauter') ? 'Pad0' : this.code(id); }
       if (c) { const n = signe(c); this.avant.set(k, [k.textContent, n]); k.textContent = n; k.classList.add('pad'); }
     }
   }
@@ -120796,7 +120809,8 @@ export class Manette {
 
 const COMMUN = { 'Échap': 'Pad1', Esc: 'Pad1', '↑': 'Pad12', '↓': 'Pad13', '←': 'Pad14', '→': 'Pad15', '← →': 'PadG', '←→': 'PadG', '↑ ↓': 'PadV', '↑↓': 'PadV', Flèches: 'PadC', Arrows: 'PadC', 'Entrée': 'Pad0', Enter: 'Pad0' };
 const FIXE_JEU = { ...COMMUN, Clic: 'Pad7', Click: 'Pad7', 'Clic gauche': 'Pad7', 'Left click': 'Pad7', 'Clic droit': 'Pad6', 'Right click': 'Pad6', 'Double-clic': 'Pad2', 'Double-click': 'Pad2' };
-const FIXE_FEN = { ...COMMUN, Clic: 'Pad0', Click: 'Pad0', 'Clic gauche': 'Pad0', 'Left click': 'Pad0', 'Clic droit': 'Pad2', 'Right click': 'Pad2', 'Double-clic': 'Pad2', 'Double-click': 'Pad2', Maj: 'Pad10', Shift: 'Pad10', Molette: 'PadR', Wheel: 'PadR', '+': 'Pad7', '−': 'Pad6', '-': 'Pad6' };
+const FIXE_FEN = { ...COMMUN, Souris: 'PadR', Mouse: 'PadR', Clic: 'Pad0', Click: 'Pad0', 'Clic gauche': 'Pad0', 'Left click': 'Pad0', 'Clic droit': 'Pad2', 'Right click': 'Pad2', 'Double-clic': 'Pad2', 'Double-click': 'Pad2', Maj: 'Pad10', Shift: 'Pad10', Molette: 'PadR', Wheel: 'PadR', '+': 'Pad7', '−': 'Pad6', '-': 'Pad6' };
+const BILLARD = { H: 'Pad2', B: 'Pad4', T: 'Pad5', V: 'Pad3', R: 'Pad11' }; 
 const PAROLES = [['La souris vise.', 'Le stick droit vise.'], ['Passe la souris dessus : ses nombres', 'Choisis-la : ses nombres'], ['enfoncé, dessine un de ces signes, relâche : le sort part.', 'enfoncé, dessine un de ces signes au stick droit, relâche : le sort part.'], [', ton sceptre, puis un clic sur le sort.', ', ton sceptre, puis le sort.']];
 const FIXE = [['Se déplacer', 'PadL'], ['Viser autour de soi', 'PadR'], ['Attaquer, dessiner un sort', 'Pad7'], ['Tracer un sort : un trait, ou un tour de stick', 'Pad7+PadR'], ['Tirer, parer, bloquer', 'Pad6'], ['Pause', 'Pad9'], ['Gardé : le deuxième rôle des boutons', 'Pad4']]; 
 
@@ -121022,7 +121036,7 @@ let jeu = 'xbox';
 export const quelJeu = () => jeu;
 export const choisitJeu = (j) => { if (j === jeu || !JEUX[j]) return false; jeu = j; return true; };
 
-export const signe = (code) => String(code).split('+').map((c) => { const i = CODES.indexOf(c); return i < 0 ? '' : String.fromCharCode(BASE + i + (jeu === 'ps' ? NB : 0)); }).join('+');
+export const signe = (code) => String(code).split(/([+ ])/).map((c) => { const i = CODES.indexOf(c); return i < 0 ? (c === '+' || c === ' ' ? c : '') : String.fromCharCode(BASE + i + (jeu === 'ps' ? NB : 0)); }).join(''); 
 export const estSigne = (t) => /[\ue100-\ue1ff]/.test(t);
 export const autreJeu = (t) => t.replace(/[\ue100-\ue1ff]/g, (c) => { const i = (c.charCodeAt(0) - BASE) % NB; return String.fromCharCode(BASE + i + (jeu === 'ps' ? NB : 0)); }); 
 
@@ -161660,6 +161674,7 @@ export const SETTINGS = [
   { id: 'showFps', cat: 'interface', label: 'Afficher les images / s', type: 'toggle', def: false },
   { id: 'hudHints', cat: 'interface', label: 'Bulles d\'aide (« [E] Examiner »)', type: 'toggle', def: true },
   
+  { id: 'padSignes', cat: 'manette', label: 'Boutons affichés', type: 'choice', def: 'auto', options: [['auto', 'Automatique'], ['xbox', 'Xbox'], ['ps', 'PlayStation']], note: 'Un logiciel peut faire passer une manette PlayStation pour une Xbox : choisis PlayStation ici' },
   { id: 'padAide', cat: 'manette', label: 'Aide à la visée', type: 'toggle', def: true, note: 'Le coup penche vers l\'ennemi proche de là où tu vises' },
   { id: 'padVibre', cat: 'manette', label: 'Vibrations', type: 'toggle', def: true, note: 'Coup reçu, coup critique, parade réussie' },
   { id: 'padZone', cat: 'manette', label: 'Zone morte des sticks', type: 'range', def: 15, min: 5, max: 40, step: 5, unit: ' %', note: 'Monte-la si le héros avance tout seul' },
@@ -168246,7 +168261,7 @@ export class Styles {
     const C = B.catalyse, g = this.g, at = e.pos.clone(), P = { type: 'poison', duration: B.venin.duration, pctPerSec: B.venin.pct, boss: B.venin.bossPct };
     this.ground(ring('poison'), at, C.radius); g.quiver.puff(at, 'venin', 14, C.radius); this.say('Catalyse !', up(at, 0.8), '#9adf4a', true); g.bruits?.joue('magie/poison', at, { v: 1.4, r: 0.75 });
     for (const o of this.near(at, C.radius, e)) o.applyStatus(P);
-    this.hurt(e, e.def.hp * (e.cuir ?? 1) * (e.def.boss ? C.bossPct : C.pct), w, 'Catalyse', { big: true });
+    this.hurt(e, e.def.hp * (e.cuir ?? 1) * (e.estChef ? C.bossPct : C.pct), w, 'Catalyse', { big: true });
   }
   
   
