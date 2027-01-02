@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <script>window.VERSION_JEU = '2027-01-02-7c9f';</script>
+  <script>window.VERSION_JEU = '2027-01-02-784a';</script>
   <meta name="robots" content="noindex">
   <script>window.SANS_TEST = true;</script>
   <meta charset="utf-8">
@@ -159902,7 +159902,7 @@ import { Ghost } from '../magic.js';
 
 const R = Math.random, un = (L, r = R) => L[Math.floor(r() * L.length)], hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), V3 = THREE.Vector3, TAU = Math.PI * 2;
 const auPoids = (L, p, h = R) => { let r = h() * L.reduce((s, x) => s + p(x), 0); for (const x of L) if ((r -= p(x)) < 0) return x; return L.at(-1); };
-const vif = (e) => !e.dead && !e.removed && !e.dummy && !e.raised && !e.sansGain;
+const vif = (e) => !e.dead && !e.removed && !e.dummy && !e.raised; 
 const TERRE = LIEU.terre, VENGE = ['#62232f', '#da4e38', '#ee8e2e', '#facb3e'];
 
 const portes = (g) => (typeof LIEU.entrees === 'function' ? LIEU.entrees(g) : LIEU.entrees ?? []).map((E) => { if (!Array.isArray(E)) return E; const [i, j, di, dj] = E, x = (i + 0.5) * TILE, z = (j + 0.5) * TILE, y = g.level.groundAt(x, z); return { at: new V3(x, Number.isFinite(y) ? y : 0, z), out: new V3(di, 0, dj).normalize() }; });
@@ -161583,8 +161583,9 @@ const KEY = 'settings';
 
 export const SETTINGS = [
   
-  { id: 'rendu', cat: 'graphismes', label: 'Rendu', type: 'choice', def: 'pixel', options: RENDUS, note: 'Pixel sombre : la nuit, en gros pixels. Diorama : un soleil bas, une maquette. Souvenir : doux et chaud' },
+  { id: 'rendu', cat: 'graphismes', label: 'Rendu', type: 'choice', def: 'diorama', options: RENDUS, note: 'Pixel sombre : la nuit, en gros pixels. Diorama : un soleil bas, une maquette. Souvenir : doux et chaud' },
   { id: 'pixel', cat: '', type: 'cache', def: true }, 
+  { id: 'renduNeuf', cat: '', type: 'cache', def: true }, 
   { id: 'view', cat: 'graphismes', label: 'Champ de vision', type: 'choice', def: 'normal', options: [['proche', 'Proche'], ['normal', 'Normal'], ['large', 'Large']], note: 'Hauteur de la zone visible autour du personnage' },
   { id: 'brightness', cat: 'graphismes', label: 'Luminosité', type: 'range', def: 100, min: 60, max: 160, step: 10, unit: ' %' },
   { id: 'qualite', cat: 'graphismes', label: 'Qualité de l\'image', type: 'choice', def: 'auto', options: [['auto', 'Automatique'], ['haute', 'Haute'], ['moyenne', 'Moyenne'], ['legere', 'Légère']], note: 'Automatique : la plus belle, un peu moins fine si le PC a du mal à suivre' },
@@ -161636,7 +161637,7 @@ export class Settings {
     try {
       const saved = readSave(KEY);
       for (const k in saved ?? {}) if (k in this.values) this.values[k] = saved[k];
-      this.values.langue = langueDe(saved); if (saved && !('rendu' in saved)) this.values.rendu = saved.pixel === false ? 'sans' : 'pixel'; if (!RENDUS.some(([id]) => id === this.values.rendu)) this.values.rendu = 'pixel';
+      this.values.langue = langueDe(saved); if (saved && !('rendu' in saved)) this.values.rendu = saved.pixel === false ? 'sans' : 'diorama'; else if (saved && !saved.renduNeuf && saved.rendu === 'pixel') this.values.rendu = 'diorama';   if (!RENDUS.some(([id]) => id === this.values.rendu)) this.values.rendu = 'diorama';
     } catch {   }
   }
   get(id) { return this.muet(id) || (this.tait && MUETS[id]) ? 0 : this.values[id]; } 
